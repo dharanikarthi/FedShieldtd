@@ -1,0 +1,82 @@
+{
+ "rows": [
+  {
+   "seed": 1,
+   "variant": "baseline",
+   "test_auprc": 0.7621
+  },
+  {
+   "seed": 1,
+   "variant": "graph",
+   "test_auprc": 0.7618
+  },
+  {
+   "seed": 1,
+   "variant": "clean_cohort",
+   "test_auprc": 0.7515
+  },
+  {
+   "seed": 1,
+   "variant": "both",
+   "test_auprc": 0.7666
+  },
+  {
+   "seed": 2,
+   "variant": "baseline",
+   "test_auprc": 0.7588
+  },
+  {
+   "seed": 2,
+   "variant": "graph",
+   "test_auprc": 0.7597
+  },
+  {
+   "seed": 2,
+   "variant": "clean_cohort",
+   "test_auprc": 0.7642
+  },
+  {
+   "seed": 2,
+   "variant": "both",
+   "test_auprc": 0.7597
+  },
+  {
+   "seed": 3,
+   "variant": "baseline",
+   "test_auprc": 0.7635
+  },
+  {
+   "seed": 3,
+   "variant": "graph",
+   "test_auprc": 0.7674
+  },
+  {
+   "seed": 3,
+   "variant": "clean_cohort",
+   "test_auprc": 0.7519
+  },
+  {
+   "seed": 3,
+   "variant": "both",
+   "test_auprc": 0.7685
+  }
+ ],
+ "baseline_mean": 0.7615,
+ "baseline_spread": 0.0047,
+ "gains": {
+  "both": {
+   "mean_gain": 0.0035,
+   "min_gain": 0.0009
+  },
+  "clean_cohort": {
+   "mean_gain": -0.0056,
+   "min_gain": -0.0116
+  },
+  "graph": {
+   "mean_gain": 0.0015,
+   "min_gain": -0.0003
+  }
+ },
+ "rule": "worth a federated run if mean gain > 0.005 and the gain is positive on every resplit",
+ "worth_federating": []
+}

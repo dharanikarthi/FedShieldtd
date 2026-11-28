@@ -61,6 +61,7 @@ def main():
                "caught_by_fed_missed_by_local": int(len(caught)),
                "caught_by_local_missed_by_fed": int(len(lost)),
                "per_bank": {n: int((caught["bank"] == i).sum()) for i, n in enumerate(NAMES)}}
+    cases = [{k: (None if isinstance(v, float) and v != v else v) for k, v in c.items()} for c in cases]   # NaN is not valid JSON
     (WORK / "demo_cases.json").write_text(json.dumps({"summary": summary, "cases": cases}, indent=1))
     print(json.dumps(summary, indent=1))
 

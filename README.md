@@ -81,7 +81,7 @@ xychart-beta
 ```
 
 - **19 more mules caught** on held-out accounts that the banks' own models missed, against 13 that local models caught and federation missed (**net +6**), with every bank gaining AUPRC.
-- **Over seeds:** FedShield beats local-only in 2 of 3 resplits (+0.028, +0.039) and ties in the third (−0.000).
+- **Over seeds:** with every model (local and federated) stopped at its best validation round, FedShield beats local-only in **5 of 5** resplits (+0.009 to +0.036, mean +0.019; `experiments/stability.py`). Using the last tree it wins 4 of 5.
 - **Banks with different fraud patterns:** FedShield 0.782 vs centralised 0.785.
 
 ### A malicious bank can't break it
@@ -167,9 +167,56 @@ xychart-beta
 
 A broad "2+ links to confirmed mules" rule was tested and **rejected**: it fires on 97% of accounts.
 
-**As a in-bank model add-on** (bank's own cross-fitted score as an input): +0.028 for the bank with the weakest own model, roughly neutral (−0.004, −0.008) where the own model is already strong. The network's larger value is the cross-bank signal and the cold start.
+**As an add-on to a bank's existing model** (its own cross-fitted score as an input): +0.028 for the bank with the weakest own model, roughly neutral (−0.004, −0.008) where the own model is already strong. The network's larger value is the cross-bank signal and the cold start.
 
 **Cost.** Full model ≈ 74 s for 3 banks on a laptop. Measured upload ≈ 631 MB per bank per model as raw float64 arrays (including zeroed cells for unsampled features; float32 + sparse sending would cut ~65%). Upload per bank does not grow with network size.
+
+## 🛡️ Before a bank's data is used, and while the model runs
+
+> `python -m fedshield.experiments.trust` (results/trust.json) · `python -m fedshield.experiments.bankops` (results/bankops.json) · shown on the *Deployment & trust* page
+
+**Same customer, different spelling.** Banks write one account number in different ways (`000123456789`, `0001-2345-6789`, `bank 000123 456789`). The registry now standardises every identifier before hashing: bank code + digits for accounts, E.164 for mobiles, trimmed lower case for UPI handles. Simulated cross-bank lookups: **20% → 100%** of accounts matched, **19% → 100%** of mobiles.
+
+**Placeholder guard.** A core system that writes one catch-all value for every unresolved counterparty would tie unrelated customers to a confirmed mule. Zero-filled and blank values are refused when a bank publishes, and a hash that one bank publishes for more than 50 different records is quarantined. Simulation: **3,000 → 0** innocent accounts falsely linked, with all 400 true links kept.
+
+**Labels coded the wrong way round** (`fl/onboarding.py`). Before it joins, a bank's own labels are scored by the network model:
+
+| Bank C's label file | AUC (95% CI) | Verdict |
+|---|:---:|:---:|
+| honest | 0.942 (0.926–0.959) | consistent |
+| miscoded (Y/N read the other way) | 0.058 (0.042–0.078) | inverted |
+| random labels | 0.520 (0.494–0.551) | uninformative |
+
+An inverted file is **not flipped automatically**, because a deliberate label-flipping attacker looks the same. The bank confirms its coding, and the flipped labels still pass the robustness gates. For a mis-coded Bank C, the gates exclude it (network 0.777, Bank C's own AUC-PR 0.787). After a confirmed flip it rejoins: network **0.783**, Bank C **0.817**.
+
+**Data-quality gate every run.** Each bank's training table is checked against the feature contract before its histograms are used. Bank C sending balances in paise and one corrupted column is held out: 0.774 with the broken bank included, 0.776 with the gate on.
+
+**Automatic leakage screen.** Fields produced by a bank's own response to suspicion (freezes, liens, status changes, re-KYC after a flag) give the label away. The screen flags any feature that separates mules on its own (AUC ≥ 0.85) or whose removal costs ≥ 0.05 AUC-PR. Result: **nothing flagged**. The strongest single feature is two-way counterparty share (AUC 0.84), a behavioural signal; `days_since_kyc` stays blocked.
+
+**What a review team gets** (held-out, all three banks, precision / recall):
+
+| Review the top | 0.5% | 1% | 2% | 5% |
+|---|:---:|:---:|:---:|:---:|
+| FedShield | 87% / 16% | 88% / 32% | 87% / 62% | 49% / 89% |
+
+A rule step that suppresses clearly legitimate profiles before alerting (salary-style credits, money kept for days) was tested on validation and **left off**: it removed more mules than false alarms at the same budget.
+
+**Probabilities a bank can quote.** Raw scores rank well but are not probabilities. Per-bank isotonic recalibration on each bank's own validation accounts cuts calibration error from 0.029–0.032 to **0.003–0.004**, with ranking and AUC-PR unchanged. The console shows "≈ N% likely a mule". **Network calibration:** banks send only per-score-bin counts (accounts, mules), masked and summed. A new bank with 25 labelled mules gets error 0.0019 from the network curve vs 0.0065 from its own (uncalibrated 0.032).
+
+**Drift and the response ladder.**
+- **Prior shift without labels:** an EM estimate of each bank's current mule rate from unlabelled scores. In a simulated scam wave that triples Bank C's mule rate (7.9% true), it estimates 8.6% before any confirmation arrives.
+- **Activity drift:** quarter-by-quarter PSI against the previous four quarters. The 2023 growth in activity peaks just under the watch line.
+- **Ladder:** stable → watch → act. "Act" recalibrates first (minutes, no retraining), then runs a federated round that is released only if no bank's validation AUC-PR drops (the existing rollback rule).
+
+**Alert funnel and early warning.** A monthly run log records alerts, confirmed and dismissed. For caught mules the detected suspicious window opens before the bank's own flag date in **78%** of cases, a median **324 days** earlier. "Flag date inside the window" (7%) undersells the window, because banks flag long after the activity starts.
+
+**Alert reasons in the validation team's own terms.** Every reason is tagged with one of the 11 behavioural indicators bank teams check mule alerts against, such as dormant-then-active, credits then an immediate debit, washout, round figures, night activity and new account with high turnover. A cross-bank registry link gets its own tag.
+
+**Analyst feedback loop.** Officer decisions are recorded per account (hold or freeze = mule, dismiss = false positive) and queued for the next round (`/api/feedback`). In simulation, retraining on each bank's reviewed top-2% alerts did **not** raise AUC-PR (-0.009; -0.011 with dismissed alerts weighted ×2), so the loop records and queues outcomes, but retraining on them stays opt-in until it shows a gain.
+
+**Tried and left off** (`experiments/ablate.py`, 3 resplits): unsupervised graph features (PageRank, rare-counterparty rings) +0.0035 AUC-PR, inside the 0.0047 seed spread; training against only confidently-clean accounts −0.006.
+
+**Deployment modes.** Banks usually start with a **T+1 batch**: score yesterday's transactions together with a 3–6 month history, overnight. They move to **hourly or near-real-time** scoring once the feature table is refreshed that often. The scoring model and features are the same in both modes (`fedshield/stream/` is the online path). Alerts feed the bank's existing fraud and AML front end. Officer actions come back as feedback for the next round.
 
 ### Architecture vs the Stage-1 poster
 
@@ -295,12 +342,14 @@ flowchart LR
 | Layer | Where | What it does |
 |---|---|---|
 | 📥 **Ingest** | `fedshield/ingest/` | DuckDB out-of-core ingest. NFPC: 398M transactions joined with `transactions_additional`, sharded by account |
-| 🧪 **Features** | `fedshield/features/nfpc_v2.py` | in-bank model feature families: rolling 1h/12h/1d/7d peaks, channel counts, burst ratios, concurrency, digit patterns, MCC outliers, unique counterparties. Batched, memory-capped, resumable |
+| 🧪 **Features** | `fedshield/features/nfpc_v2.py` | Behavioural feature families: rolling 1h/12h/1d/7d peaks, channel counts, burst ratios, concurrency, digit patterns, MCC outliers, unique counterparties. Batched, memory-capped, resumable |
 | 🏷️ **Label shield** | `fedshield/features/nfpc_master.py` | Down-weights doubtful mule labels |
 | 🚫 **Leakage guards** | `fedshield/adapters.py`, `experiments/leakage.py` | Freeze/flag/alert fields and `days_since_kyc` blocked; point-in-time re-extraction to verify |
 | 🤝 **Federation** | `fedshield/fl/` | Histogram GBDT (numba), lossless against pooled training. Pairwise-masked secure aggregation, zCDP accountant, two Byzantine gates |
-| 🧩 **Registry** | `fedshield/registry.py` | HMAC-hashed suspect registry of rare shared counterparties and devices; never the account's own label |
+| 🧩 **Registry** | `fedshield/registry.py` | HMAC-hashed suspect registry of rare shared counterparties and devices; canonical identifiers and a placeholder guard; never the account's own label |
 | 📚 **Patterns** | `fedshield/patterns/library.py` | Typology states (emerging / confirmed / dormant / retired) and versioned model snapshots |
+| 🛡️ **Onboarding** | `fedshield/fl/onboarding.py`, `contract.py` | Label-polarity check and per-run feature-contract gate before a bank's histograms are used |
+| 📈 **Operations** | `fedshield/eval/calibration.py`, `experiments/bankops.py`, `experiments/monitor.py` | Per-bank and federated recalibration, prior-shift estimate, drift ladder, alert funnel, release rule with rollback |
 | 🖥️ **API** | `fedshield/api/` | FastAPI with 5 role personas and **server-enforced scope**, explanations, ego graphs, audit log, live federation stream |
 | 🌊 **Stream** | `fedshield/stream/` | Online scorer with a Redis feature store and a Redpanda producer/consumer (in-process fallback) |
 | 🎨 **UI** | `ui/` | React + TypeScript + Tailwind + Cytoscape + Recharts |
@@ -329,6 +378,8 @@ python -m fedshield.experiments.nfpc full
 python -m fedshield.experiments.leakage
 python -m fedshield.patterns.library full
 python -m fedshield.experiments.demo_prep
+python -m fedshield.experiments.trust      # identifiers, label polarity, quality gate, leakage screen
+python -m fedshield.experiments.bankops    # review budget, calibration, drift, funnel
 python -m fedshield.experiments.submission
 
 # 5. app

@@ -1,0 +1,46 @@
+{
+ "review_budget": 0.02,
+ "hard_negative_weight": 1.0,
+ "reviewed": {
+  "Bank-A": {
+   "reviewed": 77,
+   "confirmed": 65,
+   "dismissed": 12
+  },
+  "Bank-B": {
+   "reviewed": 68,
+   "confirmed": 60,
+   "dismissed": 8
+  },
+  "Bank-C": {
+   "reviewed": 49,
+   "confirmed": 43,
+   "dismissed": 6
+  }
+ },
+ "current": {
+  "overall_auprc": 0.7832,
+  "per_bank": {
+   "Bank-A": 0.7544,
+   "Bank-B": 0.7887,
+   "Bank-C": 0.8166
+  },
+  "precision_at_1pct": 0.8906
+ },
+ "next_round": {
+  "overall_auprc": 0.774,
+  "per_bank": {
+   "Bank-A": 0.7354,
+   "Bank-B": 0.7996,
+   "Bank-C": 0.7873
+  },
+  "precision_at_1pct": 0.875
+ },
+ "seconds": 614,
+ "gain": -0.0092,
+ "variants": {
+  "dismissed_weight_1": -0.0092,
+  "dismissed_weight_2": -0.0106
+ },
+ "verdict": "not yet worth enabling: adding the top-2% reviewed alerts did not raise AUC-PR (within or below seed noise); the loop records and queues outcomes, retraining on them stays opt-in"
+}
