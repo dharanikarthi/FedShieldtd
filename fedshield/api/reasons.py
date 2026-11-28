@@ -110,6 +110,37 @@ def _contradicts(f, v, m):
     return (v > m) if f in LOW_IS_RISKY else (v < m)
 
 
+# The eleven behavioural indicators bank validation teams check mule alerts against. Every reason is
+# tagged with the indicator it evidences, so an officer reads the alert in their own checklist terms.
+INDICATORS = [
+    ("dormant_reactivation", "Sudden activity in a previously inactive account", ("dormancy", "max_gap", "after_dormancy", "wake")),
+    ("customer_txn_volume", "Unusual volume of customer-initiated transactions in a day", ("max_txn_1d", "max_txn_1h", "velocity", "_1d", "_1h", "_12h", "upi_1d")),
+    ("mirrored_flows", "Credits debited again in the same or similar sum", ("passthrough_ratio", "credit_debit_ratio", "bidir", "mirror")),
+    ("repetitive_descriptions", "Repeated identical transaction descriptions", ("narration", "description", "remark")),
+    ("regular_masking_txns", "Regular recharges / bill payments masking a mule pattern", ("mcc", "bill", "recharge")),
+    ("washout", "Repeated credits and near-immediate debits clearing the balance", ("balance_drain", "drain", "bal_min", "zero_bal", "volume_to_balance")),
+    ("off_hours", "Continuous transactions late at night or outside banking hours", ("night", "weekend", "23_07")),
+    ("credits_then_debit", "Several credits followed immediately by a debit", ("passthrough_sameday", "passthrough_48h", "passthrough_1d", "dwell", "conc_debit")),
+    ("large_credit_fragmented", "One large credit dispersed in many smaller debits", ("fan_", "n_cp_out", "top_beneficiary", "conc_credit", "burst")),
+    ("round_figures", "Frequent round-figure amounts", ("round", "struct", "digit")),
+    ("new_account_turnover", "Newly opened account with high turnover", ("account_age", "relationship_days", "span_days")),
+]
+
+
+def indicator_for(feature):
+    """(key, label) of the validation indicator a feature evidences; registry links and profile
+    fields get their own buckets."""
+    f = feature.lower()
+    if f.startswith("reg_"):
+        return "network_link", "Linked to mules confirmed at other banks (consortium registry)"
+    for key, label, keys in INDICATORS:
+        if any(k in f for k in keys):
+            return key, label
+    if f.startswith(("mh_", "ia_", "n_txn", "n_credit", "n_debit", "sum_", "txn")):
+        return INDICATORS[1][0], INDICATORS[1][1]
+    return "profile", "Account / customer profile"
+
+
 def explain(features, values, contribs, medians, k=5):
     """Top-k risk-raising reasons, plus the strongest mitigating factor."""
     order = sorted(range(len(features)), key=lambda i: -contribs[i])
@@ -126,8 +157,9 @@ def explain(features, values, contribs, medians, k=5):
             continue
         if m is not None and _fmt(fmt, values[i]) == _fmt(fmt, m):
             continue          # looks identical to "typical" once rounded: not a usable reason
+        ind = indicator_for(f)
         out.append({"feature": f, "label": label, "value": values[i], "typical": medians.get(f),
-                    "impact": float(contribs[i]),
+                    "impact": float(contribs[i]), "indicator": ind[0], "indicator_label": ind[1],
                     "text": sent.format(v=_fmt(fmt, values[i]), m=_fmt(fmt, medians.get(f)), label=label)})
     neg = min(range(len(features)), key=lambda i: contribs[i])
     mitig = None

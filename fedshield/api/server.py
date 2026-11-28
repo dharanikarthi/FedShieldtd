@@ -90,6 +90,11 @@ def _build():
     S["link_thr"] = float(feats.set_index("acct").loc[trn, "reg_cp_rare"].quantile(0.97))
     S["links"] = dict(zip(feats["acct"].astype(int), feats["reg_cp_rare"].fillna(0).astype(float)))
     S["results"] = {p.stem: json.loads(p.read_text()) for p in RESULTS.glob("*.json")}
+    # per-bank recalibration (eval/calibration.py): fitted on each bank's own validation rows, so the
+    # officer sees "about 80% likely" rather than a raw ranking score. Ranking is unchanged.
+    from fedshield.eval.calibration import isotonic_fit
+    va = S["scores"][S["scores"]["split"] == "val"]
+    S["calib"] = {int(b): isotonic_fit(g["score"], g["is_mule"]) for b, g in va.groupby("bank")}
     lp, lm = mdir / f"nfpc_{MODE}_local.parquet", mdir / f"nfpc_{MODE}_local_models.pkl"
     if lp.exists():
         S["scores"] = S["scores"].merge(pd.read_parquet(lp), on="acct", how="left")
@@ -97,6 +102,12 @@ def _build():
         with open(lm, "rb") as fh:
             S["local"] = pickle.load(fh)
     return S
+
+
+def _prob(s, r):
+    """Calibrated mule probability for the account's own bank (federated model)."""
+    iso = s.get("calib", {}).get(int(r["bank"]))
+    return None if iso is None else round(float(iso.predict([float(r["score"])])[0]), 4)
 
 
 def _tier(p, thr):
@@ -227,6 +238,7 @@ def alerts(limit: int = 200, include_clear: bool = False, sess=Depends(session))
         rare = s["links"].get(int(r["acct"]), 0.0)
         cond = (["high_risk"] if score >= thr else []) + (["cross_bank"] if rare >= s["link_thr"] else [])
         rows.append({"account_id": r["account_id"], "score": score, "threshold": thr, "model": model,
+                     "probability": _prob(s, r) if model == "federated" else None,
                      "conditions": cond, "at_risk": float(s["at_risk"].get(int(r["acct"]), 0.0)),
                      "tier": _tier(score, thr), "bank": sess["bank"], "state": r["branch_state"],
                      "window": [_iso(r.get("win_start")), _iso(r.get("win_end"))],
@@ -285,6 +297,7 @@ def account(account_id: str, lang: str = "en", sess=Depends(session)):
     reg["strong_link"] = bool(reg.get("reg_cp_rare", 0) >= s["link_thr"])
     return {
         "account_id": account_id, "score": score, "tier": _tier(score, thr), "threshold": thr, "model": which,
+        "probability": _prob(s, r) if which == "federated" else None,
         "local_score": None if pd.isna(r.get("local_score", np.nan)) else float(r["local_score"]),
         "local_threshold": None if pd.isna(r.get("local_threshold", np.nan)) else float(r["local_threshold"]),
         "fed_score": float(r["score"]) if which == "federated" else None, "fed_threshold": art["threshold"], "bank": art["bank_names"][int(r["bank"])], "state": r["branch_state"],
@@ -384,6 +397,26 @@ def _actions_by_account():
     return {a["account_id"]: a for a in _audit()}
 
 
+@app.get("/api/feedback")
+def feedback(sess=Depends(session)):
+    """Analyst outcomes queued for the next federation round (only the bank's own; nothing leaves it).
+    Confirmed mules join training at full confidence; dismissed alerts join as hard negatives (x2)."""
+    rows = _audit()
+    if sess["role"] == "bank":
+        rows = [r for r in rows if r.get("bank") == sess["bank"]]
+    last = {}
+    for r in rows:                                   # latest decision per account wins
+        if r.get("feedback_label") is not None:
+            last[r["account_id"]] = r
+    by = {}
+    for r in last.values():
+        d = by.setdefault(r["bank"], {"confirmed": 0, "dismissed": 0})
+        d["confirmed" if r["feedback_label"] == 1 else "dismissed"] += 1
+    p = RESULTS / "feedback.json"
+    return {"queued": by, "rule": "confirmed -> mule (confidence 1); dismissed -> legitimate, weight x2",
+            "simulation": json.loads(p.read_text()) if p.exists() else None}
+
+
 @app.get("/api/audit")
 def audit(sess=Depends(session)):
     rows = list(reversed(_audit()))[:500]
@@ -453,9 +486,10 @@ def aml_chains():
 
 @app.get("/api/ops")
 def ops():
-    """Feature contract validation + model monitoring (contract.py, experiments/monitor.py)."""
+    """Feature contract, monitoring, trust checks and bank operations
+    (contract.py, experiments/monitor.py, experiments/trust.py, experiments/bankops.py)."""
     out = {}
-    for k in ("contract", "monitor"):
+    for k in ("contract", "monitor", "trust", "bankops"):
         p = RESULTS / f"{k}.json"
         out[k] = json.loads(p.read_text()) if p.exists() else None
     return out

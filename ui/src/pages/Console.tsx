@@ -134,7 +134,8 @@ function AccountView({ id, onAction }: { id: string; onAction: () => void }) {
           <div className="text-xl font-semibold">{d.account_id}</div>
           <div className="text-xs text-ink-muted">{d.bank} · {d.state}</div>
         </div>
-        <div><div className="label">Mule risk · {d.model === "federated" ? "federated" : "local"} model</div><div className="text-3xl font-semibold">{(d.score * 100).toFixed(1)}%</div></div>
+        <div><div className="label">Mule risk · {d.model === "federated" ? "federated" : "local"} model</div><div className="text-3xl font-semibold">{(d.score * 100).toFixed(1)}%</div>
+          {d.probability != null && <div className="text-xs text-ink-2" title="Recalibrated on this bank's own validation accounts: the share of accounts with this score that turn out to be mules">≈ {(d.probability * 100).toFixed(0)}% likely a mule (calibrated)</div>}</div>
         <div><div className="label">Decision</div><div className="mt-1"><Tier tier={d.tier} /></div></div>
         <div>
           <div className="label">Suspicious window</div>
@@ -163,6 +164,7 @@ function AccountView({ id, onAction }: { id: string; onAction: () => void }) {
                   <span className="text-ink-muted text-xs w-4 pt-0.5">{i + 1}</span>
                   <div className="flex-1">
                     <div className="text-sm">{r.text}</div>
+                    {r.indicator_label && <div className="text-[11px] text-ink-muted mt-0.5">Indicator: {r.indicator_label}</div>}
                     <div className="mt-1 h-1 rounded-full bg-raised">
                       <div className="h-1 rounded-full bg-critical" style={{ width: `${Math.min(100, (r.impact / d.reasons[0].impact) * 100)}%` }} />
                     </div>

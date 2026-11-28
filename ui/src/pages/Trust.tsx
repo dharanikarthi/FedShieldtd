@@ -4,7 +4,7 @@ import { Icon } from "../components/icons";
 import { Section } from "../components/ui";
 
 const LAYERS = [
-  { n: "Bank-side features and label shield", d: "169 in-bank model-style behavioural features computed inside each bank; doubtful labels are down-weighted, not trusted blindly.", code: "features/, patterns/", status: "built" },
+  { n: "Bank-side features and label shield", d: "176 behavioural features (rolling windows, money flow, dwell time) computed inside each bank; doubtful labels are down-weighted, not trusted blindly.", code: "features/, patterns/", status: "built" },
   { n: "Federated boosting with secure aggregation", d: "Banks send masked gradient histograms; the aggregator decodes only their sum. A min-cell rule keeps any released cell from describing fewer than k accounts.", code: "fl/gbdt.py, fl/privacy.py", status: "built" },
   { n: "Robustness gates", d: "Peer AUC-PR probe at the start and gradient-direction consensus every round exclude a bank whose updates are corrupt.", code: "fl/federation.py", status: "built" },
   { n: "Contribution weighting", d: "Each bank's update is weighted by how well its probe model scores on the other banks' data.", code: "fl/federation.py", status: "built" },
@@ -59,6 +59,8 @@ export default function Trust() {
 
       {ops?.contract && <ContractPanel c={ops.contract} />}
       {ops?.monitor && <MonitorPanel m={ops.monitor} />}
+      {ops?.trust && <><h2 className="text-base font-semibold pt-2">Before a bank's data is used</h2><TrustChecksPanel t={ops.trust} /></>}
+      {ops?.bankops && <><h2 className="text-base font-semibold pt-2">Running it inside a bank</h2><BankOpsPanel o={ops.bankops} /></>}
 
       {g === null && <div className="card p-4 text-sm text-ink-2">Stress-test results not generated yet: run <code>python -m fedshield.experiments.gaps</code>.</div>}
       {g && (
@@ -251,6 +253,149 @@ function MonitorPanel({ m }: { m: any }) {
           ))}
         </div>
         <p className="text-xs text-ink-muted mt-2">Grey = score, blue = observed rate. {m.calibration.note}</p>
+      </Section>
+    </div>
+  );
+}
+
+const f3 = (x: any) => (x == null ? "—" : (+x).toFixed(3));
+const p1 = (x: any) => (x == null ? "—" : `${(x * 100).toFixed(1)}%`);
+const LEVEL: Record<string, string> = { stable: "text-good", watch: "text-warn", act: "text-critical", consistent: "text-good", inverted: "text-critical", uninformative: "text-warn" };
+
+function TrustChecksPanel({ t }: { t: any }) {
+  const runs = ([
+    ["Bank C let in unchecked", t.miscoded_gates_off], ["Bank C excluded by the gates", t.miscoded_gates_on],
+    ["Bank C recovered after confirming the flip", t.recovered_after_flip],
+  ] as [string, any][]).filter(([, r]) => r);
+  return (
+    <div className="grid lg:grid-cols-2 gap-5">
+      <Section title="Same customer, different spelling: canonical identifiers" sub="Banks write one account or mobile number in different formats. The registry standardises before hashing.">
+        {t.identity && (
+          <table className="data w-full">
+            <thead><tr><th>Cross-bank match rate</th><th>Raw hashing</th><th>Canonical hashing</th></tr></thead>
+            <tbody>
+              <tr><td>Account numbers</td><td className="text-critical">{p1(t.identity.raw.account_match_rate)}</td><td className="text-good">{p1(t.identity.canonical.account_match_rate)}</td></tr>
+              <tr><td>Mobile numbers</td><td className="text-critical">{p1(t.identity.raw.mobile_match_rate)}</td><td className="text-good">{p1(t.identity.canonical.mobile_match_rate)}</td></tr>
+            </tbody>
+          </table>
+        )}
+        {t.placeholder && (
+          <>
+            <div className="label mt-3">Placeholder guard: one catch-all value for every unresolved counterparty</div>
+            <table className="data w-full mt-1">
+              <thead><tr><th></th><th>Innocent accounts falsely linked</th><th>True links kept</th></tr></thead>
+              <tbody>{(["guard_off", "guard_on"] as const).map((k) => (
+                <tr key={k}><td>{k === "guard_on" ? "Guard on" : "Guard off"}</td>
+                  <td className={k === "guard_on" ? "text-good" : "text-critical"}>{t.placeholder[k].false_links_on_innocent.toLocaleString()} / {t.placeholder[k].innocent_looked_up.toLocaleString()}</td>
+                  <td>{t.placeholder[k].true_links_kept} / {t.placeholder[k].of_true}</td></tr>
+              ))}</tbody>
+            </table>
+            <p className="text-xs text-ink-muted mt-2">Zero-filled or blank values are refused when a bank publishes; a hash one bank publishes for too many different records is quarantined by the registry.</p>
+          </>
+        )}
+      </Section>
+      <Section title="Labels coded the wrong way round" sub="Before joining, a bank's own labels are scored by the network model. Flips are proposed, never automatic.">
+        {t.polarity_checks && (
+          <table className="data w-full">
+            <thead><tr><th>Bank C's label file</th><th>AUC (95% CI)</th><th>Verdict</th></tr></thead>
+            <tbody>{Object.entries(t.polarity_checks).map(([k, v]: any) => (
+              <tr key={k}><td>{k}</td><td>{f3(v.auc)} ({f3(v.ci?.[0])}–{f3(v.ci?.[1])})</td><td className={LEVEL[v.verdict]}>{v.verdict}</td></tr>
+            ))}</tbody>
+          </table>
+        )}
+        {runs.length > 0 && (
+          <table className="data w-full mt-3">
+            <thead><tr><th>Mis-coded Bank C</th><th>AUC-PR overall</th><th>Bank C's own</th></tr></thead>
+            <tbody>{runs.map(([k, r]) => (
+              <tr key={k}><td>{k}</td><td>{f3(r.overall_auprc)}</td><td>{f3(r.per_bank_auprc?.["Bank-C"])}</td></tr>
+            ))}</tbody>
+          </table>
+        )}
+        <p className="text-xs text-ink-muted mt-2">A deliberate label-flipping attacker looks the same as an honest coding mistake, so the bank must confirm the flip and the flipped labels still pass the robustness gates.</p>
+      </Section>
+      <Section title="Data-quality gate every run" sub="A bank with a broken feed sits the run out instead of corrupting the shared model.">
+        {t.quality_reports && (
+          <table className="data w-full">
+            <thead><tr><th>Bank</th><th>Checks passed</th><th>Failed</th><th>Admitted</th></tr></thead>
+            <tbody>{Object.entries(t.quality_reports).map(([b, r]: any) => (
+              <tr key={b}><td style={{ color: BANK_COLOR[b] }}>{b}</td><td>{r.pass}</td><td title={r.failed?.join(", ")}>{r.fail}</td>
+                <td className={r.ready_to_join ? "text-good" : "text-critical"}>{r.ready_to_join ? "yes" : "held out"}</td></tr>
+            ))}</tbody>
+          </table>
+        )}
+        {t.broken_feed_gate_off && t.broken_feed_gate_on && (
+          <p className="text-sm mt-2">Bank C sends balances in paise and one corrupted column. Gate off: AUC-PR <b>{f3(t.broken_feed_gate_off.overall_auprc)}</b> · gate on: <b>{f3(t.broken_feed_gate_on.overall_auprc)}</b>.</p>
+        )}
+      </Section>
+      <Section title="Automatic leakage screen" sub={t.leakage?.rule}>
+        {t.leakage && (
+          <>
+            <p className="text-sm">Flagged: <b className={t.leakage.flagged.length ? "text-critical" : "text-good"}>{t.leakage.flagged.length ? t.leakage.flagged.join(", ") : "none"}</b></p>
+            <table className="data w-full mt-2">
+              <thead><tr><th>Strongest single features</th><th>AUC alone</th><th>AUC-PR lost if removed</th></tr></thead>
+              <tbody>{t.leakage.top_single_feature.slice(0, 5).map((r: any) => (
+                <tr key={r.feature}><td><code>{r.feature}</code></td><td>{f3(r.single_auc)}</td><td>{f3(t.leakage.drop_one_auprc_loss?.[r.feature])}</td></tr>
+              ))}</tbody>
+            </table>
+            <p className="text-xs text-ink-muted mt-2">Fields a bank's own response creates (freezes, liens, re-KYC after a flag) give the label away. Blocked up front: {t.leakage.already_blocked.filter((x: string) => !["acct", "account_id", "is_mule", "split", "bank"].includes(x)).join(", ")}.</p>
+          </>
+        )}
+      </Section>
+    </div>
+  );
+}
+
+function BankOpsPanel({ o }: { o: any }) {
+  const banks = Object.keys(o.calibration ?? {});
+  const months = o.funnel?.months ?? [];
+  const maxA = Math.max(1, ...months.map((m: any) => m.alerts));
+  return (
+    <div className="grid lg:grid-cols-2 gap-5">
+      <Section title="What a review team gets" sub="Precision and recall when a bank can review only its top k% of accounts (held-out).">
+        <table className="data w-full">
+          <thead><tr><th>Reviewed</th>{Object.keys(o.budget).map((b) => <th key={b} style={{ color: BANK_COLOR[b] }}>{b}</th>)}</tr></thead>
+          <tbody>{o.budget.Network.rows.map((r: any, i: number) => (
+            <tr key={r.budget}><td>top {(r.budget * 100).toFixed(1)}%</td>
+              {Object.keys(o.budget).map((b) => { const x = o.budget[b].rows[i]; return <td key={b}>{p1(x.precision)} <span className="text-ink-muted text-xs">/ {p1(x.recall)}</span></td>; })}</tr>
+          ))}</tbody>
+        </table>
+        <p className="text-xs text-ink-muted mt-2">precision / recall. Legitimate-profile pre-filter (salary credits, money kept for days): {o.prefilter?.enabled ? "on" : "tested, no gain at the same budget, left off"}.</p>
+      </Section>
+      <Section title="Probabilities a bank can quote" sub="Per-bank recalibration on its own validation accounts. Ranking unchanged.">
+        <table className="data w-full">
+          <thead><tr><th>Bank</th><th>Calibration error before</th><th>after</th><th>AUC-PR</th></tr></thead>
+          <tbody>{banks.map((b) => (
+            <tr key={b}><td style={{ color: BANK_COLOR[b] }}>{b}</td><td>{f3(o.calibration[b].ece_before)}</td><td className="text-good">{f3(o.calibration[b].ece_after)}</td><td>{f3(o.calibration[b].auprc_after)}</td></tr>
+          ))}</tbody>
+        </table>
+        {o.federated_calibration && (
+          <p className="text-sm mt-2">New bank with only {o.federated_calibration.cold_start_labelled_mules} labelled mules: own curve error {f3(o.federated_calibration.ece_test.own_curve_25_mules)} · network curve (built from masked per-bin counts) <b className="text-good">{f3(o.federated_calibration.ece_test.network_curve)}</b>.</p>
+        )}
+      </Section>
+      <Section title="Drift over time and the response ladder" sub={o.drift?.rule}>
+        <table className="data w-full">
+          <thead><tr><th>Bank</th><th>Latest quarters</th><th>Now</th><th>If a scam wave tripled mules</th></tr></thead>
+          <tbody>{banks.map((b) => {
+            const rows = o.drift.banks[b] ?? [];
+            return <tr key={b}><td style={{ color: BANK_COLOR[b] }}>{b}</td>
+              <td><div className="flex gap-0.5">{rows.slice(-8).map((r: any) => <span key={r.quarter} title={`${r.quarter}: volume ${r.volume_psi}, count ${r.count_psi}, risk mix ${r.risk_mix_psi}`} className={`w-3 h-3 rounded-sm ${r.status === "stable" ? "bg-good/60" : r.status === "watch" ? "bg-warn" : "bg-critical"}`} />)}</div></td>
+              <td className={LEVEL[o.ladder[b].level]}>{o.ladder[b].level}</td>
+              <td className={LEVEL[o.ladder[b].if_scam_wave.level]}>{o.ladder[b].if_scam_wave.level} <span className="text-xs text-ink-muted">(est. {o.ladder[b].if_scam_wave.estimated_rate_vs_validation}× without labels)</span></td></tr>;
+          })}</tbody>
+        </table>
+        <ol className="text-xs text-ink-2 mt-2 list-decimal pl-4 space-y-0.5">{(o.ladder.order ?? []).map((s: string) => <li key={s}>{s}</li>)}</ol>
+      </Section>
+      <Section title="Alert funnel" sub={`${o.funnel?.alerts} alerts on held-out accounts, ${o.funnel?.confirmed} confirmed mules`}>
+        <div className="flex items-end gap-px h-24">
+          {months.slice(-36).map((m: any) => (
+            <div key={m.month} className="flex-1 flex flex-col justify-end h-full" title={`${m.month}: ${m.alerts} alerts, ${m.confirmed} confirmed (${p1(m.confirmation_rate)})`}>
+              <div className="bg-critical/40" style={{ height: `${((m.alerts - m.confirmed) / maxA) * 100}%` }} />
+              <div className="bg-brand" style={{ height: `${(m.confirmed / maxA) * 100}%` }} />
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-ink-muted mt-2">Blue = confirmed, red = false positive, by month the suspicious window opened (last 36 months). {o.funnel?.confirmation_trend ? `Confirmation rate: last 6 months ${p1(o.funnel.confirmation_trend.last_6_months)} vs ${p1(o.funnel.confirmation_trend.before)} before; a fall is an early drift signal.` : ""}</p>
+        {o.windows && <p className="text-sm mt-2">Suspicious window opens before the bank's own flag date for <b>{p1(o.windows.window_opens_before_flag)}</b> of caught mules, a median <b>{o.windows.median_lead_days} days</b> earlier (middle half {o.windows.lead_days_p25_p75[0]}–{o.windows.lead_days_p25_p75[1]} days).</p>}
       </Section>
     </div>
   );

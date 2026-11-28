@@ -96,3 +96,47 @@ def test_leakage_columns_blocked():
     for c in ["account_status", "freeze_date", "unfreeze_date", "mule_flag_date", "alert_reason", "flagged_by_branch",
               "days_since_kyc"]:
         assert c in BLOCKED or c in NON_FEATURES
+
+
+def test_registry_canonical_identifiers_match_across_formats():
+    from fedshield.registry import canonical_account, canonical_mobile
+    assert canonical_account("0012-3456 7890", "BNKA0001234") == canonical_account("bnka_001234567890") == "BNKA_001234567890"
+    assert canonical_mobile("098765 43210") == canonical_mobile("+91-98765-43210") == "+919876543210"
+    reg = SuspectRegistry()
+    reg.publish("A", ["BNKA_001234567890"])
+    assert reg.lookup(["0012-3456-7890"], bank_code="BNKA")[0] == 1
+    assert SuspectRegistry(canonical=False).digest("0012-3456-7890") != reg.digest("BNKA_001234567890")
+
+
+def test_registry_placeholder_guard():
+    reg = SuspectRegistry()
+    reg.publish("B", ["0000000000", "NA", ""])
+    assert reg.stats()["rejected"]["placeholder_value"] == 3 and reg.stats()["digests"] == 0
+    reg.publish("B", ["BNKB_504183920117"] * 80, record_ids=list(range(80)))     # one hash, 80 different records
+    reg.publish("B", ["BNKB_111122223333"] * 5, record_ids=[7] * 5)              # same record repeated: fine
+    assert reg.lookup(["BNKB_504183920117"])[0] == 0
+    assert reg.lookup(["BNKB_111122223333"])[0] == 1
+
+
+def test_label_polarity_detects_inverted_labels():
+    from fedshield.fl.onboarding import label_polarity
+    X, y = _toy()
+    banks = _banks(X, y)
+    cfg = FedConfig(params=GBDTParams(n_trees=30, max_depth=3, n_bins=32), byzantine=False, weighting=False)
+    model, _ = federate(banks[:2], cfg, [f"f{i}" for i in range(X.shape[1])])
+    b = banks[2]
+    assert label_polarity(model, b.X, b.y, n_boot=50)["verdict"] == "consistent"
+    assert label_polarity(model, b.X, 1 - b.y, n_boot=50)["verdict"] == "inverted"
+
+
+def test_recalibration_keeps_ranking_and_em_prior_tracks_shift():
+    from fedshield.eval.calibration import ece, em_prior, isotonic_fit
+    r = np.random.RandomState(0)
+    y = (r.rand(20000) < 0.03).astype(int)
+    raw = np.clip(0.5 * y + 0.3 * r.rand(20000), 0, 1)        # ranks well, badly calibrated
+    iso = isotonic_fit(raw[:10000], y[:10000])
+    p = iso.predict(raw[10000:])
+    assert ece(p, y[10000:]) < ece(raw[10000:], y[10000:])
+    assert average_precision_score(y[10000:], p) >= average_precision_score(y[10000:], raw[10000:]) - 1e-9
+    sel = np.concatenate([np.where(y[10000:] == 1)[0], np.where(y[10000:] == 0)[0][::3]])
+    assert em_prior(p[sel], y[:10000].mean()) > 2 * y[:10000].mean()

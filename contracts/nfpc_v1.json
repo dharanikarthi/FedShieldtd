@@ -1865,6 +1865,90 @@
    "binary": false
   },
   {
+   "name": "ia_credit_gap_med_s",
+   "group": "account lifecycle",
+   "unit": "days",
+   "definition": "Ia credit gap med s",
+   "valid_range": [
+    723.026,
+    58863191.365
+   ],
+   "expected_missing": 0.0007,
+   "binary": false
+  },
+  {
+   "name": "ia_credit_gap_p10_s",
+   "group": "account lifecycle",
+   "unit": "days",
+   "definition": "Ia credit gap p10 s",
+   "valid_range": [
+    105.9234,
+    43374837.246402
+   ],
+   "expected_missing": 0.0007,
+   "binary": false
+  },
+  {
+   "name": "ia_debit_gap_med_s",
+   "group": "account lifecycle",
+   "unit": "days",
+   "definition": "Ia debit gap med s",
+   "valid_range": [
+    625.0,
+    51414479.539998
+   ],
+   "expected_missing": 0.0006,
+   "binary": false
+  },
+  {
+   "name": "ia_debit_gap_p10_s",
+   "group": "account lifecycle",
+   "unit": "days",
+   "definition": "Ia debit gap p10 s",
+   "valid_range": [
+    89.649,
+    36620806.529999
+   ],
+   "expected_missing": 0.0006,
+   "binary": false
+  },
+  {
+   "name": "ia_dwell_med_s",
+   "group": "account and KYC",
+   "unit": "value / flag",
+   "definition": "Ia dwell med s",
+   "valid_range": [
+    724.088,
+    51682519.595
+   ],
+   "expected_missing": 0.0007,
+   "binary": false
+  },
+  {
+   "name": "ia_dwell_lt1h_share",
+   "group": "account and KYC",
+   "unit": "value / flag",
+   "definition": "Ia dwell lt1h share",
+   "valid_range": [
+    0.0,
+    0.918321
+   ],
+   "expected_missing": 0.0007,
+   "binary": false
+  },
+  {
+   "name": "ia_dwell_lt1d_share",
+   "group": "account and KYC",
+   "unit": "value / flag",
+   "definition": "Ia dwell lt1d share",
+   "valid_range": [
+    0.0,
+    1.0
+   ],
+   "expected_missing": 0.0007,
+   "binary": false
+  },
+  {
    "name": "passthrough_ratio",
    "group": "money flow",
    "unit": "ratio / count",
@@ -2087,10 +2171,10 @@
    "definition": "Device shared with a confirmed mule",
    "valid_range": [
     0.0,
-    80.0
+    0.0
    ],
    "expected_missing": 0.0,
-   "binary": false
+   "binary": true
   }
  ]
 }

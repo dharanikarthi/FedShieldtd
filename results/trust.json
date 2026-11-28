@@ -1,0 +1,375 @@
+{
+ "identity": {
+  "raw": {
+   "account_match_rate": 0.204,
+   "mobile_match_rate": 0.1933
+  },
+  "canonical": {
+   "account_match_rate": 1.0,
+   "mobile_match_rate": 1.0
+  },
+  "n_entities": 3000,
+  "formats": [
+   "BANK_000123456789",
+   "000123456789",
+   "0001-2345-6789",
+   "bank 000123 456789",
+   " BANK000123456789 "
+  ]
+ },
+ "placeholder": {
+  "guard_off": {
+   "false_links_on_innocent": 3000,
+   "innocent_looked_up": 3000,
+   "true_links_kept": 400,
+   "of_true": 400,
+   "registry": {
+    "digests": 2402,
+    "by_source": {
+     "EFRM": 2402
+    },
+    "quarantined": 0,
+    "rejected": {}
+   }
+  },
+  "guard_on": {
+   "false_links_on_innocent": 0,
+   "innocent_looked_up": 3000,
+   "true_links_kept": 400,
+   "of_true": 400,
+   "registry": {
+    "digests": 2401,
+    "by_source": {
+     "EFRM": 2401
+    },
+    "quarantined": 1,
+    "rejected": {
+     "placeholder_value": 300
+    }
+   }
+  }
+ },
+ "leakage": {
+  "rule": "flag if one feature alone separates mules (AUC >= 0.85) or removing it costs >= 0.05 AUC-PR",
+  "already_blocked": [
+   "account_id",
+   "acct",
+   "alert_reason",
+   "bank",
+   "branch_code",
+   "branch_state",
+   "customer_id",
+   "days_since_kyc",
+   "first_ts",
+   "flagged_by_branch",
+   "is_mule",
+   "label_conf",
+   "last_ts",
+   "mule_flag_date",
+   "rh_reason",
+   "split"
+  ],
+  "val_auprc_all_features": 0.7953,
+  "drop_one_auprc_loss": {
+   "bidir_ratio": 0.0184,
+   "n_cp": -0.0096,
+   "txn_per_cp": -0.0163,
+   "n_cp_in": -0.0131,
+   "n_cp_out": -0.0144,
+   "atm_card_flag": 0.0027,
+   "nri_flag": 0.0217,
+   "kyc_compliant": -0.0103,
+   "credit_card_flag": 0.0192,
+   "nomination_flag": -0.0148
+  },
+  "top_single_feature": [
+   {
+    "feature": "bidir_ratio",
+    "single_auc": 0.8445,
+    "coverage": 1.0,
+    "name_provenance": false
+   },
+   {
+    "feature": "n_cp",
+    "single_auc": 0.8426,
+    "coverage": 1.0,
+    "name_provenance": false
+   },
+   {
+    "feature": "txn_per_cp",
+    "single_auc": 0.8189,
+    "coverage": 1.0,
+    "name_provenance": false
+   },
+   {
+    "feature": "n_cp_in",
+    "single_auc": 0.7829,
+    "coverage": 1.0,
+    "name_provenance": false
+   },
+   {
+    "feature": "n_cp_out",
+    "single_auc": 0.7795,
+    "coverage": 1.0,
+    "name_provenance": false
+   },
+   {
+    "feature": "mh_sum_digit_mean",
+    "single_auc": 0.7319,
+    "coverage": 1.0,
+    "name_provenance": false
+   },
+   {
+    "feature": "near_zero_bal_share",
+    "single_auc": 0.7205,
+    "coverage": 1.0,
+    "name_provenance": false
+   },
+   {
+    "feature": "max_gap_days",
+    "single_auc": 0.6896,
+    "coverage": 1.0,
+    "name_provenance": false
+   },
+   {
+    "feature": "mh_num_digit_mean",
+    "single_auc": 0.6787,
+    "coverage": 1.0,
+    "name_provenance": false
+   },
+   {
+    "feature": "mh_sum_digit_std",
+    "single_auc": 0.6655,
+    "coverage": 1.0,
+    "name_provenance": false
+   }
+  ],
+  "provenance_named": [],
+  "flagged": [],
+  "temporal_check": "see results/leakage.json: point-in-time features hold 0.896 vs 0.920 full-window"
+ },
+ "network_without_C": {
+  "overall_auprc": 0.7764,
+  "per_bank_auprc": {
+   "Bank-A": 0.7418,
+   "Bank-B": 0.8006,
+   "Bank-C": 0.789
+  },
+  "accepted": [
+   "Bank-A",
+   "Bank-B"
+  ],
+  "gate2": {
+   "Bank-A": {
+    "peer_auprc": 0.7653,
+    "rejected": false
+   },
+   "Bank-B": {
+    "peer_auprc": 0.736,
+    "rejected": false
+   }
+  }
+ },
+ "polarity_checks": {
+  "honest": {
+   "verdict": "consistent",
+   "auc": 0.9419,
+   "ci": [
+    0.9259,
+    0.9587
+   ],
+   "n": 17199,
+   "mules": 440,
+   "action": "join"
+  },
+  "miscoded (Y/N read the other way)": {
+   "verdict": "inverted",
+   "auc": 0.0581,
+   "ci": [
+    0.0424,
+    0.0781
+   ],
+   "n": 17199,
+   "mules": 16759,
+   "action": "ask the bank to confirm its label coding; if confirmed, flip and re-check"
+  },
+  "random labels": {
+   "verdict": "uninformative",
+   "auc": 0.5203,
+   "ci": [
+    0.494,
+    0.5514
+   ],
+   "n": 17199,
+   "mules": 440,
+   "action": "join under the Byzantine gates"
+  }
+ },
+ "miscoded_gates_off": {
+  "overall_auprc": 0.777,
+  "per_bank_auprc": {
+   "Bank-A": 0.738,
+   "Bank-B": 0.7916,
+   "Bank-C": 0.8071
+  },
+  "accepted": [
+   "Bank-A",
+   "Bank-B",
+   "Bank-C"
+  ],
+  "gate2": {}
+ },
+ "miscoded_gates_on": {
+  "overall_auprc": 0.7775,
+  "per_bank_auprc": {
+   "Bank-A": 0.7529,
+   "Bank-B": 0.8003,
+   "Bank-C": 0.7868
+  },
+  "accepted": [
+   "Bank-A",
+   "Bank-B"
+  ],
+  "gate2": {
+   "Bank-A": {
+    "peer_auprc": 0.8345,
+    "rejected": false
+   },
+   "Bank-B": {
+    "peer_auprc": 0.8205,
+    "rejected": false
+   },
+   "Bank-C": {
+    "peer_auprc": 0.016,
+    "rejected": true
+   }
+  }
+ },
+ "recovered_after_flip": {
+  "overall_auprc": 0.7832,
+  "per_bank_auprc": {
+   "Bank-A": 0.7544,
+   "Bank-B": 0.7887,
+   "Bank-C": 0.8166
+  },
+  "accepted": [
+   "Bank-A",
+   "Bank-B",
+   "Bank-C"
+  ],
+  "gate2": {
+   "Bank-A": {
+    "peer_auprc": 0.7348,
+    "rejected": false
+   },
+   "Bank-B": {
+    "peer_auprc": 0.7047,
+    "rejected": false
+   },
+   "Bank-C": {
+    "peer_auprc": 0.7757,
+    "rejected": false
+   }
+  }
+ },
+ "quality_reports": {
+  "Bank-A": {
+   "pass": 176,
+   "fail": 0,
+   "missing": 5,
+   "ready_to_join": true,
+   "failed": []
+  },
+  "Bank-B": {
+   "pass": 176,
+   "fail": 0,
+   "missing": 5,
+   "ready_to_join": true,
+   "failed": []
+  },
+  "Bank-C": {
+   "pass": 164,
+   "fail": 12,
+   "missing": 5,
+   "ready_to_join": false,
+   "failed": [
+    "avg_balance",
+    "monthly_avg_balance",
+    "quarterly_avg_balance",
+    "daily_avg_balance",
+    "balance_gap_daily_monthly",
+    "n_cp",
+    "bal_min",
+    "bal_mean",
+    "bal_max",
+    "bal_std"
+   ]
+  }
+ },
+ "broken_feed_gate_off": {
+  "overall_auprc": 0.7736,
+  "per_bank_auprc": {
+   "Bank-A": 0.748,
+   "Bank-B": 0.7808,
+   "Bank-C": 0.7997
+  },
+  "accepted": [
+   "Bank-A",
+   "Bank-B",
+   "Bank-C"
+  ],
+  "gate2": {
+   "Bank-A": {
+    "peer_auprc": 0.7344,
+    "rejected": false
+   },
+   "Bank-B": {
+    "peer_auprc": 0.6744,
+    "rejected": false
+   },
+   "Bank-C": {
+    "peer_auprc": 0.7589,
+    "rejected": false
+   }
+  }
+ },
+ "broken_feed_gate_on": {
+  "overall_auprc": 0.7764,
+  "per_bank_auprc": {
+   "Bank-A": 0.7418,
+   "Bank-B": 0.8006,
+   "Bank-C": 0.7963
+  },
+  "accepted": [
+   "Bank-A",
+   "Bank-B"
+  ],
+  "gate2": {
+   "Bank-A": {
+    "peer_auprc": 0.7653,
+    "rejected": false
+   },
+   "Bank-B": {
+    "peer_auprc": 0.736,
+    "rejected": false
+   }
+  }
+ },
+ "broken_feed": {
+  "balance_features_x100": [
+   "avg_balance",
+   "monthly_avg_balance",
+   "quarterly_avg_balance",
+   "daily_avg_balance",
+   "balance_gap_daily_monthly",
+   "bal_min",
+   "bal_mean",
+   "bal_max",
+   "bal_std",
+   "volume_to_balance",
+   "balance_drain"
+  ],
+  "broken_column": "n_cp"
+ },
+ "seconds": 1610
+}

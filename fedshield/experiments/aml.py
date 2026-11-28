@@ -44,11 +44,11 @@ def registry_features(df, legs, flagged_ids, scope, reg: SuspectRegistry, bank_n
     inst = df["inst"].to_numpy()
     for b in np.unique(inst):
         sel = np.isin(df["acct_id"].to_numpy(), flagged_ids) & (inst == b)
-        reg.publish(bank_names[b], keys[sel], source="EFRM-confirmed")
+        reg.publish(bank_names[b], keys[sel], source="EFRM-confirmed", kind="raw")   # internal sim ids
     n = int(df["acct_id"].max()) + 1
     n_flag_banks = np.zeros(n, dtype=np.int16)
     flag_bank = np.full(n, -1, dtype=np.int16)
-    n_flag_banks[df["acct_id"].to_numpy()] = reg.lookup(keys)
+    n_flag_banks[df["acct_id"].to_numpy()] = reg.lookup(keys, kind="raw")
     flag_bank[df["acct_id"].to_numpy()] = inst
     hit = n_flag_banks[legs["cp"].to_numpy()] > 0
     if scope == "local":
