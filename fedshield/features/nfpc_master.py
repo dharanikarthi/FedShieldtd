@@ -11,6 +11,7 @@ import pandas as pd
 from fedshield.config import NFPC_DIR, NFPC_TXN_END, NFPC_TXN_START, WORK
 
 OUT = WORK / "nfpc"
+FROZEN_NEG_WEIGHT = 0.3
 YN = ["pan_available", "aadhaar_available", "passport_available", "mobile_banking_flag",
       "internet_banking_flag", "atm_card_flag", "demat_flag", "credit_card_flag", "fastag_flag",
       "nomination_flag", "cheque_allowed", "cheque_availed", "kyc_compliant", "rural_branch",
@@ -40,7 +41,8 @@ def static_table(ref):
             .merge(demo, on="customer_id", how="left").merge(prod, on="customer_id", how="left")
             .merge(br, on="branch_code", how="left").merge(sch, on="account_id", how="left"))
     m["acct"] = m["account_id"].str[5:].astype(int)
-    r = m["acct"].map(ref).fillna(pd.Timestamp(NFPC_TXN_END))
+    end = pd.Timestamp(NFPC_TXN_END)
+    r = m["acct"].map(ref).fillna(end) if len(ref) else pd.Series(end, index=m.index)
     m["account_age_days"] = _days(r, m["account_opening_date"])
     m["customer_age_years"] = _days(r, m["date_of_birth"]) / 365.25
     m["relationship_days"] = _days(r, m["relationship_start_date"])
@@ -79,6 +81,8 @@ def label_confidence(lab, tx):
     rules = [
         ("flag_outside_window", mule & ~fd.between(lo, hi).to_numpy(), 0.5),
         ("flag_before_activity", mule & (fd.to_numpy() < first), 0.5),
+        # a mule flag dated before the account existed cannot describe its behaviour
+        ("flag_before_open", mule & (fd < pd.to_datetime(lab["account_opening_date"], errors="coerce")).to_numpy(), 0.3),
         ("no_alert_reason", mule & lab["alert_reason"].isna().to_numpy(), 0.7),
         ("routine_investigation", mule & (lab["alert_reason"] == "Routine Investigation").to_numpy(), 0.85),
         ("no_transactions", mule & np.isnan(tx["n_txn"].to_numpy(dtype=float)), 0.5),
@@ -110,10 +114,46 @@ def derived(m):
     return m
 
 
+def lookalike_features():
+    """Legitimate look-alike profiles (salary, seasonal, business cash-out), from daily/monthly tables.
+    Gives the model the counter-evidence that separates decoys from mules. Cached."""
+    path = OUT / "lookalike_full.parquet"
+    if path.exists():
+        return pd.read_parquet(path)
+    import duckdb
+    con = duckdb.connect()
+    con.execute("SET memory_limit='3GB'; SET threads=6; SET preserve_insertion_order=false")
+    d, mo = (OUT / "daily_full.parquet").as_posix(), (OUT / "monthly_full.parquet").as_posix()
+    f = con.execute(f"""
+    WITH m AS (SELECT acct, month, n, credit FROM '{mo}'),
+    ms AS (SELECT acct, sum(n) tot, stddev_pop(credit) / nullif(avg(credit), 0) AS la_credit_month_cv FROM m GROUP BY acct),
+    top2 AS (SELECT acct, sum(n) t2 FROM (SELECT acct, n, row_number() OVER (PARTITION BY acct ORDER BY n DESC) r FROM m)
+             WHERE r <= 2 GROUP BY acct),
+    dd AS (SELECT acct, d, n, credit, debit, date_trunc('month', d) AS month,
+                  day(d) >= 28 OR day(d) <= 3 AS edge FROM '{d}'),
+    sal AS (  -- months whose largest single-day credit lands on a month boundary and is >= half the month's credit
+      SELECT acct, avg(is_sal::INT) AS la_salary_month_share, sum(is_sal::INT) AS la_salary_months FROM (
+        SELECT acct, month, arg_max(edge, credit) AND max(credit) >= 0.5 * sum(credit) AS is_sal
+        FROM dd WHERE credit > 0 GROUP BY acct, month) GROUP BY acct),
+    eod AS (  -- many small credits, cleared the same day: small-business cash-out (or pass-through)
+      SELECT acct, avg((n >= 4 AND credit > 0 AND debit >= 0.8 * credit AND credit / n < 2000)::INT) AS la_eod_cashout_share,
+             avg((credit > 0 AND debit = 0)::INT) AS la_credit_only_day_share FROM dd GROUP BY acct)
+    SELECT ms.acct, t2 / nullif(tot, 0) AS la_top2_month_share, la_credit_month_cv,
+           la_salary_month_share, la_salary_months, la_eod_cashout_share, la_credit_only_day_share
+    FROM ms LEFT JOIN top2 USING (acct) LEFT JOIN sal USING (acct) LEFT JOIN eod USING (acct)""").df()
+    f.to_parquet(path, index=False)
+    return f
+
+
 def build_master(mode="full"):
     lab = pd.read_parquet(NFPC_DIR / "train_labels.parquet")
     lab["acct"] = lab["account_id"].str[5:].astype(int)
     tx = pd.read_parquet(OUT / f"txn_feats_{mode}.parquet")
+    if mode == "full" and os.environ.get("FEDSHIELD_LOOKALIKE", "0") == "1":
+        tx = tx.merge(lookalike_features(), on="acct", how="left")
+    grid = OUT / f"grid_{mode}.parquet"          # multi-scale window grid (features/nfpc_grid.py)
+    if grid.exists() and os.environ.get("FEDSHIELD_GRID", "1") == "1":
+        tx = tx.merge(pd.read_parquet(grid), on="acct", how="left")
     if mode == "asof":
         from fedshield.features.nfpc import asof_cutoffs
         cut = asof_cutoffs().set_index("acct")["cutoff"]
@@ -122,8 +162,25 @@ def build_master(mode="full"):
     st = static_table(cut)
     m = lab.merge(st, on=["acct", "account_id"], how="left").merge(tx, on="acct", how="left")
     m = derived(m)
-    conf, why = label_confidence(m, m)
+    opened = pd.read_parquet(NFPC_DIR / "accounts.parquet", columns=["account_id", "account_opening_date"])
+    conf, why = label_confidence(m.drop(columns=["account_opening_date"], errors="ignore")
+                                 .merge(opened, on="account_id", how="left"), m)
+    # PU view: a "legitimate" account the bank later froze may be an unconfirmed mule. Down-weight it
+    # in TRAINING only (freeze status is never a feature, and evaluation labels are untouched).
+    if os.environ.get("FEDSHIELD_FROZEN_NEG", "0") == "1":
+        st = pd.read_parquet(NFPC_DIR / "accounts.parquet", columns=["account_id", "account_status"])
+        frozen_neg = (m[["account_id"]].merge(st, on="account_id", how="left")["account_status"].eq("frozen").to_numpy()
+                      & (m["is_mule"].to_numpy() == 0))
+        conf = np.where(frozen_neg, conf * FROZEN_NEG_WEIGHT, conf)
+        why = np.where(frozen_neg, "frozen_negative", why)
     m["label_conf"], m["rh_reason"] = conf.astype("float32"), why
+    audit = WORK / "nfpc" / "label_audit.parquet"     # data-driven red-herring audit (experiments/label_audit.py)
+    if audit.exists():
+        a = m[["acct"]].merge(pd.read_parquet(audit), on="acct", how="left")
+        f = a["audit_factor"].fillna(1.0).to_numpy()
+        m["label_conf"] = np.maximum(m["label_conf"].to_numpy() * f, 0.1).astype("float32")
+        r = a["audit_reason"].fillna("").to_numpy()
+        m["rh_reason"] = [x + "|" + y if x and y else x or y for x, y in zip(m["rh_reason"], r)]
     return m
 
 

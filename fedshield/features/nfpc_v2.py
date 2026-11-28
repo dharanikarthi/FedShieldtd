@@ -98,6 +98,24 @@ conc_f AS (
     avg(k15) FILTER (WHERE NOT is_credit) AS mh_conc_debit_15m_mean
   FROM conc GROUP BY acct
 ),
+ia AS (   -- inter-arrival per direction, and dwell: seconds from the last credit to each debit
+  SELECT acct, is_credit,
+    epoch(ts) - epoch(lag(ts) OVER (PARTITION BY acct, is_credit ORDER BY ts)) AS gap_s,
+    CASE WHEN NOT is_credit THEN epoch(ts) - epoch(max(CASE WHEN is_credit THEN ts END)
+         OVER (PARTITION BY acct ORDER BY ts ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)) END AS dwell_s
+  FROM t
+),
+ia_f AS (
+  SELECT acct,
+    median(gap_s) FILTER (WHERE is_credit)          AS ia_credit_gap_med_s,
+    quantile_cont(gap_s, 0.1) FILTER (WHERE is_credit)     AS ia_credit_gap_p10_s,
+    median(gap_s) FILTER (WHERE NOT is_credit)      AS ia_debit_gap_med_s,
+    quantile_cont(gap_s, 0.1) FILTER (WHERE NOT is_credit) AS ia_debit_gap_p10_s,
+    median(dwell_s)                                 AS ia_dwell_med_s,
+    avg((dwell_s < 3600)::INT)                      AS ia_dwell_lt1h_share,
+    avg((dwell_s < 86400)::INT)                     AS ia_dwell_lt1d_share
+  FROM ia GROUP BY acct
+),
 mccz AS (
   SELECT t.acct,
     avg((abs(ln(greatest(t.amt, 1)) - s.mu) > 3 * s.sd)::INT) AS mh_mcc_amount_outlier_share,
@@ -137,9 +155,9 @@ peaks AS (
     avg((num_digit = 5 AND sum_digit >= 30)::INT) AS mh_high_digitsum_5digit_share   -- e.g. 49,9xx
   FROM w GROUP BY acct
 )
-SELECT p.*, c.* EXCLUDE (acct), z.* EXCLUDE (acct), wk.* EXCLUDE (acct), mu.* EXCLUDE (acct)
+SELECT p.*, c.* EXCLUDE (acct), z.* EXCLUDE (acct), wk.* EXCLUDE (acct), mu.* EXCLUDE (acct), g.* EXCLUDE (acct)
 FROM peaks p
-LEFT JOIN conc_f c USING (acct) LEFT JOIN mccz z USING (acct)
+LEFT JOIN conc_f c USING (acct) LEFT JOIN mccz z USING (acct) LEFT JOIN ia_f g USING (acct)
 LEFT JOIN weekly wk USING (acct) LEFT JOIN monthly_u mu USING (acct)
 """
 

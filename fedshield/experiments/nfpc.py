@@ -71,25 +71,14 @@ def build(m, feats, bank, use_conf=True, attack=None):
 
 
 def suspicious_windows(model, m, feats, mode, thr):
-    """Window = contiguous months around the account's peak month whose volume is
-    >= 40% of the peak. Hit = mule_flag_date within [start, end + 60 days]."""
-    mon = pd.read_parquet(WORK / "nfpc" / f"monthly_{mode}.parquet")
-    mon["vol"] = mon["credit"] + mon["debit"]
+    """Window = the account's exploitation phase (experiments/submission.windows_dense: densest
+    90-day stretch, ended at the exit flush, at least 30 days). Hit = mule_flag_date within
+    [start, end + 60 days]."""
+    from fedshield.experiments.submission import windows_dense   # local import: submission imports this module
     te = m[(m["split"] == "test")].copy()
     te["p"] = model.predict_proba(te[feats].astype("float32").to_numpy())
     flagged = te[te["p"] >= thr]
-    mon = mon[mon["acct"].isin(flagged["acct"])].sort_values(["acct", "month"])
-    wins = {}
-    for a, g in mon.groupby("acct"):
-        v = g["vol"].to_numpy()
-        months = g["month"].to_numpy()
-        k = int(np.argmax(v))
-        lo = hi = k
-        while lo > 0 and v[lo - 1] >= 0.4 * v[k]:
-            lo -= 1
-        while hi < len(v) - 1 and v[hi + 1] >= 0.4 * v[k]:
-            hi += 1
-        wins[a] = (pd.Timestamp(months[lo]), pd.Timestamp(months[hi]) + pd.offsets.MonthEnd(0))
+    wins = windows_dense(flagged["acct"])
     tp = flagged[(flagged["is_mule"] == 1)]
     fd = pd.to_datetime(tp["mule_flag_date"], errors="coerce")
     hits = [wins[a][0] <= d <= wins[a][1] + pd.Timedelta(days=60)
@@ -108,8 +97,8 @@ def main(mode="full", sections=None):
     m["split"] = splits_for(m)
     bank = partition(m, "state")
     m["bank"] = bank
-    base_feats = [c for c in m.columns if c not in NON_FEATURES and m[c].dtype != object
-                  and not np.issubdtype(m[c].dtype, np.datetime64)]
+    base_feats = [c for c in m.columns if c not in NON_FEATURES and pd.api.types.is_numeric_dtype(m[c])
+                  ]
     print(f"  {len(m):,} accounts, {len(base_feats)} features, mules {int(m.is_mule.sum()):,}", flush=True)
     R = {"mode": mode, "n_accounts": int(len(m)), "n_features": len(base_feats),
          "features": base_feats,

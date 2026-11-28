@@ -1,0 +1,144 @@
+{
+ "oof_auc_train": 0.9524,
+ "mules_train": 1879,
+ "mules_downweighted": 87,
+ "account_level_low": 87,
+ "suspect_groups": {
+  "alert_reason": [],
+  "flagged_by_branch": [],
+  "flag_year": []
+ },
+ "groups": {
+  "alert_reason": {
+   "Branch Cluster Investigation": {
+    "n": 96,
+    "auc_vs_legit": 0.9581,
+    "suspect": false
+   },
+   "Dormant Account Reactivation": {
+    "n": 130,
+    "auc_vs_legit": 0.9184,
+    "suspect": false
+   },
+   "Geographic Anomaly Detected": {
+    "n": 100,
+    "auc_vs_legit": 0.9432,
+    "suspect": false
+   },
+   "High-Value Activity on New Account": {
+    "n": 83,
+    "auc_vs_legit": 0.9019,
+    "suspect": false
+   },
+   "Income-Transaction Mismatch": {
+    "n": 87,
+    "auc_vs_legit": 0.94,
+    "suspect": false
+   },
+   "Layered Transaction Pattern": {
+    "n": 72,
+    "auc_vs_legit": 0.9033,
+    "suspect": false
+   },
+   "MCC-Amount Distribution Anomaly": {
+    "n": 104,
+    "auc_vs_legit": 0.942,
+    "suspect": false
+   },
+   "Post-Contact-Update Spike": {
+    "n": 80,
+    "auc_vs_legit": 0.9241,
+    "suspect": false
+   },
+   "Rapid Movement of Funds": {
+    "n": 119,
+    "auc_vs_legit": 0.9418,
+    "suspect": false
+   },
+   "Round Amount Pattern": {
+    "n": 72,
+    "auc_vs_legit": 0.8646,
+    "suspect": false
+   },
+   "Routine Investigation": {
+    "n": 496,
+    "auc_vs_legit": 0.995,
+    "suspect": false
+   },
+   "Salary Cycle Anomaly": {
+    "n": 69,
+    "auc_vs_legit": 0.9184,
+    "suspect": false
+   },
+   "Structuring Transactions Below Threshold": {
+    "n": 108,
+    "auc_vs_legit": 0.9249,
+    "suspect": false
+   },
+   "Unusual Fund Flow Pattern": {
+    "n": 100,
+    "auc_vs_legit": 0.967,
+    "suspect": false
+   }
+  },
+  "flagged_by_branch": {
+   "1001.0": {
+    "n": 133,
+    "auc_vs_legit": 0.9435,
+    "suspect": false
+   },
+   "2050.0": {
+    "n": 141,
+    "auc_vs_legit": 0.9661,
+    "suspect": false
+   },
+   "4500.0": {
+    "n": 133,
+    "auc_vs_legit": 0.9344,
+    "suspect": false
+   },
+   "6200.0": {
+    "n": 127,
+    "auc_vs_legit": 0.9587,
+    "suspect": false
+   },
+   "8800.0": {
+    "n": 124,
+    "auc_vs_legit": 0.91,
+    "suspect": false
+   }
+  },
+  "flag_year": {
+   "2020": {
+    "n": 40,
+    "auc_vs_legit": 0.9964,
+    "suspect": false
+   },
+   "2022": {
+    "n": 61,
+    "auc_vs_legit": 0.9955,
+    "suspect": false
+   },
+   "2023": {
+    "n": 167,
+    "auc_vs_legit": 0.9946,
+    "suspect": false
+   },
+   "2024": {
+    "n": 163,
+    "auc_vs_legit": 0.9927,
+    "suspect": false
+   },
+   "2025": {
+    "n": 1321,
+    "auc_vs_legit": 0.9346,
+    "suspect": false
+   },
+   "2026": {
+    "n": 88,
+    "auc_vs_legit": 0.9973,
+    "suspect": false
+   }
+  }
+ }
+}

@@ -37,3 +37,7 @@ Dataset_*/
 *.bz2
 *.csv
 archive/
+
+# confidential reference material and raw NFPC drop: NEVER commit
+other docs/
+nfpc/

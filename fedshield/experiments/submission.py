@@ -57,6 +57,86 @@ def windows(accts, ratio=0.30):
     return out
 
 
+def windows_anomaly(accts, z=3.0, max_gap=14, ratio=None):
+    """Window = the run of days that are anomalous against the account's OWN baseline.
+
+    Daily volume and count are log-scaled and robust z-scored (median / MAD over the
+    account's history, idle days included). Anomalous days (z >= z) are merged when
+    they are at most max_gap days apart; the run holding the most anomalous volume is
+    the window. Falls back to the peak-week rule when no day is anomalous."""
+    con = duckdb.connect()
+    con.execute("SET memory_limit='2GB'; SET threads=4; SET preserve_insertion_order=false")
+    con.register("want", pd.DataFrame({"acct": np.asarray(accts, dtype=np.int64)}))
+    d = con.execute(f"""SELECT d.acct, d.d, d.credit + d.debit vol, d.n, d.first_ts, d.last_ts
+                        FROM '{(WORK / 'nfpc' / 'daily_full.parquet').as_posix()}' d JOIN want USING (acct)
+                        ORDER BY acct, d""").df()
+    fallback = windows(accts) if len(d) else {}
+    out = {}
+    for a, g in d.groupby("acct", sort=False):
+        idx = pd.to_datetime(g["d"])
+        v = pd.Series(np.log1p(g["vol"].to_numpy()), index=idx).asfreq("D", fill_value=0.0)
+        n = pd.Series(np.log1p(g["n"].to_numpy().astype(float)), index=idx).asfreq("D", fill_value=0.0)
+        score = np.zeros(len(v))
+        for s in (v, n):
+            x = s.rolling(3, min_periods=1).mean().to_numpy()
+            med = np.median(x)
+            mad = np.median(np.abs(x - med)) * 1.4826 + 1e-6
+            score = np.maximum(score, (x - med) / max(mad, 0.25))
+        hot = np.where(score >= z)[0]
+        if len(hot) == 0:
+            out[a] = fallback.get(a)
+            continue
+        runs, start = [], hot[0]
+        for p, q in zip(hot[:-1], hot[1:]):
+            if q - p > max_gap:
+                runs.append((start, p))
+                start = q
+        runs.append((start, hot[-1]))
+        raw = np.expm1(v.to_numpy())
+        lo, hi = max(runs, key=lambda r: raw[r[0]:r[1] + 1].sum())
+        days = v.index[lo], v.index[hi]
+        inw = g[(idx >= days[0]) & (idx <= days[1])]
+        out[a] = (pd.Timestamp(inw["first_ts"].min()), pd.Timestamp(inw["last_ts"].max()))
+    return out
+
+
+def windows_dense(accts, span=90, floor=30, flush=0.8):
+    """Lifecycle window: the span-day stretch maximising volume x count (the exploitation phase),
+    trimmed to its first/last active day, ended early at the exit flush (a day whose debit clears
+    >= flush of the trailing 30-day credits, after the peak), and widened to at least floor days."""
+    con = duckdb.connect()
+    con.execute("SET memory_limit='2GB'; SET threads=4; SET preserve_insertion_order=false")
+    con.register("want", pd.DataFrame({"acct": np.asarray(accts, dtype=np.int64)}))
+    d = con.execute(f"""SELECT d.acct, d.d, d.credit, d.debit, d.n, d.first_ts, d.last_ts
+                        FROM '{(WORK / 'nfpc' / 'daily_full.parquet').as_posix()}' d JOIN want USING (acct)
+                        ORDER BY acct, d""").df()
+    out = {}
+    for a, g in d.groupby("acct", sort=False):
+        idx = pd.to_datetime(g["d"])
+        f = g.set_index(idx)[["credit", "debit", "n"]].asfreq("D", fill_value=0.0)
+        vol = (f["credit"] + f["debit"]).to_numpy()
+        score = pd.Series(vol).rolling(span, min_periods=1).sum().to_numpy() * \
+            pd.Series(f["n"].to_numpy()).rolling(span, min_periods=1).sum().to_numpy()
+        k = int(np.argmax(score))
+        act = np.where(f["n"].to_numpy()[max(k - span + 1, 0):k + 1] > 0)[0] + max(k - span + 1, 0)
+        lo, hi = int(act[0]), int(act[-1])
+        cr30 = pd.Series(f["credit"].to_numpy()).rolling(30, min_periods=1).sum().to_numpy()
+        peak = lo + int(np.argmax(vol[lo:hi + 1]))
+        fl = np.where((f["debit"].to_numpy()[peak:hi + 1] >= flush * cr30[peak:hi + 1]) & (cr30[peak:hi + 1] > 0))[0]
+        if len(fl):
+            hi = peak + int(fl[-1])          # last exit flush inside the phase
+        if hi - lo + 1 < floor:
+            pad = floor - (hi - lo + 1)
+            lo = max(lo - pad // 2, 0)
+            hi = min(lo + floor - 1, len(vol) - 1)
+        s, e = f.index[lo], f.index[hi]
+        inw = g[(idx >= s) & (idx <= e)]
+        st = pd.Timestamp(inw["first_ts"].min()) if len(inw) else s
+        en = pd.Timestamp(inw["last_ts"].max()) if len(inw) else e
+        out[a] = (min(st, s), max(en, e + pd.Timedelta(hours=23, minutes=59)))
+    return out
+
+
 def main():
     with open(WORK / "models" / "nfpc_full.pkl", "rb") as fh:
         art = pickle.load(fh)
@@ -80,7 +160,8 @@ def main():
     p = model.predict_proba(sub[feats].astype("float32").to_numpy())
     flag = p >= thr
     print(f"  {len(sub):,} test accounts, {int(flag.sum()):,} predicted mules (threshold {thr:.3f})", flush=True)
-    win = windows(sub.loc[flag, "acct"])
+    win = windows_dense(sub.loc[flag, "acct"])
+    win = {a: w for a, w in win.items() if w is not None}
     fmt = lambda ts: "" if ts is None or pd.isna(ts) else ts.strftime("%Y-%m-%d %H:%M:%S")
     starts = [fmt(win.get(a, (None, None))[0]) if f else "" for a, f in zip(sub["acct"], flag)]
     ends = [fmt(win.get(a, (None, None))[1]) if f else "" for a, f in zip(sub["acct"], flag)]
