@@ -50,7 +50,7 @@
     <div class="grid3">
       <div class="kpi"><b>+31</b><span>more mules caught (net) on held-out accounts vs each bank's own model</span></div>
       <div class="kpi"><b>0.53 → 0.76</b><span>AUC-PR for a co-op bank with only 25 known mules: alone vs in the network</span></div>
-      <div class="kpi"><b>0 rows</b><span>of customer data shared; 0.770 AUC-PR vs 0.773 if data were pooled</span></div>
+      <div class="kpi"><b>0 rows</b><span>of customer data shared; 0.779 AUC-PR vs 0.778 if data were pooled</span></div>
     </div>
     <p class="note" style="margin-top:4px">Full model, held-out test: AUC 0.945 · precision 0.83 · recall 0.81 · 86% of the top 1% of alerts are mules. Leak-free features (a label-proxy KYC field was found and blocked).</p>
   </div>
@@ -79,7 +79,7 @@
       <tr><td><b>Real cross-bank chains</b> (IBM AMLworld, 202 chains over 3+ banks): chains interrupted</td><td>60% → <span class="good">81%</span>, false alarms 0.47% → 0.31%</td></tr>
       <tr><td>Bank B lacks 41 of 174 features</td><td>0.765 → <span class="good">0.794</span></td></tr>
       <tr><td>Bank C measures every value ±25%</td><td>0.732 → <span class="good">0.784</span></td></tr>
-      <tr><td>Poisoning bank, gates off → on</td><td><span class="bad">0.028</span> → <span class="good">0.774</span></td></tr>
+      <tr><td>Poisoning bank, gates off → on</td><td><span class="bad">0.028</span> → <span class="good">0.776</span></td></tr>
       <tr><td>Min-cell privacy rule k=10</td><td>no accuracy loss (all banks equal or better)</td></tr>
     </table>
     <p class="note">The bank with the weakest data gains the most; no schema harmonisation is needed to join.</p>

@@ -18,9 +18,9 @@
 <div class="sub">Banks learn one mule-detection model together. No customer data, label or account ID leaves any bank. RBIH NFPC Phase-2, 3 simulated banks.</div>
 
 <div class="kpis">
-  <div class="k"><b>0.770</b><small>FedShield AUPRC on each bank's own accounts (local-only 0.756; pooled 0.773)</small></div>
+  <div class="k"><b>0.779</b><small>FedShield AUPRC on each bank's own accounts (local-only 0.755; pooled 0.778)</small></div>
   <div class="k"><b>+37 / −6</b><small>held-out mules caught that the bank's own model missed, against those lost</small></div>
-  <div class="k"><b>0.03 → 0.77</b><small>AUPRC under a gradient-scaling attacker, gates off → on</small></div>
+  <div class="k"><b>0.03 → 0.78</b><small>AUPRC under a gradient-scaling attacker, gates off → on</small></div>
   <div class="k"><b>0 rows</b><small>shared. Only masked gradient histograms cross the wire</small></div>
 </div>
 
@@ -32,7 +32,7 @@
   <li><b>Federated GBDT</b> on histograms. Lossless against pooled training. Pairwise-masked secure aggregation.</li>
   <li><b>Byzantine gates</b>: a peer AUC-PR probe at the start and a per-tree gradient-direction consensus check.</li>
   <li><b>Hashed suspect registry</b>: rare counterparties and devices shared with confirmed mules at other banks, as HMAC digests only.</li>
-  <li><b>Label shield</b>: 1,907 doubtful labels down-weighted (flag outside the data window, "Routine Investigation", no reason, flag before any activity).</li>
+  <li><b>Label shield</b>: 1,614 doubtful labels down-weighted (flag outside the data window, "Routine Investigation", no reason, flag before activity or opening, and a cross-validated audit of legitimate-looking mules).</li>
   <li><b>Graduated response</b> (monitor → cooling-off → limit → lien → freeze) with an audit trail feeding labels back.</li>
 </ul>
 </div>
@@ -40,12 +40,12 @@
 <h2>Evidence (held-out test, leak-free)</h2>
 <table>
   <tr><th>Experiment</th><th class="n">AUPRC</th></tr>
-  <tr><td>Final model: AUC 0.945, P 0.83, R 0.81, F1 0.82</td><td class="n">0.769</td></tr>
+  <tr><td>Final model: AUC 0.947, P 0.84, R 0.81, F1 0.82</td><td class="n">0.779</td></tr>
   <tr><td>FedShield vs local-only, seeds 1–3</td><td class="n">+0.008 to +0.030</td></tr>
   <tr><td>Smallest bank (Bank-C) gain from federating</td><td class="n">+0.036</td></tr>
-  <tr><td>Banks with different typologies: FedShield / pooled</td><td class="n">0.781 / 0.782</td></tr>
-  <tr><td>Label-flip attacker: gates off / on</td><td class="n">0.697 / 0.774</td></tr>
-  <tr><td>Fairness: worst/best false-positive rate, branch type / gender</td><td class="n">1.63× / 1.04×</td></tr>
+  <tr><td>Banks with different typologies: FedShield / pooled</td><td class="n">0.782 / 0.785</td></tr>
+  <tr><td>Label-flip attacker: gates off / on</td><td class="n">0.698 / 0.776</td></tr>
+  <tr><td>Fairness: worst/best false-positive rate, branch type / gender</td><td class="n">1.53× / 1.01×</td></tr>
   <tr><td>Point-in-time features vs full window (18% base rate)</td><td class="n">0.896 / 0.920</td></tr>
 </table>
 <div class="note">The leakage audit found that <code>days_since_kyc</code> leaked the label through post-flag re-KYC (static-only AUPRC 0.38 → 0.68). It is blocked, and every number here is computed without it.</div>

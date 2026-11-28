@@ -7,8 +7,8 @@
 **Banks train one mule-detection model together, without sharing a single customer record.**
 
 <p>
-  <img alt="AUPRC" src="https://img.shields.io/badge/AUPRC-0.770-2ea44f?style=for-the-badge">
-  <img alt="vs pooled" src="https://img.shields.io/badge/vs%20pooled-0.773-1f6feb?style=for-the-badge">
+  <img alt="AUPRC" src="https://img.shields.io/badge/AUPRC-0.779-2ea44f?style=for-the-badge">
+  <img alt="vs pooled" src="https://img.shields.io/badge/vs%20pooled-0.778-1f6feb?style=for-the-badge">
   <img alt="Data shared" src="https://img.shields.io/badge/customer%20data%20shared-0%20rows-8250df?style=for-the-badge">
   <img alt="Accounts" src="https://img.shields.io/badge/accounts-96%2C091-orange?style=for-the-badge">
 </p>
@@ -58,17 +58,17 @@ xychart-beta
     title "AUPRC on each bank's held-out test accounts"
     x-axis ["Each bank alone", "FedShield (federated)", "Pooled (not allowed)"]
     y-axis "AUPRC" 0.70 --> 0.80
-    bar [0.756, 0.770, 0.773]
+    bar [0.755, 0.779, 0.778]
 ```
 
 | Model | AUPRC | Data shared |
 |---|:---:|:---:|
-| Each bank alone (mean, own test accounts) | 0.756 | none |
-| **FedShield** (secure aggregation + gates + registry) | **0.770** | **none** |
-| Centralised: all data pooled | 0.773 | everything (not legally possible) |
+| Each bank alone (mean, own test accounts) | 0.755 | none |
+| **FedShield** (secure aggregation + gates + registry) | **0.779** | **none** |
+| Centralised: all data pooled | 0.778 | everything (not legally possible) |
 
-**Final model, held-out test:** AUC **0.945** · AUPRC **0.769** · precision **0.83** · recall **0.81** · F1 **0.82**.
-Of the top 1% of accounts by score, **87% are mules**.
+**Final model, held-out test:** AUC **0.947** · AUPRC **0.779** · precision **0.84** · recall **0.81** · F1 **0.82**.
+Of the top 1% of accounts by score, **88% are mules**.
 
 ### The smallest bank gains the most
 
@@ -77,12 +77,12 @@ xychart-beta
     title "AUPRC gain from joining the federation"
     x-axis ["Bank A (38,205 accts)", "Bank B (33,399 accts)", "Bank C (24,487 accts)"]
     y-axis "Change in AUPRC" -0.01 --> 0.04
-    bar [-0.007, 0.014, 0.036]
+    bar [0.018, 0.020, 0.034]
 ```
 
-- **37 more mules caught** on held-out accounts that the banks' own models missed, against 6 that local models caught and federation missed (**net +31**).
-- **Stable over seeds:** FedShield beats local-only in all 3 seeds (+0.008 to +0.030).
-- **Banks with different fraud patterns:** FedShield 0.781 vs centralised 0.782.
+- **19 more mules caught** on held-out accounts that the banks' own models missed, against 13 that local models caught and federation missed (**net +6**), with every bank gaining AUPRC.
+- **Over seeds:** FedShield beats local-only in 2 of 3 resplits (+0.028, +0.039) and ties in the third (−0.000).
+- **Banks with different fraud patterns:** FedShield 0.782 vs centralised 0.785.
 
 ### A malicious bank can't break it
 
@@ -91,38 +91,40 @@ xychart-beta
     title "AUPRC with one malicious bank: gates off vs on"
     x-axis ["Grad. scaling, off", "Grad. scaling, on", "Label flip, off", "Label flip, on"]
     y-axis "AUPRC" 0 --> 0.8
-    bar [0.028, 0.774, 0.697, 0.774]
+    bar [0.028, 0.776, 0.698, 0.776]
 ```
 
 ### Trustworthy labels and features
 
-**Label shield.** 1,907 doubtful mule labels are down-weighted, not deleted:
+**Label shield.** 1,614 of 2,683 mule labels carry at least one doubt flag (2,148 flags) and are down-weighted, not deleted. Besides fixed rules, a cross-validated audit on the training split (`experiments/label_audit.py`) down-weights mules whose behaviour looks legitimate:
 
 ```mermaid
 pie showData
-    title Doubtful mule labels (1,907)
+    title Doubt flags on mule labels (2,148)
     "Flagged outside the transaction window" : 800
     "'Routine Investigation' reason" : 705
     "No alert reason" : 245
     "Flagged before any activity" : 157
+    "Flagged before account opened" : 154
+    "Looks legitimate (OOF audit)" : 87
 ```
 
 **Leakage check** (`experiments/leakage.py`):
 - `days_since_kyc` turned out to be a label proxy: re-KYC after an account was flagged lifted static-only AUPRC from 0.38 to 0.68. It is now blocked.
 - With transaction features recomputed from only the data before each cutoff date: **0.896** against 0.920 full-window (sample with an 18% mule rate).
 
-**Fairness:** the highest false-positive rate is at most **1.63×** the lowest across rural, semi-urban and urban branches, and **1.04×** by gender.
+**Fairness:** the highest false-positive rate is at most **1.53×** the lowest across rural, semi-urban and urban branches, and **1.01×** by gender.
 
 ### Honest limitation: differential privacy is expensive at this scale
 
-On a smaller sweep model, AUPRC is 0.652 without DP and 0.198–0.221 at ε 16–64. We report this rather than hide it.
+On a smaller sweep model, AUPRC is 0.693 without DP and 0.08–0.23 at ε 16–64. We report this rather than hide it.
 
 ```mermaid
 xychart-beta
     title "DP sweep model: AUPRC vs privacy budget"
     x-axis ["No DP", "eps 64", "eps 16", "eps 8", "eps 4", "eps 1"]
     y-axis "AUPRC" 0 --> 0.7
-    bar [0.652, 0.198, 0.221, 0.036, 0.091, 0.047]
+    bar [0.693, 0.227, 0.080, 0.155, 0.064, 0.048]
 ```
 
 **Competition submission:** `results/submission/submission.csv` covers 64,062 test accounts. 1,776 are predicted mules, each with a suspicious window taken from its peak 7-day burst (median 10 days).
