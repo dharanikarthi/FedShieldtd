@@ -229,7 +229,8 @@ function MonitorPanel({ m }: { m: any }) {
             ))}</tbody>
           </table>
         )}
-        <p className="text-xs text-ink-muted mt-2">Bank C's own validation fell after round 100, so the network keeps round 100. On held-out accounts that version is equal overall and better for Banks A and C; Bank B gives up a little. Every bank can veto a regression on its own data.</p>
+        {keys.length === 2 && (() => { const [a, b] = keys; const live = tc[String(m.releases.live_round)] ?? tc[a]; const last = tc[b]; const better = banks.filter((x) => live[x] > last[x]);
+          return <p className="text-xs text-ink-muted mt-2">The rule kept round {m.releases.live_round} because a bank's validation AUC-PR dipped by more than 0.01 later. On held-out accounts that version scores {live.overall.toFixed(3)} overall vs {last.overall.toFixed(3)} for the latest round{better.length ? `; better only for ${better.join(", ")}` : ""}. Every bank can veto a regression on its own data, but with small validation sets the 0.01 veto is conservative.</p>; })()}
       </Section>
       <Section title="Drift and calibration" sub="PSI: under 0.1 stable · 0.1–0.25 watch · over 0.25 act">
         <table className="data w-full">

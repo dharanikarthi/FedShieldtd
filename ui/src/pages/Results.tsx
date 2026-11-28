@@ -65,6 +65,8 @@ export default function Results() {
   if (!r) return <div className="text-ink-muted">Loading…</div>;
   const nf = r.nfpc_full ?? {};
   const na = r.nfpc_asof ?? {};
+  const lk = r.nfpc_leakage ?? {};
+  const st = r.stability ?? {};
   const aml = r["aml_HI-Small"] ?? {};
   const fm = nf.final_model?.test;
   const regGain = (x: any) => x?.summary ? x.summary.fed_overall_auprc : null;
@@ -100,15 +102,18 @@ export default function Results() {
         </Section>
         <Section title="Point-in-time evaluation" sub="Features use only transactions before each account's cutoff (no post-flag behaviour)">
           <table className="data w-full"><tbody>
-            <tr><td>Full window (benchmark-comparable)</td><td className="font-medium">{num(nf.main?.summary?.fed_overall_auprc)}</td></tr>
-            <tr><td>As-of cutoff (deployment-honest)</td><td className="font-medium">{num(na.main?.summary?.fed_overall_auprc)}</td></tr>
+            <tr><td>Full window (same sample)</td><td className="font-medium">{num(lk.full_window?.auprc)}</td></tr>
+            <tr><td>As-of cutoff (deployment-honest)</td><td className="font-medium">{num(lk.asof?.auprc ?? lk.as_of?.auprc ?? na.main?.summary?.fed_overall_auprc)}</td></tr>
           </tbody></table>
+          <p className="text-xs text-ink-muted mt-2">Leakage sample: every mule plus 12,000 legitimate accounts (mule rate {pct(lk.base_rate, 0)}), so AUC-PR here is higher than on the full test set.</p>
         </Section>
-        <Section title="Seed stability" sub="Re-split + retrain, 3 seeds (AUC-PR, own-bank test)">
+        <Section title="Seed stability" sub="5 resplits; every model stops at its best validation round (AUC-PR, own-bank test)">
           <table className="data w-full">
-            <thead><tr><th>Seed</th><th>Local mean</th><th>FedShield</th></tr></thead>
-            <tbody>{(nf.seeds ?? []).map((s: any) => <tr key={s.seed}><td>{s.seed}</td><td>{num(s.local_own_mean)}</td><td className="font-medium">{num(s.fed_own_mean)}</td></tr>)}</tbody>
+            <thead><tr><th>Resplit</th><th>Local mean</th><th>FedShield</th><th>Gain</th></tr></thead>
+            <tbody>{(st.rows ?? nf.seeds ?? []).map((s: any) => <tr key={s.seed}><td>{s.seed}</td><td>{num(s.local_own_mean_es ?? s.local_own_mean)}</td><td className="font-medium">{num(s.fed_own_mean_es ?? s.fed_own_mean)}</td>
+              <td className={(s.gain_es ?? 0) >= 0 ? "text-good" : "text-critical"}>{s.gain_es != null ? `${s.gain_es >= 0 ? "+" : ""}${s.gain_es.toFixed(3)}` : "—"}</td></tr>)}</tbody>
           </table>
+          {st.summary && <p className="text-xs text-ink-muted mt-2">FedShield ahead in {st.summary.wins_early_stop} of {st.summary.n} resplits (last-tree models: {st.summary.wins_last_tree} of {st.summary.n}).</p>}
         </Section>
       </div>
 
