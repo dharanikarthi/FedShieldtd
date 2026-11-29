@@ -6,7 +6,7 @@ import { CountUp, GrowBar, Reveal } from "../components/motion";
 type DS = {
   key: string; name: string; unit: string; source: string; licence: string; rows: string; positives: string;
   banks: number; split: string; features: string; status: "headline" | "validated" | "adapter";
-  what: string; results?: { label: string; local: number; fed: number; pooled?: number; extra?: [string, number] }[];
+  what: string; results?: { label: string; local: number; fed: number; pooled?: number; extra?: [string, number]; pct?: boolean }[];
   note: string; color: string;
 };
 const DATA: DS[] = [
@@ -26,7 +26,7 @@ const DATA: DS[] = [
     results: [
       { label: "AUC-PR, behaviour only", local: 0.285, fed: 0.350, pooled: 0.348 },
       { label: "AUC-PR, with the hashed cross-bank registry", local: 0.537, fed: 0.589, pooled: 0.588, extra: ["+ live alerts", 0.627] },
-      { label: "Laundering chains interrupted (≥3 banks)", local: 0.604, fed: 0.807 },
+      { label: "Laundering chains interrupted (≥3 banks)", local: 0.604, fed: 0.807, pct: true },
     ],
     note: "Same code, a second dataset with a different schema: the gain over each bank alone holds.",
   },
@@ -85,8 +85,8 @@ export default function Datasets() {
                   {d.results.map((r, j) => (
                     <div key={r.label}>
                       <div className="text-sm font-medium mb-2">{r.label}</div>
-                      <Row name="Each bank alone" v={r.local} color="var(--c-muted)" delay={j * 200} />
-                      <Row name="FedShield" v={r.fed} color={d.color} delay={j * 200 + 150} strong />
+                      <Row name="Each bank alone" v={r.local} pct={r.pct} color="var(--c-muted)" delay={j * 200} />
+                      <Row name="FedShield" v={r.fed} pct={r.pct} color={d.color} delay={j * 200 + 150} strong />
                       {r.pooled != null && <Row name="All data pooled" v={r.pooled} color="var(--c-axis)" delay={j * 200 + 300} dashed />}
                       {r.extra && <Row name={r.extra[0]} v={r.extra[1]} color={d.color} delay={j * 200 + 450} />}
                     </div>
@@ -120,12 +120,12 @@ p.banks()              # ['PT-0', 'PT-1', 'PT-2']  (payment-type groups)`}</pre>
   );
 }
 
-function Row({ name, v, color, delay, strong, dashed }: { name: string; v: number; color: string; delay: number; strong?: boolean; dashed?: boolean }) {
+function Row({ name, v, color, delay, strong, dashed, pct }: { name: string; v: number; color: string; delay: number; strong?: boolean; dashed?: boolean; pct?: boolean }) {
   return (
     <div className="grid grid-cols-[9.5rem_1fr_3.5rem] items-center gap-3 py-1">
       <span className={`text-xs ${strong ? "font-semibold text-ink" : "text-ink-2"}`}>{name}</span>
       <div className={dashed ? "opacity-70" : ""}><GrowBar value={v} color={color} delay={delay} label={`${name} ${v}`} /></div>
-      <span className={`text-sm text-right ${strong ? "font-semibold" : ""}`}><CountUp to={v} decimals={3} /></span>
+      <span className={`text-sm text-right ${strong ? "font-semibold" : ""}`}>{pct ? <CountUp to={v * 100} suffix="%" /> : <CountUp to={v} decimals={3} />}</span>
     </div>
   );
 }
