@@ -257,7 +257,7 @@ Set `FQDN` in the script to your VM's DNS name. A fresh server starts with each 
 
 - Member banks are partitions of one dataset; real banks differ more, which usually helps federation.
 - The Stage-1 prototype's figures (AUPRC 0.527 / 0.542) did not reproduce; FedShield was rebuilt and every number here regenerates from code ([docs/SESSION_LOG.md](docs/SESSION_LOG.md)).
-- What the aggregator does see (Gate-1 direction vectors, per-feature quantiles, Gate-2 probe models) is listed in [docs/SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md). Dropout recovery is not implemented.
+- What the aggregator does see (Gate-1 direction vectors, per-feature quantiles, Gate-2 probe models) is listed in [docs/SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md). A bank that drops out mid-round is recovered from Shamir shares of its key held by the others.
 - EFRM, AML, law-enforcement and the outside intelligence feeds are simulated; no public feed exists. Their coverage and false-hit rates are stated parameters.
 - Explanations are path attributions (Saabas) with cover-weighted node expectations. They add up exactly to each score but are not Shapley values.
 - Formal differential privacy costs a lot at this data size (AUC-PR 0.69 → 0.08–0.23 at ε 16–64). It is available but off by default.

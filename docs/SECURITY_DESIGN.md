@@ -22,7 +22,7 @@ Production options: compute shared bins with a secure quantile protocol or fixed
 
 | Gap | Production design |
 |---|---|
-| A bank that drops out mid-round leaves unmatched masks, so the sum does not decode | **Threshold secure aggregation** (Bonawitz et al., 2017): each bank Shamir-shares its key with the others (t of n); survivors reveal shares for the dropped bank's pairwise masks only. |
+| A bank that drops out mid-round | **Implemented:** at set-up each bank Shamir-shares its X25519 key with the others (majority threshold), each share encrypted with the pairwise secret. If a bank stops responding, t survivors reveal their shares of that bank's key only; the aggregator removes its leftover masks and the sum decodes (`fl/privacy.py`, `fl/service.py`, test `test_secure_aggregation_survives_a_dropout`). Not yet: the second "self-mask" that stops a late-arriving vector from being unmasked; a dropped bank's late vector is therefore refused. |
 | Pairwise masks grow as O(n²) with the number of banks | Mask only with O(log n) neighbours on a random graph (Bell et al., 2020); fine at tens of banks, needed at hundreds. |
 | One registry key for all members | **Key rotation** every quarter: a new key is agreed by the members (threshold key generation); digests are re-published under the new key; old digests expire. Lookups are rate-limited per bank and logged. |
 | The operator could probe the registry with guessed identifiers | Registry runs as **PSI between banks** for high-sensitivity lists; the central registry keeps only low-sensitivity, rate-limited lookups. |
@@ -34,4 +34,4 @@ Production options: compute shared bins with a secure quantile protocol or fixed
 Protected: the aggregator reading one bank's statistics; a poisoned bank; registry enumeration by the operator.
 Mitigated: inference from small cells; registry lookups of competitors' customers.
 Partial: membership inference (DP available, off by default).
-Not covered in the prototype: dropout recovery and all-but-one collusion (threshold secure aggregation above).
+Not covered in the prototype: collusion of a majority of banks with the aggregator (it could rebuild a key), and late-arrival protection (self-masks).

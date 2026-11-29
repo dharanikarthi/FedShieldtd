@@ -61,6 +61,9 @@ A tree split only needs, for every feature and bin, the sum of gradients G and h
 **19. How do the masks cancel, and why can't the aggregator remove them?**
 Each pair of banks agrees a secret by X25519 key exchange. Bank i adds SHAKE-256(secret, round) and bank j subtracts the same value, mod 2^64. In the total every pair's mask appears once with + and once with −, so only the true sum remains. The aggregator only ever sees public keys, so it can't compute any mask.
 
+**19b. What if a bank drops out in the middle of a round?**
+At set-up every bank Shamir-shares its key with the others, encrypted per pair. If a bank stops responding, a majority of the survivors reveal their shares of that bank's key only, the aggregator removes its leftover masks, and the round finishes. There's a test that drops one of four banks and checks the sum is exact.
+
 **20. What does zCDP's ρ mean, and why is DP off by default?**
 ρ is the privacy loss: each noisy query adds Δ²/2σ² and the losses add up. ε follows as ρ + 2√(ρ ln 1/δ). At this data size, enough noise for a meaningful ε (16–64) drops AUC-PR from 0.69 to 0.08–0.23, so it's available per bank but off by default. We report that cost openly.
 

@@ -60,6 +60,12 @@ def make_bank_app():
     class Peers(BaseModel):
         publics: dict
 
+    class Shares(BaseModel):
+        shares: dict              # owner -> [x, base64 encrypted share]
+
+    class Reveal(BaseModel):
+        dropped: str
+
     class Splits(BaseModel):
         splits: dict
 
@@ -91,6 +97,25 @@ def make_bank_app():
         s = load()
         s["masker"] = BankMasker(s["name"], s["key"], {n: base64.b64decode(v) for n, v in m.publics.items()})
         return {"ok": True}
+
+    @app.get("/shares")
+    def shares(t: int):
+        """This bank's key, Shamir-shared t-of-n, each share encrypted for one peer."""
+        out = load()["masker"].make_shares(t)
+        return {o: [x, base64.b64encode(b).decode()] for o, (x, b) in out.items()}
+
+    @app.post("/receive_shares")
+    def receive_shares(m: Shares):
+        mk = load()["masker"]
+        for owner, (x, b) in m.shares.items():
+            mk.receive_share(owner, (int(x), base64.b64decode(b)))
+        return {"ok": True}
+
+    @app.post("/reveal")
+    def reveal(m: Reveal):
+        """Only for a bank the aggregator reports as dropped this round."""
+        x, y = load()["masker"].reveal_share(m.dropped)
+        return {"x": x, "y": str(y)}
 
     @app.post("/init")
     def init(m: Init):
@@ -150,23 +175,35 @@ class RemoteParty:
         self.allowed = None
         self.session = 0
         self._masked = None
+        self.dead = False
+
+    def _post(self, path, **kw):
+        if self.dead:
+            return None
+        try:
+            r = self.c.post(f"{self.url}{path}", **kw)
+            r.raise_for_status()
+            return r
+        except Exception as e:                         # the bank is gone: recover its masks, carry on
+            print(f"  {self.name} dropped out ({type(e).__name__}); recovering its masks from peer shares", flush=True)
+            self.dead = True
+            return None
 
     def start_tree(self):
-        self.c.post(f"{self.url}/start_tree")
+        self._post("/start_tree")
 
     def histograms(self, node_ids):
-        r = self.c.post(f"{self.url}/histograms", json={
-            "nodes": [int(n) for n in node_ids], "allowed": [int(a) for a in self.allowed],
-            "session": self.session}).json()
+        r = self._post("/histograms", json={"nodes": [int(n) for n in node_ids], "allowed": [int(a) for a in self.allowed],
+                                            "session": self.session})
         self.session += 1
-        return (_unb64(r["masked"], np.uint64), tuple(r["shape"]))
+        return None if r is None else (_unb64(r.json()["masked"], np.uint64), tuple(r.json()["shape"]))
 
     def apply_splits(self, splits):
-        self.c.post(f"{self.url}/apply_splits", json={"splits": {str(k): list(v) for k, v in splits.items()}})
+        self._post("/apply_splits", json={"splits": {str(k): list(v) for k, v in splits.items()}})
 
     def finish_tree(self, tree):
-        self.c.post(f"{self.url}/finish_tree", json={"tree": {k: getattr(tree, k).tolist() for k in
-                                                             ("feat", "thr", "left", "right", "value", "gain")}})
+        self._post("/finish_tree", json={"tree": {k: getattr(tree, k).tolist() for k in
+                                                 ("feat", "thr", "left", "right", "value", "gain")}})
 
 
 def aggregate_remote(urls, params: GBDTParams, out_path):
@@ -184,15 +221,30 @@ def aggregate_remote(urls, params: GBDTParams, out_path):
     keys = {r["name"]: r["public"] for r in (client.get(f"{p.url}/pubkey").json() for p in parties)}
     for p in parties:                     # relay public keys; each bank derives its pairwise secrets itself
         client.post(f"{p.url}/peers", json={"publics": keys})
+    t = len(parties) // 2 + 1
+    if len(parties) >= 3:                 # key shares for dropout recovery, relayed encrypted per pair
+        out = {p.name: client.get(f"{p.url}/shares", params={"t": t}).json() for p in parties}
+        for p in parties:
+            client.post(f"{p.url}/receive_shares", json={"shares": {o: out[o][p.name] for o in out if o != p.name}})
     sa = SecureAggregator(names, publics=keys)   # aggregator side: public keys and sums only
     model = GBDTModel(params, edges, parties[0].features)
     rng = np.random.RandomState(params.seed)
     t0 = time.time()
 
+    revealed = {}                         # dropped bank -> t shares of its key (asked for once)
+
     def aggregate(masked_list):
-        vecs = [m for m, _ in masked_list]
-        shape = masked_list[0][1]
-        return sa.unmask_sum(vecs, shape)
+        alive = [p for p, m in zip(parties, masked_list) if m is not None]
+        gone = [p.name for p, m in zip(parties, masked_list) if m is None]
+        vecs = [x[0] for x in masked_list if x is not None]
+        shape = next(x for x in masked_list if x is not None)[1]
+        for d in gone:
+            if d not in revealed:
+                got = [client.post(f"{p.url}/reveal", json={"dropped": d}).json() for p in alive[:t]]
+                revealed[d] = [(g["x"], int(g["y"])) for g in got]
+        # survivors keep masking against a dropped bank, so its leftover masks are removed every round
+        return sa.unmask_sum(vecs, shape, dropped=gone, shares={d: revealed[d] for d in gone},
+                             survivors=[p.name for p in alive])
 
     for t in range(params.n_trees):
         assert len({p.session for p in parties}) == 1   # all banks mask with the same session id

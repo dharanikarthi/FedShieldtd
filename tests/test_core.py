@@ -47,6 +47,20 @@ def test_aggregator_cannot_derive_masks_from_public_values():
     assert len(set((masked & np.uint64(1)).tolist())) > 1          # the lowest bit is masked too
 
 
+def test_secure_aggregation_survives_a_dropout():
+    """Bank C masks nothing this round (it dropped); A and B reveal their shares of C's key, the
+    aggregator removes C's leftover masks, and the sum of A and B still decodes exactly."""
+    names = ["A", "B", "C", "D"]
+    maskers, publics = make_session(names)
+    sa = SecureAggregator(names, session_seed=1, publics=publics)
+    vs = {n: np.random.RandomState(i).randn(4, 6) * 50 for i, n in enumerate(names)}
+    alive = ["A", "B", "D"]
+    masked = [maskers[n].mask(vs[n], 1, 0) for n in alive]
+    shares = {"C": [maskers[n].reveal_share("C") for n in alive[:3]]}
+    total = sa.unmask_sum(masked, (4, 6), dropped=["C"], shares=shares, survivors=alive)
+    assert np.allclose(total, sum(vs[n] for n in alive), atol=1e-5)
+
+
 def test_federated_equals_pooled_with_same_bins():
     X, y = _toy()
     banks = _banks(X, y)

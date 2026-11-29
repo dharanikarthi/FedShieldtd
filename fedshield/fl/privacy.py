@@ -22,6 +22,29 @@ import numpy as np
 SCALE = 2 ** 24   # fixed-point precision for secure aggregation
 
 
+PRIME = 2 ** 521 - 1          # Mersenne prime field for Shamir shares of 256-bit keys
+SHARE_BYTES = 66
+
+
+def shamir_split(secret, n, t):
+    """n points of a random degree-(t-1) polynomial with f(0) = secret; any t rebuild it."""
+    import secrets as _s
+    coef = [secret] + [_s.randbelow(PRIME) for _ in range(t - 1)]
+    return [(x, sum(c * pow(x, i, PRIME) for i, c in enumerate(coef)) % PRIME) for x in range(1, n + 1)]
+
+
+def shamir_join(points):
+    tot = 0
+    for i, (xi, yi) in enumerate(points):
+        num = den = 1
+        for j, (xj, _) in enumerate(points):
+            if i != j:
+                num = num * (-xj) % PRIME
+                den = den * (xi - xj) % PRIME
+        tot = (tot + yi * num * pow(den, PRIME - 2, PRIME)) % PRIME
+    return tot
+
+
 class PartyKey:
     """A bank's X25519 key pair for one federation session. The private key never leaves the bank;
     only the public key is published (via the aggregator) to the other members."""
@@ -31,6 +54,19 @@ class PartyKey:
         from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
         self._sk = X25519PrivateKey.generate()
         self.public = self._sk.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+
+    def _raw(self):
+        from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
+        return self._sk.private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption())
+
+    @classmethod
+    def from_private(cls, raw):
+        from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        k = cls.__new__(cls)
+        k._sk = X25519PrivateKey.from_private_bytes(raw)
+        k.public = k._sk.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        return k
 
     def shared(self, peer_public):
         from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PublicKey
@@ -43,7 +79,30 @@ class BankMasker:
 
     def __init__(self, name, key, peer_publics):
         self.name = name
+        self._key = key
         self._shared = {o: key.shared(pk) for o, pk in peer_publics.items() if o != name}
+        self._held = {}                      # shares of OTHER banks' keys, held for dropout recovery
+
+    # ---- dropout recovery (Bonawitz et al. 2017, key-sharing part) --------------------------------
+    def make_shares(self, t):
+        """Shamir-share this bank's private key, t of n, one share per peer, each encrypted with the
+        pairwise secret so the aggregator relaying them cannot read any."""
+        peers = sorted(self._shared)
+        pts = shamir_split(int.from_bytes(self._key._raw(), "big"), len(peers) + 1, t)
+        out = {}
+        for x, (o, (xi, yi)) in zip(range(len(peers)), zip(peers, pts[1:])):
+            pad = hashlib.shake_256(self._shared[o] + b"share").digest(SHARE_BYTES)
+            out[o] = (xi, bytes(a ^ b for a, b in zip(yi.to_bytes(SHARE_BYTES, "big"), pad)))
+        return out
+
+    def receive_share(self, owner, blob):
+        xi, enc = blob
+        pad = hashlib.shake_256(self._shared[owner] + b"share").digest(SHARE_BYTES)
+        self._held[owner] = (xi, int.from_bytes(bytes(a ^ b for a, b in zip(enc, pad)), "big"))
+
+    def reveal_share(self, dropped):
+        """Given only when `dropped` has failed to send this round's masked vector."""
+        return self._held[dropped]
 
     def mask(self, vec, session, query):
         enc = np.round(vec.ravel() * SCALE).astype(np.int64).view(np.uint64)
@@ -64,21 +123,37 @@ class SecureAggregator:
         self.publics = dict(publics or {})
         self.log = []
 
-    def unmask_sum(self, masked, shape):
-        """Sum masked vectors; pairwise masks cancel mod 2^64, leaving only the total."""
+    def unmask_sum(self, masked, shape, dropped=None, shares=None, survivors=None):
+        """Sum masked vectors; pairwise masks cancel mod 2^64, leaving only the total.
+        If banks dropped out after masking began, `shares` ({dropped: [share, ...]}, at least t from
+        survivors) rebuild each dropped bank's key, and its leftover masks with every survivor are removed."""
         tot = np.zeros_like(masked[0])
         for m in masked:
             tot = tot + m
+        for d in dropped or []:
+            sk = shamir_join(shares[d]).to_bytes(32, "big")
+            dk = PartyKey.from_private(sk)
+            tag = int(self.session).to_bytes(8, "little") + int(self.round).to_bytes(8, "little")
+            for j in survivors:
+                m = np.frombuffer(hashlib.shake_256(dk.shared(self.publics[j]) + tag).digest(8 * tot.size), dtype=np.uint64)
+                tot = tot - m if j < d else tot + m          # undo the survivor's half of the pair
         self.round += 1
         return (tot.view(np.int64).astype(np.float64) / SCALE).reshape(shape)
 
 
 def make_session(names):
-    """Key set-up for one run: each bank makes a key pair and publishes the public half;
-    each bank then derives its pairwise secrets. Returns (bank-side maskers, public keys)."""
+    """Key set-up for one run: each bank makes a key pair and publishes the public half, derives its
+    pairwise secrets, and Shamir-shares its private key with the others (majority threshold) so a bank
+    that drops out mid-round can be recovered. Returns (bank-side maskers, public keys)."""
     keys = {n: PartyKey() for n in names}
     publics = {n: k.public for n, k in keys.items()}
-    return {n: BankMasker(n, keys[n], publics) for n in names}, publics
+    maskers = {n: BankMasker(n, keys[n], publics) for n in names}
+    if len(names) >= 3:                       # key shares for dropout recovery, threshold = majority
+        t = len(names) // 2 + 1
+        for n, mk in maskers.items():
+            for peer, blob in mk.make_shares(t).items():   # relayed by the aggregator, encrypted per pair
+                maskers[peer].receive_share(n, blob)
+    return maskers, publics
 
 
 class DPAccountant:
