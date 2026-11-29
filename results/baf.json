@@ -1,0 +1,155 @@
+{
+ "dataset": "BAF Base",
+ "rows": 1000000,
+ "fraud_rate": 0.011029,
+ "members": {
+  "Bank-A": {
+   "applications": 258249,
+   "fraud": 1364
+  },
+  "Bank-B": {
+   "applications": 370554,
+   "fraud": 4169
+  },
+  "Bank-C": {
+   "applications": 371197,
+   "fraud": 5496
+  }
+ },
+ "protocol": "train months 0-4, validate month 5, test months 6-7; members by payment_type",
+ "base": {
+  "local": {
+   "Bank-A": {
+    "recall_at_5fpr": 0.4430379746835443,
+    "auprc": 0.08106023734965126,
+    "fpr_ratio_50plus": 2.6186269425444766,
+    "n": 49329,
+    "fraud": 316
+   },
+   "Bank-B": {
+    "recall_at_5fpr": 0.5046888320545609,
+    "auprc": 0.16666764074694426,
+    "fpr_ratio_50plus": 3.511487346699517,
+    "n": 82372,
+    "fraud": 1173
+   },
+   "Bank-C": {
+    "recall_at_5fpr": 0.5305975521958244,
+    "auprc": 0.21498102431890237,
+    "fpr_ratio_50plus": 3.4317472838847083,
+    "n": 73310,
+    "fraud": 1389
+   }
+  },
+  "fed": {
+   "Bank-A": {
+    "recall_at_5fpr": 0.4462025316455696,
+    "auprc": 0.08196998961327304,
+    "fpr_ratio_50plus": 3.1145354896608946,
+    "n": 49329,
+    "fraud": 316
+   },
+   "Bank-B": {
+    "recall_at_5fpr": 0.5123614663256607,
+    "auprc": 0.17811485961087448,
+    "fpr_ratio_50plus": 3.371952358051887,
+    "n": 82372,
+    "fraud": 1173
+   },
+   "Bank-C": {
+    "recall_at_5fpr": 0.5197984161267099,
+    "auprc": 0.21060061255640322,
+    "fpr_ratio_50plus": 3.6405287428545563,
+    "n": 73310,
+    "fraud": 1389
+   },
+   "overall": {
+    "recall_at_5fpr": 0.5243224461431549,
+    "auprc": 0.18195134222936477,
+    "fpr_ratio_50plus": 3.247665649523166,
+    "n": 205011,
+    "fraud": 2878
+   }
+  },
+  "central": {
+   "overall": {
+    "recall_at_5fpr": 0.5396108408617095,
+    "auprc": 0.19142215233653176,
+    "fpr_ratio_50plus": 3.2273791466498785,
+    "n": 205011,
+    "fraud": 2878
+   }
+  }
+ },
+ "external_feed": {
+  "simulated": true,
+  "coverage": 0.25,
+  "false_hit_rate": 0.005,
+  "identifiers_listed": 7696,
+  "results": {
+   "local": {
+    "Bank-A": {
+     "recall_at_5fpr": 0.45569620253164556,
+     "auprc": 0.0768361154834139,
+     "fpr_ratio_50plus": 2.6462707032166777,
+     "n": 49329,
+     "fraud": 316
+    },
+    "Bank-B": {
+     "recall_at_5fpr": 0.5046888320545609,
+     "auprc": 0.16664936490538196,
+     "fpr_ratio_50plus": 3.641193379794182,
+     "n": 82372,
+     "fraud": 1173
+    },
+    "Bank-C": {
+     "recall_at_5fpr": 0.531317494600432,
+     "auprc": 0.21477766527186737,
+     "fpr_ratio_50plus": 3.3654682652638175,
+     "n": 73310,
+     "fraud": 1389
+    }
+   },
+   "fed": {
+    "Bank-A": {
+     "recall_at_5fpr": 0.4651898734177215,
+     "auprc": 0.0958577462030196,
+     "fpr_ratio_50plus": 3.3697178657023925,
+     "n": 49329,
+     "fraud": 316
+    },
+    "Bank-B": {
+     "recall_at_5fpr": 0.5174765558397272,
+     "auprc": 0.18142625304034316,
+     "fpr_ratio_50plus": 3.455107190677905,
+     "n": 82372,
+     "fraud": 1173
+    },
+    "Bank-C": {
+     "recall_at_5fpr": 0.5377969762419006,
+     "auprc": 0.2148850792660223,
+     "fpr_ratio_50plus": 3.7594626673438785,
+     "n": 73310,
+     "fraud": 1389
+    },
+    "overall": {
+     "recall_at_5fpr": 0.5403057678943711,
+     "auprc": 0.187951459855636,
+     "fpr_ratio_50plus": 3.3022456107545692,
+     "n": 205011,
+     "fraud": 2878
+    }
+   },
+   "central": {
+    "overall": {
+     "recall_at_5fpr": 0.5385684503127172,
+     "auprc": 0.1899314715041362,
+     "fpr_ratio_50plus": 3.3491985320601847,
+     "n": 205011,
+     "fraud": 2878
+    }
+   }
+  }
+ },
+ "seconds": 1199.8941414356232
+}

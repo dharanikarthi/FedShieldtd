@@ -1,3 +1,4 @@
+import { Chapters } from "../components/layout";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BANKS, BANK_COLOR, bn, get, pct } from "../api";
@@ -80,6 +81,7 @@ export default function Theatre() {
   const timer = useRef<number>();
 
   const auto = useRef(new URLSearchParams(location.search).has("autoplay"));
+  const startAct = auto.current ? 1 : 0;
   useEffect(() => {
     get("/theatre").then((x) => {
       setD(x);
@@ -96,7 +98,7 @@ export default function Theatre() {
       else if (idx < d.rounds.length) { setIdx(idx + 1); setPhase(1); }
       else {
         setPlaying(false); setPhase(0);
-        if (auto.current) { auto.current = false; document.getElementById("act3")?.scrollIntoView({ behavior: "smooth" }); setScamIdx(0); setScamPlaying(true); }
+        if (auto.current) { auto.current = false; window.dispatchEvent(new CustomEvent("fedshield-chapter", { detail: 2 })); setScamIdx(0); setScamPlaying(true); }
       }
     }, ms);
     return () => window.clearTimeout(timer.current);
@@ -127,7 +129,8 @@ export default function Theatre() {
   const totalAccts = banks.reduce((a, b) => a + d.banks[b].train_accounts + d.banks[b].test_accounts, 0);
 
   return (
-    <div className="space-y-5">
+    <Chapters initial={startAct} chapters={[
+      { key: "a1", title: "The banks differ", sub: "Each bank has its own customers and fraud rate", body: <div className="space-y-4">
       <div>
         <p className="text-sm text-ink-2 max-w-3xl">
           Three banks with different customers learn one mule-detection model together. No customer row ever leaves a bank.
@@ -152,7 +155,8 @@ export default function Theatre() {
       </Section>
 
       {/* Act 2 */}
-      <Section title="2 · Train together, share nothing"
+</div> },
+      { key: "a2", title: "Train together", sub: "Only masked summaries move", body: <div className="space-y-4">      <Section title="2 · Train together, share nothing"
         sub="Each round = one tree. Banks send masked histograms; the aggregator can only decode their sum."
         right={
           <div className="flex items-center gap-2">
@@ -226,7 +230,8 @@ export default function Theatre() {
       </Section>
 
       {/* Act 3 */}
-      <div id="act3" />
+</div> },
+      { key: "a3", title: "Small bank joins", sub: "Network model on day one", body: <div className="space-y-4">      <div id="act3" />
       <Section title="3 · A small bank joins with almost no fraud history"
         sub={`${bn(C.bank)} keeps only a few labelled mules. How well can it detect mules on day one? Scored on its ${C.test_accounts.toLocaleString("en-IN")} held-out accounts.`}
         right={
@@ -259,10 +264,12 @@ export default function Theatre() {
       </Section>
 
       {/* Act 5 */}
-      <FeedbackLoop />
+</div> },
+      { key: "a4", title: "Keeps learning", sub: "Every confirmed case helps every bank", body: <div className="space-y-4">      <FeedbackLoop />
 
       {/* Act 4 */}
-      <Section title="5 · One engine, every RBI-regulated entity" sub="The federated core is the same; each entity plugs in through one adapter">
+</div> },
+      { key: "a5", title: "Every regulated entity", sub: "One engine, one adapter each", body: <div className="space-y-4">      <Section title="5 · One engine, every RBI-regulated entity" sub="The federated core is the same; each entity plugs in through one adapter">
         <div className="grid md:grid-cols-4 gap-3 text-sm">
           {[
             ["Banks, co-op banks, RRBs", "Mule accounts", "NFPC adapter · live", true],
@@ -279,7 +286,8 @@ export default function Theatre() {
         </div>
         <p className="text-xs text-ink-muted mt-3">Designed to sit beside the existing mule model at each bank, as its cross-bank learning layer, and to feed privacy-safe signals to DPIP.</p>
       </Section>
-    </div>
+</div> },
+    ]} />
   );
 }
 

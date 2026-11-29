@@ -1,3 +1,4 @@
+import { Chapters } from "../components/layout";
 import cytoscape from "cytoscape";
 import { useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -26,7 +27,8 @@ export default function Supervisor() {
   const multi = cl.filter((x: any) => x.banks.length >= 3).length;
 
   return (
-    <div className="space-y-4">
+    <Chapters chapters={[
+      { key: "clusters", title: "Cross-bank clusters", sub: "Mule rings that no single bank can see", body: <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <Stat label="Cross-bank clusters" value={cl.length} sub={`${multi} span all ${banks.length} banks`} />
         <Stat label="Open alerts" value={banks.reduce((s, b) => s + d.per_bank[b].alerts, 0).toLocaleString()} sub="federated model, held-out accounts" />
@@ -39,7 +41,7 @@ export default function Supervisor() {
       <div className="grid grid-cols-12 gap-4">
         <div className="col-span-12 lg:col-span-4">
           <Section title="Cross-bank mule clusters" sub="Flagged and confirmed accounts linked by rare shared counterparties, across 2 or more banks">
-            <div className="max-h-[430px] overflow-y-auto -mx-1">
+            <div className="max-h-[52vh] overflow-y-auto -mx-1">
               {cl.map((x: any, i: number) => (
                 <button key={x.cluster} onClick={() => setSel(i)}
                   className={`w-full text-left px-2 py-2 rounded-md mb-1 ${i === sel ? "bg-raised" : "hover:bg-raised/60"}`}>
@@ -73,7 +75,8 @@ export default function Supervisor() {
         </div>
       </div>
 
-      <div className="grid grid-cols-12 gap-4">
+</div> },
+      { key: "picture", title: "Network picture", sub: "Alerts by bank and live typologies", body: <div>      <div className="grid grid-cols-12 gap-4">
         <div className="col-span-12 lg:col-span-5">
           <Section title="Alerts by bank" sub="Held-out accounts flagged by the federated model">
             <div className="h-48">
@@ -104,20 +107,23 @@ export default function Supervisor() {
         </div>
       </div>
 
-      <Section title="Audit trail" sub="Every officer action across member banks. Account IDs are pseudonymised and case notes withheld.">
+</div> },
+      { key: "audit", title: "Audit trail", sub: "Every officer action, pseudonymised", body: <div>      <Section title="Audit trail" sub="Every officer action across member banks. Account IDs are pseudonymised and case notes withheld.">
         {audit.length ? (
-          <table className="data w-full">
+          <div className="max-h-[60vh] overflow-y-auto"><table className="data w-full">
             <thead><tr><th>Time</th><th>Bank</th><th>Account</th><th>Action</th><th>Officer</th></tr></thead>
             <tbody>{audit.slice(0, 50).map((a, i) => (
               <tr key={i}><td className="text-ink-2">{a.ts.slice(0, 19).replace("T", " ")}</td><td>{a.bank ? bn(a.bank, true) : "—"}</td>
                 <td className="font-mono text-xs">{a.account_id}</td><td>{a.label}</td><td className="text-ink-2">{a.officer}</td></tr>))}
             </tbody>
-          </table>
+          </table></div>
         ) : <div className="text-sm text-ink-muted">No officer actions yet. Actions taken in a bank console appear here.</div>}
       </Section>
-    </div>
+</div> },
+    ]} />
   );
 }
+
 
 function ClusterGraph({ c }: { c: any }) {
   const ref = useRef<HTMLDivElement>(null);

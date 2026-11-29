@@ -1,4 +1,6 @@
+import { Chapters } from "../components/layout";
 import { useEffect, useState } from "react";
+import { get } from "../api";
 import { Section } from "../components/ui";
 import { CountUp, GrowBar, Reveal } from "../components/motion";
 
@@ -44,15 +46,29 @@ export default function Datasets() {
   const [k, setK] = useState(0);
   const [tick, setTick] = useState(0);
   useEffect(() => { const h = setInterval(() => setTick((t) => t + 1), 2200); return () => clearInterval(h); }, []);
-  const d = DATA[k];
-  return (
-    <div className="space-y-5">
+  const [baf, setBaf] = useState<any>(null);
+  useEffect(() => { get("/experiments").then((r) => setBaf(r.baf ?? null)).catch(() => {}); }, []);
+  const data = DATA.map((x) => {
+    if (x.key !== "baf" || !baf) return x;
+    const loc = Object.values(baf.base.local).map((v: any) => v.recall_at_5fpr);
+    return { ...x, status: "validated" as const,
+      results: [{ label: "Fraud caught at a 5% false-positive rate", local: loc.reduce((a, b) => a + b, 0) / loc.length,
+        fed: Object.keys(baf.base.local).reduce((a, k) => a + baf.base.fed[k].recall_at_5fpr, 0) / loc.length, pooled: baf.base.central.overall.recall_at_5fpr, pct: true,
+        extra: ["+ simulated outside feed", Object.keys(baf.base.local).reduce((a, k) => a + baf.external_feed.results.fed[k].recall_at_5fpr, 0) / loc.length] as [string, number] }],
+      note: "Benchmarked on BAF Base (train months 0–4, validate 5, test 6–7). Honest result: the shared model roughly matches each bank alone on application data (within about one point), so the gain here is reach (small banks get it without their own model), not accuracy. A simulated outside feed adds about 1.5 points." };
+  });
+  const d = data[k];
+  const pipe = (
       <Section title="One contract, any dataset" sub="Each dataset has its own adapter that turns its schema into the same table. Everything after that step (federation, gates, registry, evaluation, UI) is shared code.">
         <Pipeline active={k} tick={tick} onPick={setK} />
       </Section>
-
+  );
+  return (
+    <Chapters chapters={[
+      { key: "pipe", title: "How data plugs in", sub: "One contract, any dataset", body: <div>{pipe}</div> },
+      { key: "sets", title: "Datasets & results", sub: "NFPC, AMLworld, BAF", body: <div className="space-y-4">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Dataset">
-        {DATA.map((x, i) => (
+        {data.map((x, i) => (
           <button key={x.key} role="tab" aria-selected={i === k} onClick={() => setK(i)}
             className={`btn text-sm ${i === k ? "ring-2 ring-brand border-brand" : ""}`}>
             <span className="inline-block w-2 h-2 rounded-full mr-2" style={{ background: x.color }} />{x.name}
@@ -106,7 +122,8 @@ p.banks()              # ['PT-0', 'PT-1', 'PT-2']  (payment-type groups)`}</pre>
         </div>
       </div>
 
-      <Section title="Adding a dataset" sub="fedshield/adapters.py">
+</div> },
+      { key: "add", title: "Add your own", sub: "Four steps, fedshield/adapters.py", body: <div>      <Section title="Adding a dataset" sub="fedshield/adapters.py">
         <div className="grid md:grid-cols-4 gap-3 text-sm">
           {[["1 · Map the schema", "Write one function that returns features, a 0/1 label, a bank and a train/test split."],
             ["2 · Register it", "Decorate it with @adapter(\"name\"). Label proxies (freeze dates, alert reasons) are blocked for every dataset."],
@@ -116,7 +133,8 @@ p.banks()              # ['PT-0', 'PT-1', 'PT-2']  (payment-type groups)`}</pre>
           ))}
         </div>
       </Section>
-    </div>
+</div> },
+    ]} />
   );
 }
 

@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from fedshield.api.auth import SCOPE, USERS, issue, mask_id, need, session
 from fedshield.api.reasons import explain, localise
+from fedshield import intel
 from fedshield.config import RESULTS, ROOT, WORK
 
 MODE = "full"
@@ -236,15 +237,18 @@ def alerts(limit: int = 200, include_clear: bool = False, sess=Depends(session))
         if not include_clear and score < 0.5 * thr:
             continue
         rare = s["links"].get(int(r["acct"]), 0.0)
-        cond = (["high_risk"] if score >= thr else []) + (["cross_bank"] if rare >= s["link_thr"] else [])
+        ih = intel.hits_for(r["account_id"], bool(r["is_mule"]))
+        cond = ((["high_risk"] if score >= thr else []) + (["cross_bank"] if rare >= s["link_thr"] else [])
+                + (["external_intel"] if ih else []))
         rows.append({"account_id": r["account_id"], "score": score, "threshold": thr, "model": model,
                      "probability": _prob(s, r) if model == "federated" else None,
                      "conditions": cond, "at_risk": float(s["at_risk"].get(int(r["acct"]), 0.0)),
                      "tier": _tier(score, thr), "bank": sess["bank"], "state": r["branch_state"],
                      "window": [_iso(r.get("win_start")), _iso(r.get("win_end"))],
-                     "status": acted.get(r["account_id"], {}).get("action"), "ground_truth": int(r["is_mule"])})
+                     "status": acted.get(r["account_id"], {}).get("action"), "ground_truth": int(r["is_mule"]),
+                     "intel": [h["feed"] for h in ih]})
     # Three-condition alert engine: (1) high model risk, (2) repeated cross-bank links in the hashed
-    # registry, (3) linked to an active I4C case (interface; no public feed). Work order: most
+    # registry, (3) a hit on an external intelligence feed (simulated feeds, see fedshield/intel.py). Work order: most
     # conditions met first, then most money still at risk, then score.
     rows.sort(key=lambda x: (-len(x["conditions"]), -x["at_risk"], -x["score"]))
     return rows[:limit]
@@ -302,6 +306,7 @@ def account(account_id: str, lang: str = "en", sess=Depends(session)):
         "local_threshold": None if pd.isna(r.get("local_threshold", np.nan)) else float(r["local_threshold"]),
         "fed_score": float(r["score"]) if which == "federated" else None, "fed_threshold": art["threshold"], "bank": art["bank_names"][int(r["bank"])], "state": r["branch_state"],
         "reasons": reasons, "mitigating": mitig, "registry": reg,
+        "intel": intel.hits_for(account_id, bool(r["is_mule"])),
         "window": [_iso(r.get("win_start")), _iso(r.get("win_end"))],
         "timeline": [{"month": pd.Timestamp(m).strftime("%Y-%m"), "n": int(n), "credit": float(c), "debit": float(d)}
                      for m, n, c, d in mon[["month", "n", "credit", "debit"]].itertuples(index=False)],
@@ -339,7 +344,7 @@ def graph(account_id: str, max_cp: int = 25, sess=Depends(session)):
     nodes = [{"id": account_id, "type": "subject", "score": float(sc.loc[acct, "score"]) if acct in sc.index else None}]
     edges = []
     for r in mine.itertuples():
-        cid = f"CP-{str(r.cp)[-6:]}"
+        cid = "CP-" + mask_id(str(r.cp))[2:8]
         nodes.append({"id": cid, "type": "counterparty", "degree": int(deg.get(r.cp, 0))})
         edges.append({"source": cid, "target": account_id, "amount": float(r.v)} if r.is_credit
                      else {"source": account_id, "target": cid, "amount": float(r.v)})
@@ -355,7 +360,7 @@ def graph(account_id: str, max_cp: int = 25, sess=Depends(session)):
                       "bank": other if own else "other bank (hashed)",
                       "score": float(sc.loc[a, "score"]) if own else None})
         for cp in g["cp"]:
-            edges.append({"source": f"CP-{str(cp)[-6:]}", "target": nid, "amount": 0, "shared": True})
+            edges.append({"source": "CP-" + mask_id(str(cp))[2:8], "target": nid, "amount": 0, "shared": True})
     seen, uniq = set(), []
     for n in nodes:
         if n["id"] not in seen:
@@ -417,6 +422,65 @@ def feedback(sess=Depends(session)):
             "simulation": json.loads(p.read_text()) if p.exists() else None}
 
 
+def _decisions(bank=None):
+    out = {}
+    for r in _audit():
+        if bank and r.get("bank") != bank:
+            continue
+        if r.get("feedback_label") is not None:
+            out[r["account_id"]] = "confirm" if r["feedback_label"] == 1 else "dismiss"
+    return out
+
+
+@app.get("/api/intel")
+def intel_feeds(sess=Depends(session)):
+    """External intelligence sources: per-feed hits, precision, learned trust weight. Banks see their
+    own counts; the operator and the supervisor see network totals (counts only)."""
+    s = _load()
+    names = s["art"]["bank_names"]
+    sc = s["scores"][s["scores"]["split"] == "test"][["account_id", "is_mule", "bank"]].copy()
+    sc["bank_name"] = sc["bank"].map(lambda b: names[int(b)])
+    bank = sess["bank"] if sess["role"] == "bank" else None
+    p = RESULTS / "baf.json"
+    baf = json.loads(p.read_text()) if p.exists() else None
+    return {"feeds": intel.summary(sc, _decisions(bank), bank), "scope": bank or "network",
+            "record": ["identifier kind", "keyed digest (HMAC-SHA256)", "source", "confidence", "observed date"],
+            "baf_experiment": baf and {"base": baf["base"]["fed"]["overall"], "with_feed": baf["external_feed"]["results"]["fed"]["overall"],
+                                       "coverage": baf["external_feed"]["coverage"], "false_hit_rate": baf["external_feed"]["false_hit_rate"]}}
+
+
+class Upload(BaseModel):
+    text: str
+    kind: str = "account"
+
+
+@app.post("/api/intel/upload")
+def intel_upload(u: Upload, sess=Depends(session)):
+    need(sess, "bank")
+    if u.kind not in ("account", "mobile", "vpa"):
+        raise HTTPException(400, "kind must be account, mobile or vpa")
+    if len(u.text) > 2_000_000:
+        raise HTTPException(413, "list too large for the demo (2 MB)")
+    return intel.ingest_upload(u.text, u.kind, bank_code=sess["bank"][-1] * 4)
+
+
+@app.get("/api/egress")
+def egress(sess=Depends(session)):
+    """Exactly what crosses the bank boundary in one federation round, with sizes."""
+    s = _load()
+    nf = len(s["art"]["features"])
+    bins, nodes = 64, 2 ** 5
+    return {"leaves": [
+        {"what": "Masked gradient/hessian histograms", "shape": f"{nf} features x {bins} bins x 2, per tree node",
+         "bytes_per_round": nf * bins * 2 * 8 * nodes, "readable_by": "nobody alone (pairwise masks cancel only in the sum)"},
+        {"what": "Validation quality probe", "shape": "1 number per round", "bytes_per_round": 8, "readable_by": "operator"},
+        {"what": "Feature-contract report", "shape": "pass/fail per check", "bytes_per_round": nf * 2, "readable_by": "operator"},
+        {"what": "Registry digests", "shape": "32-hex HMAC per flagged identifier", "bytes_per_round": None, "readable_by": "member banks holding the key (match only)"},
+        {"what": "Alert counts for the supervisor", "shape": "counts + hashed links", "bytes_per_round": None, "readable_by": "supervisor"}],
+        "never": ["Raw transactions", "Balances", "Names, mobiles, account numbers", "Labels of individual accounts",
+                  "Any single bank's unmasked histogram"]}
+
+
 @app.get("/api/audit")
 def audit(sess=Depends(session)):
     rows = list(reversed(_audit()))[:500]
@@ -455,7 +519,6 @@ def _patterns():
 def simulator():
     """One real held-out mule per bank that the bank's own model missed and the federated model caught,
     with both real scores. Account ids are hashed: the simulator is visible to every role."""
-    import hashlib
     p = WORK / "demo_cases.json"
     if not p.exists():
         raise HTTPException(404, "demo cases not built")
@@ -468,7 +531,7 @@ def simulator():
     hops = []
     for b in sorted(pick):
         c = pick[b]
-        hops.append({"bank": b, "account": "H-" + hashlib.sha256(c["account_id"].encode()).hexdigest()[:8],
+        hops.append({"bank": b, "account": mask_id(c["account_id"]),
                      "local_score": round(c["local_score"], 3), "local_threshold": round(c["local_threshold"], 3),
                      "fed_score": round(c["fed_score"], 3), "fed_threshold": round(c["fed_threshold"], 3),
                      "typology": c.get("alert_reason")})

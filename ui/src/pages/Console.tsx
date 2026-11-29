@@ -2,10 +2,24 @@ import { useEffect, useMemo, useState } from "react";
 import { Area, Bar, ComposedChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { bn, get, inr, pct, post, session } from "../api";
 import FlowGraph from "../components/FlowGraph";
+import { Tabs } from "../components/layout";
 import { Reveal } from "../components/motion";
-import { axis, Legend, ScoreBar, Section, Tier, tooltipStyle } from "../components/ui";
+import { axis, Legend, ScoreBar, Tier, tooltipStyle } from "../components/ui";
 
-type Alert = { account_id: string; score: number; threshold: number; model: string; tier: string; bank: string; state: string; window: [string, string] | null; status?: string; ground_truth: number; conditions?: string[]; at_risk?: number };
+type Alert = { account_id: string; score: number; threshold: number; model: string; tier: string; bank: string; state: string; window: [string, string] | null; status?: string; ground_truth: number; conditions?: string[]; at_risk?: number; intel?: string[] };
+
+const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "review", label: "Review" },
+  { key: "cross_bank", label: "Cross-bank" },
+  { key: "external_intel", label: "Outside intel" },
+  { key: "open", label: "Not actioned" },
+];
+const COND: Record<string, { label: string; cls: string }> = {
+  high_risk: { label: "High risk", cls: "bg-critical/10 text-critical" },
+  cross_bank: { label: "Cross-bank", cls: "bg-brand/10 text-brand" },
+  external_intel: { label: "Outside intel", cls: "bg-violet-500/10 text-violet-600" },
+};
 
 export default function Console() {
   const bank = session()?.bank ?? "";
@@ -13,6 +27,7 @@ export default function Console() {
   const [cases, setCases] = useState<any[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState("");
+  const [f, setF] = useState("all");
   const refresh = () => get<Alert[]>(`/alerts?limit=300`).then(setAlerts);
   useEffect(() => {
     get<Alert[]>(`/alerts?limit=300`).then((a) => { setAlerts(a); setSel(a[0]?.account_id ?? null); });
@@ -20,80 +35,71 @@ export default function Console() {
   }, [bank]);
   const thr = alerts[0]?.threshold ?? 0.5;
   const model = alerts[0]?.model;
-  const shown = alerts.filter((a) => !q || a.account_id.toLowerCase().includes(q.toLowerCase()));
+  const shown = alerts.filter((a) => (!q || a.account_id.toLowerCase().includes(q.toLowerCase()))
+    && (f === "all" || (f === "review" ? a.score >= thr : f === "open" ? !a.status : a.conditions?.includes(f))));
   const counts = useMemo(() => ({
     review: alerts.filter((a) => a.score >= thr).length,
-    monitor: alerts.filter((a) => a.score < thr).length,
     actioned: alerts.filter((a) => a.status).length,
+    atRisk: alerts.filter((a) => a.score >= thr).reduce((s, a) => s + (a.at_risk ?? 0), 0),
   }), [alerts, thr]);
+  const watch = new Set(cases.map((c) => c.account_id));
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (/INPUT|TEXTAREA/.test((e.target as HTMLElement)?.tagName)) return;
+      const i = shown.findIndex((a) => a.account_id === sel);
+      if (e.key === "j" && i < shown.length - 1) setSel(shown[i + 1].account_id);
+      if (e.key === "k" && i > 0) setSel(shown[i - 1].account_id);
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [shown, sel]);
 
   return (
-    <div className="grid grid-cols-12 gap-4">
-      <div className="col-span-12 xl:col-span-4 space-y-3">
-        <div className="card p-3">
+    <div className="h-full grid grid-cols-1 lg:grid-cols-[300px_1fr] xl:grid-cols-[300px_1fr_290px] gap-4 min-h-0">
+      <div className="card flex flex-col min-h-0 overflow-hidden">
+        <div className="p-3 border-b border-line space-y-2.5">
           <div className="flex items-center gap-2">
-            <span className="label">Scoring model</span>
-            <span className={`ml-auto text-xs px-2 py-0.5 rounded border ${model === "federated" ? "border-good" : "border-axis text-ink-2"}`}>
-              {model === "federated" ? "Federated global model" : `${bn(bank, true)} local model`}
+            <span className={`text-[11px] px-2 py-0.5 rounded-full border ${model === "federated" ? "border-good/50 text-good bg-good/5" : "border-axis text-ink-2"}`}>
+              {model === "federated" ? "● Network model" : `○ ${bn(bank, true)} model only`}
             </span>
+            <span className="ml-auto text-[11px] text-ink-muted">j / k to move</span>
           </div>
-          <div className="text-xs text-ink-muted mt-1.5">
-            {model === "federated" ? "Trained across the consortium: patterns from every bank, none of their data."
-              : "Trained on this bank's accounts only. It has never seen fraud patterns from other banks."}
+          <div className="grid grid-cols-3 gap-1.5 text-center">
+            <div className="rounded-md bg-raised py-1.5"><div className="text-lg font-semibold leading-none">{counts.review}</div><div className="text-[10px] text-ink-muted mt-1">to review</div></div>
+            <div className="rounded-md bg-raised py-1.5"><div className="text-lg font-semibold leading-none">{counts.actioned}</div><div className="text-[10px] text-ink-muted mt-1">actioned</div></div>
+            <div className="rounded-md bg-raised py-1.5"><div className="text-lg font-semibold leading-none">{inr(counts.atRisk)}</div><div className="text-[10px] text-ink-muted mt-1">at risk</div></div>
           </div>
-          {cases.length > 0 && (
-            <div className="mt-3">
-              <div className="label mb-1.5">Watch list · test mules this bank's local model scores below its threshold</div>
-              <div className="flex flex-wrap gap-1.5">
-                {cases.slice(0, 6).map((c) => (
-                  <button key={c.account_id} onClick={() => setSel(c.account_id)}
-                    className={`btn text-xs py-1 ${sel === c.account_id ? "bg-raised border-ink-muted" : ""}`}>{c.account_id}</button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="card py-2"><div className="label">To review</div><div className="text-xl font-semibold">{counts.review}</div></div>
-          <div className="card py-2"><div className="label">Monitor</div><div className="text-xl font-semibold">{counts.monitor}</div></div>
-          <div className="card py-2"><div className="label">Actioned</div><div className="text-xl font-semibold">{counts.actioned}</div></div>
-        </div>
-        <div className="card overflow-hidden">
-          <div className="p-3 border-b border-line flex items-center gap-2">
-            <div>
-              <h3 className="text-sm font-semibold">Work queue</h3>
-              <span className="text-[11px] text-ink-muted">ordered by conditions met, then ₹ still at risk</span>
-            </div>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search account…"
-              className="ml-auto bg-page border border-line rounded-md px-2 py-1 text-sm w-36 outline-none focus:border-ink-muted" />
-          </div>
-          <div className="max-h-[calc(100vh-290px)] overflow-y-auto">
-            <table className="data w-full">
-              <thead className="sticky top-0 bg-surface"><tr><th>Account</th><th>Risk</th><th className="text-right">₹ at risk</th></tr></thead>
-              <tbody>
-                {shown.map((a) => (
-                  <tr key={a.account_id} onClick={() => setSel(a.account_id)}
-                    className={`cursor-pointer ${sel === a.account_id ? "bg-raised" : "hover:bg-raised/60"}`}>
-                    <td>
-                      <div className="font-medium">{a.account_id}</div>
-                      <div className="text-[11px] text-ink-muted">{a.state}{a.status ? ` · ${a.status}` : ""}</div>
-                      <div className="flex gap-1 mt-1">
-                        {a.conditions?.includes("high_risk") && <span className="text-[10px] px-1.5 py-px rounded bg-critical/10 text-critical">High risk</span>}
-                        {a.conditions?.includes("cross_bank") && <span className="text-[10px] px-1.5 py-px rounded bg-brand/10 text-brand">Cross-bank links</span>}
-                      </div>
-                    </td>
-                    <td><ScoreBar v={a.score} thr={thr} /><div className="mt-1"><Tier tier={a.tier} /></div></td>
-                    <td className="text-right text-sm tabular-nums">{a.at_risk ? inr(a.at_risk) : "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search account…"
+            className="w-full bg-page border border-line rounded-md px-2 py-1.5 text-sm outline-none focus:border-ink-muted" />
+          <div className="flex flex-wrap gap-1">
+            {FILTERS.map((x) => (
+              <button key={x.key} onClick={() => setF(x.key)}
+                className={`text-[11px] px-2 py-0.5 rounded-full border ${f === x.key ? "bg-brand text-white border-brand" : "border-line text-ink-2 hover:bg-raised"}`}>{x.label}</button>
+            ))}
           </div>
         </div>
+        <ul className="flex-1 overflow-y-auto min-h-0">
+          {shown.map((a) => (
+            <li key={a.account_id}>
+              <button onClick={() => setSel(a.account_id)}
+                className={`w-full text-left px-3 py-2.5 border-b border-line border-l-2 transition-colors ${sel === a.account_id ? "bg-raised border-l-brand" : "border-l-transparent hover:bg-raised/60"}`}>
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-sm">{a.account_id}</span>
+                  {watch.has(a.account_id) && <span title="A test mule this bank's own model missed" className="text-[10px] px-1.5 rounded bg-warn/15 text-warn">missed alone</span>}
+                  <span className="ml-auto text-xs tabular-nums text-ink-2">{a.at_risk ? inr(a.at_risk) : ""}</span>
+                </div>
+                <div className="mt-1.5"><ScoreBar v={a.score} thr={thr} /></div>
+                <div className="flex flex-wrap gap-1 mt-1.5 items-center">
+                  {(a.conditions ?? []).map((c) => COND[c] && <span key={c} className={`text-[10px] px-1.5 py-px rounded ${COND[c].cls}`}>{COND[c].label}</span>)}
+                  {a.status && <span className="text-[10px] text-ink-muted ml-auto">✓ {a.status}</span>}
+                </div>
+              </button>
+            </li>
+          ))}
+          {!shown.length && <li className="p-6 text-center text-sm text-ink-muted">Nothing matches this filter.</li>}
+        </ul>
       </div>
-      <div className="col-span-12 xl:col-span-8">
-        {sel ? <AccountView id={sel} onAction={refresh} /> : <div className="card p-10 text-center text-ink-muted">No alerts</div>}
-      </div>
+      {sel ? <AccountView id={sel} onAction={refresh} /> : <div className="card p-10 text-center text-ink-muted xl:col-span-2">No alerts</div>}
     </div>
   );
 }
@@ -102,119 +108,166 @@ function AccountView({ id, onAction }: { id: string; onAction: () => void }) {
   const [d, setD] = useState<any>(null);
   const [g, setG] = useState<any>(null);
   const [note, setNote] = useState("");
+  const [tab, setTab] = useState("why");
   const [lang, setLang] = useState<string>(() => { try { return localStorage.getItem("fedshield.lang") || "en"; } catch { return "en"; } });
   const [str, setStr] = useState(false);
+  const [done, setDone] = useState<string>();
   const load = () => get(`/accounts/${id}?lang=${lang}`).then(setD);
-  useEffect(() => { setD(null); setG(null); load(); get(`/accounts/${id}/graph`).then(setG).catch(() => setG({ nodes: [], edges: [] })); }, [id]);
+  useEffect(() => { setD(null); setG(null); setDone(undefined); load(); get(`/accounts/${id}/graph`).then(setG).catch(() => setG({ nodes: [], edges: [] })); }, [id]);
   useEffect(() => { try { localStorage.setItem("fedshield.lang", lang); } catch { /* private mode */ } if (d) load(); }, [lang]);
-  if (!d) return <div className="card p-10 text-center text-ink-muted">Loading…</div>;
-  const act = async (a: string) => { await post(`/accounts/${id}/action`, { action: a, note }); setNote(""); load(); onAction(); };
+  if (!d) return <div className="card p-10 text-center text-ink-muted xl:col-span-2">Loading…</div>;
+  const act = async (a: string) => { await post(`/accounts/${id}/action`, { action: a, note }); setNote(""); setDone(d.actions[a]); load(); onAction(); };
   const win = d.window?.[0] ? [d.window[0].slice(0, 7), d.window[1].slice(0, 7)] : null;
   const reg = d.registry ?? {};
+  const intel: any[] = d.intel ?? [];
+  const rescued = d.model === "federated" && d.local_score != null && d.local_score < d.local_threshold && d.score >= d.threshold;
   return (
-    <div className="space-y-4">
+    <>
       {str && <StrDraft d={d} onClose={() => setStr(false)} />}
-      {d.model === "federated" && d.local_score != null && (
-        <div className={`card p-4 flex flex-wrap items-center gap-6 ${d.local_score < d.local_threshold && d.score >= d.threshold ? "border-critical" : ""}`}>
-          <div className="label w-full -mb-3">Bank's own model + FedShield network signal</div>
-          <div><div className="text-xs text-ink-muted">{bn(d.bank)}'s own model (local data only)</div>
-            <div className="text-2xl font-semibold text-ink-2">{(d.local_score * 100).toFixed(1)}%</div>
-            <div className="text-[11px] text-ink-muted">{d.local_score >= d.local_threshold ? "flagged" : "not flagged"} · threshold {(d.local_threshold * 100).toFixed(0)}%</div></div>
-          <div className="text-2xl text-ink-muted" aria-hidden>→</div>
-          <div><div className="text-xs text-ink-muted">With FedShield network signal</div>
-            <div className="text-2xl font-semibold">{(d.score * 100).toFixed(1)}%</div>
-            <div className="text-[11px] text-ink-muted">{d.score >= d.threshold ? "flagged" : "not flagged"} · threshold {(d.threshold * 100).toFixed(0)}%</div></div>
-          {d.local_score < d.local_threshold && d.score >= d.threshold && (
-            <div className="text-sm text-ink-2 max-w-md">The federated model learned this pattern from other banks' confirmed cases. None of their data left their bank.</div>
+      <div className="card flex flex-col min-h-0 overflow-hidden" key={id} style={{ animation: "fadein .3s ease both" }}>
+        <div className="p-4 border-b border-line flex items-center gap-5 flex-wrap">
+          <div>
+            <div className="text-lg font-semibold leading-tight">{d.account_id}</div>
+            <div className="text-xs text-ink-muted">{bn(d.bank)} · {d.state} · {d.window?.[0] ? `active ${d.window[0]} → ${d.window[1]}` : "no window"}</div>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-3xl font-semibold tabular-nums">{(d.score * 100).toFixed(1)}%</span>
+            <span className="text-xs text-ink-muted">risk · alert line {(d.threshold * 100).toFixed(0)}%</span>
+          </div>
+          {d.probability != null && <div className="text-xs text-ink-2" title="Recalibrated on this bank's own validation accounts">≈ <b>{Math.round(d.probability * 100)} in 100</b> like this are mules</div>}
+          <div className="ml-auto"><Tier tier={d.tier} /></div>
+        </div>
+        <div className="px-4">
+          <Tabs value={tab} onChange={setTab} tabs={[
+            { key: "why", label: "Why" },
+            { key: "flow", label: "Money flow" },
+            { key: "activity", label: "Activity" },
+            { key: "intel", label: "Outside intel", badge: intel.length ? <span className="text-[10px] px-1.5 rounded-full bg-violet-500/15 text-violet-600">{intel.length}</span> : undefined },
+            { key: "truth", label: "Ground truth" },
+          ]} />
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto p-4">
+          {tab === "why" && (
+            <div>
+              <div className="flex justify-end mb-2">
+                <div className="inline-flex rounded-md border border-line overflow-hidden text-xs" role="group" aria-label="Reason language">
+                  {[["en", "EN"], ["hi", "हिंदी"], ["kn", "ಕನ್ನಡ"]].map(([k, l]) => (
+                    <button key={k} onClick={() => setLang(k)} className={`px-2 py-1 ${lang === k ? "bg-brand text-white" : "hover:bg-raised"}`}>{l}</button>
+                  ))}
+                </div>
+              </div>
+              <WhyPanel d={d} />
+            </div>
+          )}
+          {tab === "flow" && <div><p className="text-xs text-ink-muted mb-2">Top counterparties by value, plus other accounts that share rare counterparties. Other banks' accounts appear only as keyed hashes.</p><FlowGraph data={g} /></div>}
+          {tab === "activity" && (
+            <div className="h-full flex flex-col">
+              <div className="flex items-center mb-2"><span className="text-xs text-ink-muted">{win ? "Shaded band: predicted suspicious window" : "Monthly credits and debits"}</span>
+                <div className="ml-auto"><Legend items={[{ label: "Credits", color: "#3987e5" }, { label: "Debits", color: "#d95926" }]} /></div></div>
+              <div className="flex-1 min-h-[220px]">
+                <ResponsiveContainer>
+                  <ComposedChart data={d.timeline} margin={{ left: 8, right: 8, top: 4 }}>
+                    <XAxis dataKey="month" {...axis} minTickGap={30} />
+                    <YAxis {...axis} tickFormatter={(v) => inr(v)} width={70} />
+                    <Tooltip {...tooltipStyle} formatter={(v: number) => inr(v)} />
+                    {win && <ReferenceArea x1={win[0]} x2={win[1]} fill="#d03b3b" fillOpacity={0.08} stroke="#d03b3b" strokeOpacity={0.3} />}
+                    <Bar dataKey="credit" name="Credits" fill="#3987e5" radius={[4, 4, 0, 0]} maxBarSize={10} />
+                    <Area dataKey="debit" name="Debits" stroke="#d95926" strokeWidth={2} fill="#d95926" fillOpacity={0.08} type="monotone" />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+          {tab === "intel" && <IntelHits hits={intel} />}
+          {tab === "truth" && (
+            <div>
+              <p className="text-xs text-ink-muted mb-3">Prototype only: the evaluation label. A real officer would not see this.</p>
+              <dl className="grid grid-cols-[180px_1fr] gap-y-2 text-sm">
+                <dt className="text-ink-muted">Labelled mule</dt><dd>{d.label.is_mule ? "yes" : "no"}</dd>
+                <dt className="text-ink-muted">Flag date</dt><dd>{d.label.flag_date ?? "—"}</dd>
+                <dt className="text-ink-muted">Bank's alert reason</dt><dd>{d.label.alert_reason ?? "—"}</dd>
+                <dt className="text-ink-muted">Label confidence</dt><dd>{pct(d.label.label_confidence, 0)}</dd>
+                <dt className="text-ink-muted">Red-herring flags</dt><dd className="text-xs">{d.label.red_herring_flags ?? "none"}</dd>
+              </dl>
+            </div>
           )}
         </div>
-      )}
-      <div className="card p-4 flex flex-wrap items-center gap-6">
-        <div>
-          <div className="label">Account</div>
-          <div className="text-xl font-semibold">{d.account_id}</div>
-          <div className="text-xs text-ink-muted">{bn(d.bank)} · {d.state}</div>
-        </div>
-        <div><div className="label">Mule risk · {d.model === "federated" ? "federated" : "local"} model</div><div className="text-3xl font-semibold">{(d.score * 100).toFixed(1)}%</div>
-          {d.probability != null && <div className="text-xs text-ink-2" title="Recalibrated on this bank's own validation accounts: the share of accounts with this score that turn out to be mules">≈ {(d.probability * 100).toFixed(0)}% likely a mule (calibrated)</div>}</div>
-        <div><div className="label">Decision</div><div className="mt-1"><Tier tier={d.tier} /></div></div>
-        <div>
-          <div className="label">Suspicious window</div>
-          <div className="text-sm mt-1">{d.window?.[0] ? `${d.window[0]} → ${d.window[1]}` : "—"}</div>
-        </div>
-        <div className="ml-auto text-right">
-          <div className="label">Consortium registry</div>
-          <div className="text-sm mt-1">{reg.strong_link ? "Strong cross-bank link" : "No strong link"}</div>
-          <div className="text-xs text-ink-2">{reg.strong_link ? <><span style={{ color: "#ec835a" }}>▲</span> shares rare counterparties with mules confirmed at other banks (top 3%)</> : "rare-counterparty overlap below the top-3% line"}</div>
-        </div>
       </div>
 
-      <div className="grid grid-cols-12 gap-4">
-        <div className="col-span-12 lg:col-span-6">
-          <Section title="Why this alert" sub={`Top drivers of this score (tree-path feature attribution, ${d.model === "federated" ? "federated" : "local"} model)`}
-            right={
-              <div className="inline-flex rounded-md border border-line overflow-hidden text-xs" role="group" aria-label="Reason language">
-                {[["en", "EN"], ["hi", "हिंदी"], ["kn", "ಕನ್ನಡ"]].map(([k, l]) => (
-                  <button key={k} onClick={() => setLang(k)} className={`px-2 py-1 ${lang === k ? "bg-brand text-white" : "hover:bg-raised"}`}>{l}</button>
-                ))}
-              </div>
-            }>
-            <WhyPanel d={d} />
-          </Section>
-        </div>
-        <div className="col-span-12 lg:col-span-6">
-          <Section title="Money flow" sub="Top counterparties by value, plus other accounts sharing rare counterparties">
-            <FlowGraph data={g} />
-          </Section>
-        </div>
-      </div>
-
-      <Section title="Monthly activity" sub={win ? "Shaded band: predicted suspicious window" : undefined}
-        right={<Legend items={[{ label: "Credits", color: "#3987e5" }, { label: "Debits", color: "#d95926" }]} />}>
-        <div className="h-52">
-          <ResponsiveContainer>
-            <ComposedChart data={d.timeline} margin={{ left: 8, right: 8, top: 4 }}>
-              <XAxis dataKey="month" {...axis} minTickGap={30} />
-              <YAxis {...axis} tickFormatter={(v) => inr(v)} width={70} />
-              <Tooltip {...tooltipStyle} formatter={(v: number) => inr(v)} />
-              {win && <ReferenceArea x1={win[0]} x2={win[1]} fill="#d03b3b" fillOpacity={0.08} stroke="#d03b3b" strokeOpacity={0.3} />}
-              <Bar dataKey="credit" name="Credits" fill="#3987e5" radius={[4, 4, 0, 0]} maxBarSize={10} />
-              <Area dataKey="debit" name="Debits" stroke="#d95926" strokeWidth={2} fill="#d95926" fillOpacity={0.08} type="monotone" />
-            </ComposedChart>
-          </ResponsiveContainer>
-        </div>
-      </Section>
-
-      <div className="grid grid-cols-12 gap-4">
-        <div className="col-span-12 lg:col-span-7">
-          <Section title="Graduated response" sub="Proportionate action instead of an immediate freeze. Every action goes to the audit log and back into training as a label.">
-            <div className="flex flex-wrap gap-2">
-              {Object.entries(d.actions).map(([k, v]: any) => (
-                <button key={k} className="btn" onClick={() => act(k)}>{v}</button>
-              ))}
+      <div className="flex flex-col gap-3 min-h-0 overflow-y-auto lg:col-span-2 xl:col-span-1">
+        <div className={`card p-3.5 ${rescued ? "border-critical/60" : ""}`}>
+          <div className="label mb-2">Alone vs with the network</div>
+          {d.local_score != null ? (
+            <div className="space-y-2">
+              <Compare label={`${bn(d.bank, true)} alone`} v={d.local_score} thr={d.local_threshold} muted />
+              {d.model === "federated" && <Compare label="With FedShield" v={d.score} thr={d.threshold} />}
+              {rescued && <p className="text-[11px] text-ink-2 leading-snug">Missed alone, caught with the network: learned from other banks' confirmed cases. None of their data left them.</p>}
+              {d.model !== "federated" && <p className="text-[11px] text-ink-muted">The network model is not deployed yet.</p>}
             </div>
-            <button className="btn-primary mt-3 inline-flex items-center gap-1.5" onClick={() => setStr(true)}>Draft STR for FIU-IND</button>
-            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Case note (optional)"
-              className="mt-3 w-full bg-page border border-line rounded-md px-2 py-1.5 text-sm outline-none focus:border-ink-muted" />
-            {d.history.length > 0 && (
-              <ul className="mt-3 text-xs text-ink-2 space-y-1">
-                {d.history.map((h: any) => <li key={h.ts}>{h.ts.slice(0, 19).replace("T", " ")} · {h.officer} · {h.label}{h.note ? ` — ${h.note}` : ""}</li>)}
-              </ul>
-            )}
-          </Section>
+          ) : <p className="text-xs text-ink-muted">No local score for this account.</p>}
         </div>
-        <div className="col-span-12 lg:col-span-5">
-          <Section title="Evaluation ground truth" sub="Prototype only; a real officer would not see this">
-            <dl className="grid grid-cols-2 gap-y-1.5 text-sm">
-              <dt className="text-ink-muted">Labelled mule</dt><dd>{d.label.is_mule ? "yes" : "no"}</dd>
-              <dt className="text-ink-muted">Flag date</dt><dd>{d.label.flag_date ?? "—"}</dd>
-              <dt className="text-ink-muted">Bank's alert reason</dt><dd>{d.label.alert_reason ?? "—"}</dd>
-              <dt className="text-ink-muted">Label confidence</dt><dd>{pct(d.label.label_confidence, 0)}</dd>
-              <dt className="text-ink-muted">Red-herring flags</dt><dd className="text-xs">{d.label.red_herring_flags ?? "none"}</dd>
-            </dl>
-          </Section>
+        <div className="card p-3.5 space-y-2.5">
+          <div className="label">Signals from outside this bank</div>
+          <Signal on={!!reg.strong_link} title="Consortium registry" text={reg.strong_link ? "Shares rare counterparties with mules confirmed at other banks" : "No strong cross-bank link"} />
+          <Signal on={intel.length > 0} title="Outside intelligence" text={intel.length ? `${intel.length} feed hit${intel.length > 1 ? "s" : ""}: ${intel.map((h) => h.name).join(", ")}` : "No feed lists this customer"} onClick={intel.length ? () => setTab("intel") : undefined} />
+        </div>
+        <div className="card p-3.5 flex-1">
+          <div className="label mb-2">Decide</div>
+          {done && <div className="text-xs mb-2 px-2 py-1.5 rounded bg-good/10 text-good" style={{ animation: "fadein .3s ease both" }}>✓ {done}: logged and queued as a training label</div>}
+          <div className="grid grid-cols-2 gap-1.5">
+            {Object.entries(d.actions).map(([k, v]: any) => (
+              <button key={k} className={`btn text-left text-[11px] leading-tight px-2 ${k === "dismiss" ? "text-ink-2" : ""} ${k === "freeze" || k === "hold" ? "border-critical/40" : ""}`} onClick={() => act(k)}>{v}</button>
+            ))}
+          </div>
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Case note (optional)"
+            className="mt-2 w-full bg-page border border-line rounded-md px-2 py-1.5 text-xs outline-none focus:border-ink-muted" />
+          <button className="btn-primary text-xs mt-2 w-full" onClick={() => setStr(true)}>Draft STR for FIU-IND</button>
+          {d.history.length > 0 && (
+            <ul className="mt-2.5 text-[11px] text-ink-2 space-y-1 max-h-24 overflow-y-auto">
+              {d.history.map((h: any) => <li key={h.ts}>{h.ts.slice(5, 16).replace("T", " ")} · {h.label}{h.note ? ` — ${h.note}` : ""}</li>)}
+            </ul>
+          )}
         </div>
       </div>
+    </>
+  );
+}
+
+function Compare({ label, v, thr, muted }: { label: string; v: number; thr: number; muted?: boolean }) {
+  const hit = v >= thr;
+  return (
+    <div>
+      <div className="flex items-center text-xs"><span className={muted ? "text-ink-muted" : "text-ink"}>{label}</span>
+        <span className={`ml-auto font-semibold tabular-nums ${hit ? "text-critical" : "text-ink-2"}`}>{(v * 100).toFixed(1)}% {hit ? "flagged" : "missed"}</span></div>
+      <div className="mt-1"><ScoreBar v={v} thr={thr} /></div>
+    </div>
+  );
+}
+
+function Signal({ on, title, text, onClick }: { on: boolean; title: string; text: string; onClick?: () => void }) {
+  return (
+    <button disabled={!onClick} onClick={onClick} className="w-full text-left flex gap-2 items-start disabled:cursor-default">
+      <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${on ? "bg-critical animate-pulse" : "bg-axis"}`} />
+      <span><span className="text-xs font-medium">{title}</span><span className="block text-[11px] text-ink-muted leading-snug">{text}</span></span>
+    </button>
+  );
+}
+
+function IntelHits({ hits }: { hits: any[] }) {
+  if (!hits.length) return <p className="text-sm text-ink-muted">No connected feed lists this customer's identifiers.</p>;
+  return (
+    <div className="space-y-3">
+      {hits.map((h, i) => (
+        <div key={h.feed} className="rounded-lg border border-line p-3 flex items-center gap-3" style={{ animation: `fadein .4s ease ${i * 90}ms both` }}>
+          <span className="w-8 h-8 rounded-full grid place-items-center bg-violet-500/10 text-violet-600 text-[10px] font-semibold uppercase">{h.kind.slice(0, 3)}</span>
+          <div className="flex-1">
+            <div className="text-sm font-medium">{h.name}</div>
+            <div className="text-[11px] text-ink-muted">Matched on the customer's {h.kind === "vpa" ? "UPI handle" : h.kind} (keyed hash) · listed {h.age_days} day{h.age_days > 1 ? "s" : ""} ago</div>
+          </div>
+          <span className="text-[10px] px-1.5 py-0.5 rounded border border-line text-ink-muted">simulated feed</span>
+        </div>
+      ))}
+      <p className="text-[11px] text-ink-muted">Matching happens on keyed hashes: the feed never learns which bank's customer matched, and this bank never sees the feed's other entries.</p>
     </div>
   );
 }

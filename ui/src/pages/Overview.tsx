@@ -1,3 +1,4 @@
+import { Chapters } from "../components/layout";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BANKS, BANK_COLOR, session, get } from "../api";
@@ -50,7 +51,8 @@ export default function Overview() {
   const next = role === "bank" ? { to: "/alerts", l: "Open alert queue" } : role === "admin" ? { to: "/training", l: "Run a federation round" } : { to: "/supervision", l: "Open supervisory view" };
 
   return (
-    <div className="space-y-6">
+    <Chapters chapters={[
+      { key: "why", title: "The idea", sub: "The problem and the headline result", body: <div className="space-y-5">
       {/* Hero */}
       <section className="card p-7 relative overflow-hidden">
         <div className="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-brand/5" aria-hidden />
@@ -85,7 +87,8 @@ export default function Overview() {
         <Kpi label="Customer records shared" value="0" sub={fm ? `Only masked summaries move. ${Math.round(fm.precision_at_1pct * 100)}% of the top 1% of alerts are confirmed mules.` : "Only masked summaries move."} />
       </section>
 
-      <div className="grid lg:grid-cols-[1.25fr_1fr] gap-6">
+</div> },
+      { key: "how", title: "How it works", sub: "Four steps, and why it matches pooling", body: <div>      <div className="grid lg:grid-cols-[1.25fr_1fr] gap-6">
         {/* How it works */}
         <section className="card p-6">
           <div className="flex items-center justify-between">
@@ -123,7 +126,8 @@ export default function Overview() {
         </section>
       </div>
 
-      {/* Members */}
+</div> },
+      { key: "net", title: "The network", sub: "Three fictional member banks", body: <div>      {/* Members */}
       <section className="card p-6">
         <div className="flex items-baseline justify-between flex-wrap gap-2">
           <h3 className="font-semibold">The network in this demo</h3>
@@ -153,7 +157,8 @@ export default function Overview() {
         <p className="text-[11px] text-ink-muted mt-3">Every member gains on its own held-out accounts; the smallest bank, Cedar Co-op, gains the most.</p>
       </section>
 
-      {/* Where it fits */}
+</div> },
+      { key: "fit", title: "Where it fits", sub: "India's fraud stack", body: <div>      {/* Where it fits */}
       <section className="card p-6">
         <h3 className="font-semibold">Where it fits in India's fraud stack</h3>
         <div className="grid md:grid-cols-3 gap-4 mt-4 text-sm">
@@ -169,6 +174,7 @@ export default function Overview() {
           ))}
         </div>
       </section>
-    </div>
+</div> },
+    ]} />
   );
 }

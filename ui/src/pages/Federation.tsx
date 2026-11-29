@@ -1,3 +1,4 @@
+import { Chapters } from "../components/layout";
 import { useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BANK_COLOR, bn, get, num, pct } from "../api";
@@ -12,7 +13,8 @@ export default function Federation() {
   const g2 = f.gate2 ?? {};
   const cfg = f.config ?? {};
   return (
-    <div className="space-y-4">
+    <Chapters chapters={[
+      { key: "net", title: "Members & rounds", sub: "Who is connected and how the shared model is learning", body: <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <Stat label="Consortium members" value={banks.length} sub="regional banks, simulated from NFPC" />
         <Stat label="Federation rounds" value={(f.rounds ?? []).length} sub="1 round = 1 boosted tree" />
@@ -57,7 +59,8 @@ export default function Federation() {
         </div>
       </Section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+</div> },
+      { key: "attack", title: "Attacks & privacy", sub: "Poisoning gates and the cost of differential privacy", body: <div>      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Section title="Poisoning attack: Cedar Co-op turns malicious" sub="Test AUC-PR of the shared model with the two-stage gates off vs on">
           <table className="data w-full">
             <thead><tr><th>Attack</th><th>Gates</th><th>AUC-PR</th><th>Precision</th><th>Recall</th><th>Who was excluded</th></tr></thead>
@@ -96,7 +99,8 @@ export default function Federation() {
         </Section>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+</div> },
+      { key: "fair", title: "Fairness & labels", sub: "Wrongful holds by group, doubtful labels", body: <div>      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Section title="Inclusiveness: wrongful-hold rate by group" sub="False-positive rate at the live threshold. RBI's concern is genuine customers held by mistake.">
           {f.fairness ? Object.entries(f.fairness).map(([dim, groups]: any) => (
             <div key={dim} className="mb-3">
@@ -127,7 +131,8 @@ export default function Federation() {
         </Section>
       </div>
 
-      <Section title="Living pattern library" sub="Typologies tracked across banks; state moves emerging → confirmed → dormant → retired as evidence arrives each round">
+</div> },
+      { key: "patterns", title: "Pattern library", sub: "Typologies across banks", body: <div>      <Section title="Living pattern library" sub="Typologies tracked across banks; state moves emerging → confirmed → dormant → retired as evidence arrives each round">
         <table className="data w-full">
           <thead><tr><th>Pattern</th><th>State</th><th>Banks with cases</th><th>Confirmed cases</th><th>Test recall</th><th>Evidence sources</th><th>Signature</th></tr></thead>
           <tbody>
@@ -145,6 +150,7 @@ export default function Federation() {
           </tbody>
         </table>
       </Section>
-    </div>
+</div> },
+    ]} />
   );
 }

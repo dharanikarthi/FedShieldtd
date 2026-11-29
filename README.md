@@ -78,7 +78,10 @@ flowchart LR
 | NFPC Phase-2 (AUC-PR) | 3 | 0.755 | **0.779** | 0.778 |
 | IBM AMLworld HI-Small (AUC-PR, with registry) | 5 | 0.537 | **0.589** | 0.588 |
 | AMLworld: laundering chains across ≥3 banks interrupted | 5 | 60% | **81%** | |
-| BAF (Feedzai) | 3 | adapter and notebook included, not benchmarked in this release | | |
+| BAF Base, account opening (fraud caught at 5% false positives, mean per bank) | 3 | 49.3% | **49.3%** | 54.0% |
+| BAF + one simulated outside intelligence feed | 3 | | **50.7%** | |
+
+On application data the shared model matches each bank alone rather than beating it (Aster +0.3, Banyan +0.7, Cedar −1.1 points). Its value at account opening is reach: a small bank gets this level without building its own model. Older applicants receive 2.6–3.6× more false flags than younger ones in every model, the bias BAF was designed to expose.
 
 ## ⚙️ How it works
 
@@ -112,7 +115,7 @@ Five server-enforced roles. The member banks are **fictional**; their data is th
 
 | Sign in as | Sees | Cannot see |
 |---|---|---|
-| **Aster Bank** · **Banyan Bank** · **Cedar Co-operative Bank** (fraud risk officers) | Own alert queue, calibrated probability, *why flagged* breakdown, money-flow graph, live scoring, STR draft | Any other bank's accounts. The **Privacy probe** asks for one and gets a 403 |
+| **Aster Bank** · **Banyan Bank** · **Cedar Co-operative Bank** (fraud risk officers) | One-screen triage desk (queue, evidence tabs, decision rail), calibrated probability, *why flagged* breakdown, money-flow graph, outside-intelligence hits, live scoring, STR draft | Any other bank's accounts. The **Privacy probe** asks for one and gets a 403 |
 | **Network operator** | Live federated training, gates, privacy ledger, network health | Any account or label |
 | **RBI supervisory desk** | Pseudonymised cross-bank clusters, pattern library, audit trail | Raw customer data or identities |
 
@@ -126,7 +129,14 @@ Why three banks? Three is the smallest network where secure aggregation protects
 | **Simulation lab** | Step through three real experiment replays: a bank turns malicious, a scam wave hits, a bank joins with mis-coded labels |
 | **How it works** | Animated federated training, replayed from a real run |
 | **Data sources** | Follow each dataset through its adapter into the federation, with its results |
+| **Intelligence sources** | See connected outside feeds, their learned trust, what leaves the bank each round; banks hash and add their own deny-list |
 | **Evidence · Deployment & trust** | Every metric, stress test, threat model and limit |
+
+Every page fits one screen: long pages are split into chapters (↑ ↓ to move), and the officer works the queue with `j` / `k`.
+
+### 🛰️ Outside intelligence
+
+FedShield accepts outside lists a bank already has or can subscribe to: cyber-crime complaints, a payments-network mule list, telecom SIM-swap signals, device-fingerprint reuse and the bank's own deny-list. Each becomes one record (identifier kind, keyed HMAC digest, source, confidence, date) before it is matched, so raw identifiers never leave their owner. Each feed's weight is learned from how often analysts confirm its hits. The demo feeds are **simulated** (`fedshield/intel.py`); real ones need data agreements.
 
 ## 🧰 Tech stack
 
@@ -153,7 +163,7 @@ Why three banks? Three is the smallest network where secure aggregation protects
 |---|---|
 | Ingest and features | `fedshield/ingest/`, `fedshield/features/`: DuckDB out-of-core over ~400M transactions |
 | Federation | `fedshield/fl/`: Numba histogram GBDT, secure aggregation, zCDP accountant, Byzantine gates, onboarding checks |
-| Registry | `fedshield/registry.py`: HMAC digests, canonical identifiers, placeholder guard |
+| Registry and intelligence | `fedshield/registry.py`, `fedshield/intel.py`: keyed HMAC digests (banks hold the key; production refuses a default), canonical identifiers, placeholder guard, learned feed trust |
 | Operations | `fedshield/eval/calibration.py`, `experiments/bankops.py`, `experiments/monitor.py` |
 | API and stream | `fedshield/api/` (FastAPI, role scopes, WebSockets), `fedshield/stream/` (Redis, Redpanda) |
 | UI | `ui/`: React, TypeScript, Tailwind, Recharts, Cytoscape.js |
@@ -208,7 +218,7 @@ Set `FQDN` in the script to your VM's DNS name. A fresh server starts with each 
 ## ⚠️ Limits
 
 - Member banks are partitions of one dataset; real banks differ more, which usually helps federation.
-- EFRM, AML and law-enforcement case feeds are simulated from labels; no public feed exists.
+- EFRM, AML, law-enforcement and the outside intelligence feeds are simulated; no public feed exists. Their coverage and false-hit rates are stated parameters.
 - Explanations are tree-path attributions, a fast approximation to TreeSHAP.
 - Formal differential privacy costs a lot at this data size (AUC-PR 0.69 → 0.08–0.23 at ε 16–64). It is available but off by default.
 - Tried and left off because they gave no reliable gain: graph PageRank and ring features, clean-cohort training, and retraining on analyst feedback.

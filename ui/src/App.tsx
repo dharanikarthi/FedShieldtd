@@ -15,31 +15,36 @@ import Simulator from "./pages/Simulator";
 import Trust from "./pages/Trust";
 import Datasets from "./pages/Datasets";
 import Lab from "./pages/Lab";
+import Intel from "./pages/Intel";
+import { Fit } from "./components/layout";
 
-type Item = { to: string; label: string; icon: string; el: JSX.Element; hint: string };
+type Item = { to: string; label: string; icon: string; el: JSX.Element; hint: string; full?: boolean };
 type Group = { title: string; items: Item[] };
 
 // Information architecture: Overview (why) → Operate (the role's daily work) → Understand (how + proof)
-const OVERVIEW: Item = { to: "/", label: "Overview", icon: "home", el: <Overview />, hint: "What FedShield does and the headline results" };
+const OVERVIEW: Item = { to: "/", label: "Overview", icon: "home", el: <Overview />, hint: "What FedShield does and the headline results", full: true };
 const UNDERSTAND: Item[] = [
-  { to: "/scam-simulator", label: "Scam simulator", icon: "spark", el: <Simulator />, hint: "Follow a real scam across three banks: alone vs FedShield" },
+  { to: "/scam-simulator", label: "Scam simulator", icon: "spark", el: <Simulator />, hint: "Follow a real scam across three banks: alone vs FedShield", full: true },
   { to: "/simulation-lab", label: "Simulation lab", icon: "flask", el: <Lab />, hint: "Replay attacks, scam waves and onboarding failures, step by step" },
-  { to: "/how-it-works", label: "How it works", icon: "play", el: <Theatre />, hint: "Animated federated training, replayed from real runs" },
-  { to: "/data-sources", label: "Data sources", icon: "layers", el: <Datasets />, hint: "How NFPC, AMLworld and BAF plug into the same federation" },
-  { to: "/evidence", label: "Evidence", icon: "chart", el: <Results />, hint: "Every experiment, metric and limitation" },
-  { to: "/trust", label: "Deployment & trust", icon: "lock", el: <Trust />, hint: "Architecture, stress tests, threat model, governance, cost" },
+  { to: "/how-it-works", label: "How it works", icon: "play", el: <Theatre />, hint: "Animated federated training, replayed from real runs", full: true },
+  { to: "/data-sources", label: "Data sources", icon: "layers", el: <Datasets />, hint: "How NFPC, AMLworld and BAF plug into the same federation", full: true },
+  { to: "/evidence", label: "Evidence", icon: "chart", el: <Results />, hint: "Every experiment, metric and limitation", full: true },
+  { to: "/trust", label: "Deployment & trust", icon: "lock", el: <Trust />, hint: "Architecture, stress tests, threat model, governance, cost", full: true },
 ];
 const OPERATE: Record<Session["role"], Item[]> = {
   bank: [
-    { to: "/alerts", label: "Alert queue", icon: "inbox", el: <Console />, hint: "Accounts flagged at your bank, with reasons" },
+    { to: "/alerts", label: "Triage desk", icon: "inbox", el: <Console />, hint: "Work the queue: evidence, explanation and decision on one screen", full: true },
+    { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "Outside lists your bank plugs in: hashed, weighted by how often they are right" },
     { to: "/stream", label: "Live transactions", icon: "pulse", el: <Stream />, hint: "Real-time scoring of incoming payments" },
   ],
   admin: [
     { to: "/training", label: "Run federation", icon: "cpu", el: <Pipeline />, hint: "Launch a live federated training round" },
-    { to: "/network", label: "Network health", icon: "network", el: <Federation />, hint: "Member banks, gates, privacy budget" },
+    { to: "/network", label: "Network health", icon: "network", el: <Federation />, hint: "Member banks, gates, privacy budget", full: true },
+    { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "External feeds connected to the network and their learned trust" },
   ],
   rbi: [
-    { to: "/supervision", label: "Supervisory view", icon: "building", el: <Supervisor />, hint: "Cross-bank mule clusters and audit trail" },
+    { to: "/supervision", label: "Supervisory view", icon: "building", el: <Supervisor />, hint: "Cross-bank mule clusters and audit trail", full: true },
+    { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "External feeds and what each one contributes (counts only)" },
   ],
 };
 const ROLE_NAME = { bank: "Bank fraud officer", admin: "Network operator", rbi: "RBI supervisor" };
@@ -104,9 +109,9 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex">
+    <div className="h-screen flex overflow-hidden">
       {/* Sidebar */}
-      <aside className="w-60 shrink-0 border-r border-line bg-surface hidden md:flex flex-col sticky top-0 h-screen">
+      <aside className="w-60 shrink-0 border-r border-line bg-surface hidden md:flex flex-col h-screen">
         <div className="h-16 px-5 flex items-center gap-2.5 border-b border-line">
           <Logo size={26} />
           <div className="leading-tight">
@@ -114,7 +119,7 @@ export default function App() {
             <div className="text-[11px] text-ink-muted">Federated mule intelligence</div>
           </div>
         </div>
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
           {groups.map((g) => (
             <div key={g.title || "top"}>
               {g.title && <div className="label px-3 mb-1.5">{g.title}</div>}
@@ -135,14 +140,22 @@ export default function App() {
               <span className="text-sm font-medium truncate">{s.name}</span>
             </div>
             <div className="text-[11px] text-ink-muted mt-0.5">{ROLE_NAME[s.role]} · <span className="font-mono">{s.user}</span></div>
+            <details className="mt-2 text-[11px] text-ink-2">
+              <summary className="cursor-pointer text-ink-muted hover:text-ink">What this role can see</summary>
+              <div className="mt-1.5 space-y-1 max-h-40 overflow-y-auto">
+                {s.scope.can.map((x) => <div key={x}><span className="text-good">✓</span> {x}</div>)}
+                {s.scope.cannot.map((x) => <div key={x}><span className="text-critical">✕</span> {x}</div>)}
+                <div className="text-ink-muted">Enforced on the server.</div>
+              </div>
+            </details>
             <button className="btn text-xs w-full mt-2.5" onClick={() => setSession(null)}>Switch role</button>
           </div>
         </div>
       </aside>
 
       {/* Main column */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 border-b border-line bg-surface/90 backdrop-blur sticky top-0 z-20">
+      <div className="flex-1 min-w-0 flex flex-col h-screen">
+        <header className="h-14 shrink-0 border-b border-line bg-surface/90 backdrop-blur z-20">
           <div className="h-full px-6 flex items-center gap-4">
             <div className="min-w-0">
               <h1 className="text-[15px] font-semibold truncate">{current.label}</h1>
@@ -171,15 +184,15 @@ export default function App() {
           </div>
         </header>
         {probe && (
-          <div className="px-6 pt-4">
-            <div className="card p-3 text-sm border-good/50 flex gap-2 items-start">
+          <div className="fixed top-16 right-6 z-40 max-w-lg" style={{ animation: "fadein .3s ease both" }}>
+            <div className="card p-3 shadow-xl text-sm border-good/50 flex gap-2 items-start">
               <Icon name="shield" className="text-good mt-0.5" /><div><span className="text-good font-medium">Scope enforced.</span> <span className="text-ink-2">{probe}</span></div>
             </div>
           </div>
         )}
-        <main className="flex-1 px-6 py-6 max-w-[1500px] w-full">
+        <main className="flex-1 min-h-0 px-6 py-4 w-full">
           <Routes>
-            {all.map((n) => <Route key={n.to} path={n.to} element={n.el} />)}
+            {all.map((n) => <Route key={n.to} path={n.to} element={n.full ? <div key={n.to} className="h-full" style={{ animation: "fadein .3s ease both" }}>{n.el}</div> : <Fit key={n.to}>{n.el}</Fit>} />)}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
@@ -193,9 +206,6 @@ export default function App() {
             </div>
           </div>
         )}
-        <footer className="px-6 pb-5 text-[11px] text-ink-muted">
-          Signed in as {s.name}. Can see: {s.scope.can.join(" · ")}. Cannot see: {s.scope.cannot.join(" · ")}. Enforced server-side.
-        </footer>
       </div>
     </div>
   );

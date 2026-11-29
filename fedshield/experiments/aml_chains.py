@@ -14,6 +14,8 @@ chain with hashed ids; no raw identifiers).
     python -m fedshield.experiments.aml_chains
 """
 import hashlib
+import hmac
+import os
 import json
 import sys
 import time
@@ -30,7 +32,8 @@ from fedshield.registry import SuspectRegistry
 
 P = GBDTParams(n_trees=100, max_depth=6, learning_rate=0.1, subsample=0.8, colsample=0.8, n_bins=64,
                min_child_weight=5.0, seed=42)
-H = lambda i: "H-" + hashlib.sha256(f"aml:{i}".encode()).hexdigest()[:8]
+_KEY = os.environ.get("FEDSHIELD_CONSORTIUM_KEY", "fedshield-consortium-demo-key").encode()
+H = lambda i: "H-" + hmac.new(_KEY, f"aml:{i}".encode(), hashlib.sha256).hexdigest()[:8]
 
 
 def components(src, dst):

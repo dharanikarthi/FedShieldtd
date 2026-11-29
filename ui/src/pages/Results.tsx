@@ -1,6 +1,8 @@
+import { Chapters } from "../components/layout";
+import { GrowBar } from "../components/motion";
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { SERIES, get, num, pct } from "../api";
+import { SERIES, bn, get, num, pct } from "../api";
 import { Legend, Section, Stat, axis, tooltipStyle } from "../components/ui";
 
 function perBank(block: any) {
@@ -70,30 +72,31 @@ export default function Results() {
   const aml = r["aml_HI-Small"] ?? {};
   const fm = nf.final_model?.test;
   const regGain = (x: any) => x?.summary ? x.summary.fed_overall_auprc : null;
+  const baf = r.baf;
   return (
-    <div className="space-y-4">
+    <Chapters chapters={[
+      { key: "head", title: "Headline", sub: "Local vs FedShield vs pooled, on two datasets", body: <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Stat label="NFPC final model AUC-PR" value={num(fm?.auprc)} sub={`AUC ${num(fm?.auc)} · F1 ${num(fm?.f1)} · ${nf.n_features ?? "—"} features`} />
         <Stat label="NFPC precision / recall" value={`${pct(fm?.precision, 0)} / ${pct(fm?.recall, 0)}`} sub={`flag rate ${pct(fm?.flag_rate, 2)}`} />
         <Stat label="AML: federated vs mean local" value={`${num(aml.experiments?.base?.summary?.fed_own_auprc_mean)} vs ${num(aml.experiments?.base?.summary?.local_own_auprc_mean)}`} sub="AUC-PR on each bank's own accounts" />
         <Stat label="AML + consortium registry" value={num(regGain(aml.experiments?.registry_fed))} sub={`local-scope registry: ${num(regGain(aml.experiments?.registry_local))}`} />
       </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Comparison title="NFPC · regional banks" sub="RBIH NFPC Phase-2, 3 banks by state, 5-year window" block={nf.main} />
         <Comparison title="IBM AMLworld · 5 institutions" sub="HI-Small; 98% of laundering transactions cross banks" block={aml.experiments?.base} />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      </div> },
+      { key: "reg", title: "With the registry", sub: "Adding hashed links to mules confirmed at other banks", body: <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Comparison title="NFPC + consortium suspect registry (headline numbers)" sub="The canonical run quoted everywhere: adds hashed links to mules confirmed at any consortium bank" block={nf.registry?.fed} />
         <Comparison title="AMLworld + consortium suspect registry" sub="Counterparty and same-owner (KYC entity) links across banks" block={aml.experiments?.registry_fed} />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      </div> },
+      { key: "baf", title: "Account opening (BAF)", sub: "Stopping the mule account before money moves", body: <BafPanel b={baf} /> },
+      { key: "tables", title: "All models", sub: "Every row, threshold picked on validation", body: <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Section title="NFPC: all models" sub="Test set; threshold picked on validation (max F1)">{nf.main && <RowsTable rows={nf.main.rows} />}</Section>
         <Section title="AMLworld: all models" sub="Test set; threshold picked on validation (max F1)">{aml.experiments?.base && <RowsTable rows={aml.experiments.base.rows} />}</Section>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+</div> },
+      { key: "robust", title: "Robustness", sub: "Labels, leakage, seeds", body: <div>      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Section title="Label shield ablation" sub="FedShield trained on raw vs confidence-weighted labels">
           <table className="data w-full"><tbody>
             <tr><td>Raw labels</td><td className="font-medium">{num(nf.label_shield?.without?.overall?.auprc)}</td></tr>
@@ -117,13 +120,51 @@ export default function Results() {
         </Section>
       </div>
 
-      <Section title="What is and isn't shown here" sub="Scope, stated plainly">
+</div> },
+      { key: "scope", title: "Limits", sub: "What these numbers do not show", body: <div>      <Section title="What is and isn't shown here" sub="Scope, stated plainly">
         <ul className="text-sm text-ink-2 list-disc pl-5 space-y-1">
           <li>The banks are partitions of one dataset (NFPC by state; AMLworld by bank-ID hash). Real cross-bank gains depend on how different real institutions are.</li>
           <li>EFRM / AML / I4C evidence feeds are simulated from the labels; the fusion logic runs, but its inputs aren't live bank feeds.</li>
           <li>Registry features are built only from training-split confirmations, and an account's own label is never used for its own features.</li>
           <li>PaySim drives the live stream only. Its near-perfect separability makes accuracy on it meaningless as evidence.</li>
         </ul>
+      </Section>
+</div> },
+    ]} />
+  );
+}
+
+function BafPanel({ b }: { b: any }) {
+  if (!b) return <Section title="BAF not run yet" sub="python -m fedshield.experiments.baf"><p className="text-sm text-ink-muted">No numbers claimed until it runs.</p></Section>;
+  const banks = Object.keys(b.members);
+  const base = b.base, feed = b.external_feed?.results;
+  const rows = [
+    ...banks.flatMap((k) => [
+      { k: `${bn(k, true)} alone`, v: base.local[k].recall_at_5fpr, f: base.local[k].fpr_ratio_50plus, c: SERIES[1] },
+      { k: `${bn(k, true)} with FedShield`, v: base.fed[k].recall_at_5fpr, f: base.fed[k].fpr_ratio_50plus, c: SERIES[0] },
+    ]),
+    { k: "Pooled ceiling (all applicants)", v: base.central.overall.recall_at_5fpr, f: base.central.overall.fpr_ratio_50plus, c: "var(--c-muted)" },
+    ...(feed ? [{ k: "FedShield + simulated outside feed (all)", v: feed.fed.overall.recall_at_5fpr, f: feed.fed.overall.fpr_ratio_50plus, c: "#7c3aed" },
+                { k: "FedShield without the feed (all)", v: base.fed.overall.recall_at_5fpr, f: base.fed.overall.fpr_ratio_50plus, c: SERIES[0] }] : []),
+  ];
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-4">
+      <Section title="Fraud caught at a 5% false-positive rate" sub={`${b.rows.toLocaleString()} account-opening applications · ${b.protocol}`}>
+        <div className="space-y-3">
+          {rows.map((x, i) => (
+            <div key={x.k}>
+              <div className="flex text-sm"><span>{x.k}</span><span className="ml-auto font-semibold tabular-nums">{(x.v * 100).toFixed(1)}%</span></div>
+              <div className="mt-1"><GrowBar value={x.v} max={1} color={x.c} delay={i * 90} /></div>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-ink-muted mt-3">Each pair is scored on that bank's own applicants. Honest reading: on application data the shared model roughly matches each bank alone (within about one point); its value here is that a new or small bank gets that level without training its own model. The outside feed is simulated ({Math.round((b.external_feed?.coverage ?? 0) * 100)}% coverage of fraud, {((b.external_feed?.false_hit_rate ?? 0) * 100).toFixed(1)}% of genuine applicants listed).</p>
+      </Section>
+      <Section title="Fairness: older applicants" sub="False-positive rate for applicants 50+ divided by under-50, same threshold. 1.0 = equal treatment.">
+        <table className="data w-full"><tbody>
+          {rows.map((x) => <tr key={x.k}><td>{x.k}</td><td className={`font-medium text-right ${x.f > 1.25 ? "text-critical" : ""}`}>{x.f.toFixed(2)}×</td></tr>)}
+        </tbody></table>
+        <p className="text-xs text-ink-muted mt-2">BAF is built to expose this bias: genuine older applicants are flagged more often. A ratio above 1 is reported, not hidden.</p>
       </Section>
     </div>
   );

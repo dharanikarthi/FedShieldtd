@@ -2,22 +2,23 @@ import { Fragment, useEffect, useState } from "react";
 import { BANK_COLOR, bn, get, pct } from "../api";
 import { Icon } from "../components/icons";
 import { Section } from "../components/ui";
+import { Chapters } from "../components/layout";
 
 const LAYERS = [
   { n: "Bank-side features and label shield", d: "176 behavioural features (rolling windows, money flow, dwell time) computed inside each bank; doubtful labels are down-weighted, not trusted blindly.", code: "features/, patterns/", status: "built" },
   { n: "Federated boosting with secure aggregation", d: "Banks send masked gradient histograms; the aggregator decodes only their sum. A min-cell rule keeps any released cell from describing fewer than k accounts.", code: "fl/gbdt.py, fl/privacy.py", status: "built" },
   { n: "Robustness gates", d: "Peer AUC-PR probe at the start and gradient-direction consensus every round exclude a bank whose updates are corrupt.", code: "fl/federation.py", status: "built" },
   { n: "Contribution weighting", d: "Each bank's update is weighted by how well its probe model scores on the other banks' data.", code: "fl/federation.py", status: "built" },
-  { n: "Hashed consortium registry", d: "Rare counterparties and devices of confirmed mules are shared as HMAC digests; the key sits with the operator, never with the banks.", code: "registry.py", status: "built" },
+  { n: "Hashed consortium registry", d: "Rare counterparties and devices of confirmed mules are shared as HMAC digests; the member banks hold the key, so the operator cannot reverse them.", code: "registry.py", status: "built" },
   { n: "Pattern library and versioned rounds", d: "Typologies move emerging → confirmed → dormant → retired; every round is logged with participants, weights and privacy budget.", code: "patterns/library.py", status: "built" },
-  { n: "Local inference and three-condition alerts", d: "Scoring runs on the bank's own systems. Alerts rank by (1) high risk, (2) a strong cross-bank link, (3) an active I4C case, with plain-language reasons and an STR draft.", code: "api/, stream/", status: "partial" },
+  { n: "Local inference and three-condition alerts", d: "Scoring runs on the bank's own systems. Alerts rank by (1) high risk, (2) a strong cross-bank link, (3) a hit on an outside intelligence feed, with plain-language reasons and an STR draft.", code: "api/, stream/", status: "partial" },
 ];
 
 const THREATS = [
   { t: "Aggregator reads a bank's statistics", s: "Protected", d: "Pairwise masks cancel only in the sum; one bank's histogram is never visible." },
   { t: "Inference about a small segment from the sum", s: "Mitigated", d: "Min-cell rule: no released histogram cell describes fewer than k accounts." },
   { t: "A bank's broken or poisoned updates", s: "Protected", d: "Two gates exclude outlying updates; tested against label flipping and gradient scaling." },
-  { t: "Bank looks up competitors' customers in the registry", s: "Mitigated", d: "Keyed HMAC with the key held by the operator; lookups are rate-limited and audited." },
+  { t: "Bank looks up competitors' customers in the registry", s: "Mitigated", d: "Keyed HMAC; the key stays with member banks and production refuses to start without one. Lookups return counts only and are audited." },
   { t: "Membership inference from the final model", s: "Partial", d: "Optional differential privacy, but its accuracy cost is high at this scale. Reported, not hidden." },
   { t: "Compromised aggregator colluding with a bank", s: "Not covered", d: "Out of scope for the prototype; production would use threshold secure aggregation." },
 ];
@@ -36,10 +37,8 @@ export default function Trust() {
   const banks = g ? Object.keys(g.baseline) : [];
 
   return (
-    <div className="space-y-5">
-      <p className="text-sm text-ink-2 max-w-3xl">What a regulator or a bank's CISO asks before joining: how it is built, what it survives, what it does not protect, who runs it and what it costs.</p>
-
-      <Section title="Architecture: seven layers, each mapped to code" sub="Every layer below exists in the repository. Partial means one input is an interface (no public I4C feed).">
+    <Chapters chapters={[
+      { key: "arch", title: "Architecture", sub: "Seven layers, each mapped to code", body: <div>      <Section title="Architecture: seven layers, each mapped to code" sub="Every layer below exists in the repository. Partial means one input is simulated (outside intelligence feeds need data agreements).">
         <ol className="grid md:grid-cols-2 gap-3">
           {LAYERS.map((l, i) => (
             <li key={l.n} className="rounded-lg border border-line p-3 flex gap-3">
@@ -57,12 +56,12 @@ export default function Trust() {
         </ol>
       </Section>
 
-      {ops?.contract && <ContractPanel c={ops.contract} />}
-      {ops?.monitor && <MonitorPanel m={ops.monitor} />}
-      {ops?.trust && <><h2 className="text-base font-semibold pt-2">Before a bank's data is used</h2><TrustChecksPanel t={ops.trust} /></>}
-      {ops?.bankops && <><h2 className="text-base font-semibold pt-2">Running it inside a bank</h2><BankOpsPanel o={ops.bankops} /></>}
-
-      {g === null && <div className="card p-4 text-sm text-ink-2">Stress-test results not generated yet: run <code>python -m fedshield.experiments.gaps</code>.</div>}
+</div> },
+      { key: "join", title: "Joining", sub: "Feature contract a bank passes before it joins", body: <div>{ops?.contract && <ContractPanel c={ops.contract} />}</div> },
+      { key: "run", title: "Release & drift", sub: "Rollback rule, drift and calibration", body: <div>{ops?.monitor && <MonitorPanel m={ops.monitor} />}</div> },
+      { key: "checks", title: "Data checks", sub: "Before a bank's data is used", body: <div>{ops?.trust && <TrustChecksPanel t={ops.trust} />}</div> },
+      { key: "ops", title: "Inside a bank", sub: "Review capacity, calibration, alert funnel", body: <div>{ops?.bankops && <BankOpsPanel o={ops.bankops} />}</div> },
+      { key: "stress", title: "Stress tests", sub: "Different banks, companion mode, cost", body: <div className="space-y-5">      {g === null && <div className="card p-4 text-sm text-ink-2">Stress-test results not generated yet: run <code>python -m fedshield.experiments.gaps</code>.</div>}
       {g && (
         <>
           <Section title="Stress test: banks are not identical" sub="Real NFPC features. AUC-PR on each bank's own held-out accounts; compact model.">
@@ -136,7 +135,8 @@ export default function Trust() {
         </>
       )}
 
-      <Section title="Threat model" sub="What is protected, what is mitigated, and what is not covered">
+</div> },
+      { key: "threat", title: "Threat model", sub: "Protected, mitigated, not covered", body: <div>      <Section title="Threat model" sub="What is protected, what is mitigated, and what is not covered">
         <div className="grid md:grid-cols-2 gap-3">
           {THREATS.map((t) => (
             <div key={t.t} className="rounded-lg border border-line p-3">
@@ -147,10 +147,11 @@ export default function Trust() {
         </div>
       </Section>
 
-      <div className="grid lg:grid-cols-2 gap-5">
+</div> },
+      { key: "gov", title: "Governance", sub: "Who runs it and how it pays for itself", body: <div>      <div className="grid lg:grid-cols-2 gap-5">
         <Section title="Governance" sub="Who runs what">
           <ul className="space-y-2 text-sm text-ink-2">
-            {[["Operator", "A neutral body (RBIH, or the DPIP operator) runs the aggregator and holds the registry key."],
+            {[["Operator", "A neutral body (RBIH, or the DPIP operator) runs the aggregator. Member banks hold the registry key, so the operator sees digests it cannot reverse."],
               ["Members", "Regulated entities join by agreement; each runs the bank-side node on its own infrastructure."],
               ["Decisions stay with banks", "FedShield ranks and explains; freezing remains the bank officer's decision, with a second approver."],
               ["Audit", "Every round and every officer action is logged; the supervisor sees pseudonymised trails."],
@@ -170,7 +171,8 @@ export default function Trust() {
           </ul>
         </Section>
       </div>
-    </div>
+</div> },
+    ]} />
   );
 }
 

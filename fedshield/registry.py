@@ -82,7 +82,11 @@ def is_placeholder(raw, kind="account"):
 
 class SuspectRegistry:
     def __init__(self, consortium_key: bytes = None, canonical=True):
-        key = consortium_key or os.environ.get("FEDSHIELD_CONSORTIUM_KEY", "fedshield-consortium-demo-key")
+        key = consortium_key or os.environ.get("FEDSHIELD_CONSORTIUM_KEY")
+        if not key:
+            if os.environ.get("FEDSHIELD_ENV") == "production":
+                raise RuntimeError("FEDSHIELD_CONSORTIUM_KEY must be set in production (banks hold this key)")
+            key = "fedshield-consortium-demo-key"   # research/demo runs only
         self._key = key.encode() if isinstance(key, str) else key
         self.canonical = canonical
         self.entries = defaultdict(dict)     # digest -> {bank: source}

@@ -147,7 +147,7 @@ export default function Pipeline() {
       <div className="grid grid-cols-12 gap-4">
         {/* live topology */}
         <div className="card col-span-12 xl:col-span-8 p-2 relative overflow-hidden">
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Live federation topology">
+          <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto max-h-[36vh]" role="img" aria-label="Live federation topology">
             <defs>
               <radialGradient id="glow"><stop offset="0%" stopColor="#3987e5" stopOpacity="0.45" /><stop offset="100%" stopColor="#3987e5" stopOpacity="0" /></radialGradient>
               <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="var(--c-raised)" strokeWidth="1" /></pattern>
@@ -277,7 +277,7 @@ export default function Pipeline() {
         <div className="col-span-12 lg:col-span-7">
           <Section title="Learning curve" sub="AUPRC as trees are added: global test set and each bank's validation set">
             {banks.length > 1 && <Legend items={[{ label: "Global (test)", color: "var(--c-ink)" }, ...banks.map((b) => ({ label: bn(b, true), color: color(b), dash: true }))]} />}
-            <div className="h-56">
+            <div className="h-40">
               <ResponsiveContainer>
                 <LineChart data={curve} margin={{ top: 8, right: 16, bottom: 0, left: -8 }}>
                   <CartesianGrid stroke="var(--c-line)" vertical={false} />
@@ -294,7 +294,7 @@ export default function Pipeline() {
 
         <div className="col-span-12 lg:col-span-5">
           <Section title="Event log" sub="what crossed the wire, newest first">
-            <div className="h-56 overflow-auto font-mono text-[11.5px] leading-5 pr-1">
+            <div className="h-44 overflow-auto font-mono text-[11.5px] leading-5 pr-1">
               {[...events].reverse().slice(0, 120).map((e) => <LogLine key={e.seq} e={e} />)}
             </div>
           </Section>

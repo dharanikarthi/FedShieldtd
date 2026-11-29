@@ -18,8 +18,9 @@ write_files:
       # host network: Docker's bridge breaks large TLS downloads on some cloud networks
       docker build --network host -t fedshield -f src/hf/Dockerfile src/hf
       SECRET=$(cat /opt/fedshield/secret 2>/dev/null || (head -c 48 /dev/urandom | base64 | tr -d '\n' | tee /opt/fedshield/secret))
+      CKEY=$(cat /opt/fedshield/consortium_key 2>/dev/null || (head -c 32 /dev/urandom | base64 | tr -d '\n' | tee /opt/fedshield/consortium_key))
       docker rm -f fedshield caddy 2>/dev/null || true
-      docker run -d --name fedshield --restart unless-stopped -p 127.0.0.1:7860:7860 -e FEDSHIELD_SECRET="$SECRET" fedshield
+      docker run -d --name fedshield --restart unless-stopped -p 127.0.0.1:7860:7860 -e FEDSHIELD_SECRET="$SECRET" -e FEDSHIELD_CONSORTIUM_KEY="$CKEY" -e FEDSHIELD_ENV=production fedshield
       docker volume create caddy_data >/dev/null
       docker run -d --name caddy --restart unless-stopped --network host -v caddy_data:/data \
         caddy:2 caddy reverse-proxy --from "$FQDN" --to localhost:7860

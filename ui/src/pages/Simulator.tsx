@@ -1,3 +1,4 @@
+import { Chapters } from "../components/layout";
 import { useEffect, useRef, useState } from "react";
 import { BANKS, BANK_COLOR, bn, get, inr } from "../api";
 import { Icon } from "../components/icons";
@@ -98,7 +99,8 @@ export default function Simulator() {
   const minute = step === 0 ? 0 : step > hops.length ? CASHOUT_MIN : HOP_MIN[step - 1];
 
   return (
-    <div className="space-y-5">
+    <Chapters chapters={[
+      { key: "scam", title: "One scam, two outcomes", sub: "Alone vs with FedShield", body: <div className="space-y-4">
       <section className="card p-6">
         <div className="flex flex-wrap items-start gap-6">
           <div className="flex-1 min-w-[280px]">
@@ -130,19 +132,20 @@ export default function Simulator() {
         </div>
       </section>
 
-      <Lane title="Today: each bank alone" sub="Each bank's own model, trained only on its own accounts" hops={hops} mode="local" step={step} />
+<div className="space-y-4">      <Lane title="Today: each bank alone" sub="Each bank's own model, trained only on its own accounts" hops={hops} mode="local" step={step} />
       <Lane title="With FedShield" sub="Same banks, same accounts. Each model has learned from the whole network." hops={hops} mode="fed" step={step} />
 
-      <RealChain />
-
-      <section className="card p-5 text-sm text-ink-2 leading-relaxed">
+</div></div> },
+      { key: "real", title: "Real laundering chains", sub: "AMLworld evidence", body: <div><RealChain /></div> },
+      { key: "method", title: "How this was built", sub: "Real scores, no staging", body: <div>      <section className="card p-5 text-sm text-ink-2 leading-relaxed">
         <div className="font-medium text-ink mb-1 flex items-center gap-2"><Icon name="check" className="text-good" />What is real here</div>
         Each hop is a <b>real held-out mule account</b> from NFPC Phase-2 (shown hashed) that its own bank's model scored below the alert
         threshold, and the federated model scored above it. The risk scores and thresholds are the models' actual outputs. The chain, the
         amounts and the timings are illustrative: NFPC accounts at different simulated banks are not linked by real transfers.
         <div className="mt-2 text-xs text-ink-muted">On the full held-out set, FedShield caught 37 mules that the banks' own models missed, and missed 6 that they caught (net +31).</div>
       </section>
-    </div>
+</div> },
+    ]} />
   );
 }
 
