@@ -11,9 +11,9 @@ const TIERS = [
 export default function Roi() {
   const [r, setR] = useState<any>(null);
   const [accounts, setAccounts] = useState(500000);
-  const [muleRate, setMuleRate] = useState(0.4);           // % of accounts used as mules per year
+  const [muleRate, setMuleRate] = useState(0.05);          // % of accounts used as mules per year (conservative default)
   const [labels, setLabels] = useState(60);                // confirmed mules the bank has on file
-  const [hold, setHold] = useState(50);                    // % of preventable outflow actually stopped
+  const [hold, setHold] = useState(25);                    // % of preventable outflow actually stopped (conservative)
   const [tier, setTier] = useState("coop");
   const [credit, setCredit] = useState(20);
   useEffect(() => { get("/experiments").then(setR); }, []);
@@ -40,7 +40,7 @@ export default function Roi() {
       <div className="card p-4 space-y-4 overflow-y-auto min-h-0">
         <div><div className="label">Your bank</div><p className="text-xs text-ink-muted mt-0.5">Move the sliders; everything on the right recomputes from the measured experiments.</p></div>
         <Slider l="Savings / current accounts" v={accounts} set={setAccounts} min={50000} max={20000000} step={50000} fmt={(v) => v.toLocaleString("en-IN")} />
-        <Slider l="Accounts used as mules per year" v={muleRate} set={setMuleRate} min={0.05} max={2} step={0.05} fmt={(v) => `${v.toFixed(2)}%`} />
+        <Slider l="Accounts used as mules per year" v={muleRate} set={setMuleRate} min={0.01} max={1} step={0.01} fmt={(v) => `${v.toFixed(2)}%`} />
         <Slider l="Confirmed mules on file (labels)" v={labels} set={setLabels} min={c[0].k} max={c[c.length - 1].k} step={5} fmt={(v) => String(v)} />
         <Slider l="Share of preventable outflow actually stopped" v={hold} set={setHold} min={10} max={100} step={5} fmt={(v) => `${v}%`} />
         <div>
@@ -56,7 +56,7 @@ export default function Roi() {
           <Kpi l="Mule accounts per year" v={<CountUp to={Math.round(mules)} />} />
           <Kpi l="Extra mules in the top 2% of alerts" v={<>+<CountUp to={Math.round(extraCaught)} /></>} sub={`${(recL * 100).toFixed(0)}% → ${(recF * 100).toFixed(0)}% caught with ${labels} labels`} />
           <Kpi l="Outflow stopped per year" v={inr(saved)} sub={`${inr(perMule)} per mule × ${hold}% acted on`} />
-          <Kpi l="Return on the fee" v={fee > 0 ? `${(value / fee).toFixed(1)}×` : "—"} sub={`fee ${inr(fee)} after credits`} good={value > fee} />
+          <Kpi l="Return on the fee" v={fee > 0 ? (value / fee >= 10 ? `${Math.round(value / fee)}×` : `${(value / fee).toFixed(1)}×`) : "—"} sub={`fee ${inr(fee)} after credits`} good={value > fee} />
         </div>
         <div className="card p-4">
           <div className="label mb-2">Detection quality with {labels} confirmed mules (measured curve, AUC-PR)</div>
@@ -69,6 +69,7 @@ export default function Roi() {
           <div className="label">How these estimates are built</div>
           <p><b>Outflow per mule</b>: on {e.test_mules} held-out NFPC mules, money debited between FedShield's first alert and the bank's own flag, minus the same for the bank's own model, divided by the number of mules.</p>
           <p><b>Extra mules</b>: the label-scarcity experiment's recall in the top 2% of scores, own model vs FedShield, interpolated at your number of confirmed mules.</p>
+          <p><b>Defaults are deliberately conservative</b> (0.05% of accounts used as mules a year, a quarter of preventable outflow actually stopped). The NFPC sample has far more mules than a real book (2.8%), and its mule accounts move large sums, so the per-mule figure is an upper bound.</p>
           <p><b>Fees</b> are a proposal, not market prices. Estimates come from one dataset split into simulated banks; a shadow-mode pilot replaces them with the bank's own numbers.</p>
         </div>
       </div>

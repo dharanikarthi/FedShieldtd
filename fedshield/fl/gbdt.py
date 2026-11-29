@@ -124,9 +124,10 @@ class GBDTModel:
         for t in self.trees:
             if getattr(t, "cover", None) is not None:
                 continue
-            c = np.zeros(len(t.feat))
+            m = len(t.feat)
             node = np.zeros(len(B), dtype=np.int32)
-            np.add.at(c, node, 1)
+            c = np.zeros(m)
+            c[0] = len(B)
             for _ in range(self.params.max_depth + 1):
                 inner = t.feat[node] >= 0
                 if not inner.any():
@@ -134,7 +135,7 @@ class GBDTModel:
                 idx = np.where(inner)[0]
                 n = node[idx]
                 node[idx] = np.where(B[idx, t.feat[n]] <= t.thr[n], t.left[n], t.right[n])
-                np.add.at(c, node[idx], 1)
+                c += np.bincount(node[idx], minlength=m)
             t.cover = c
 
     def contributions(self, X):

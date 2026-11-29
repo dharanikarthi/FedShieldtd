@@ -70,6 +70,12 @@ def _load():
     return S
 
 
+@app.on_event("startup")
+def _warm():
+    """Build the cache in the background at start-up, so the first visitor doesn't wait for it."""
+    __import__("threading").Thread(target=_load, daemon=True).start()
+
+
 def _build():
     S = {}
     _fetch_bundle()
@@ -84,6 +90,7 @@ def _build():
     # cover-weighted explanations: count how many training accounts reach each tree node
     tr_ids = S["scores"].loc[S["scores"]["split"] == "train", "acct"]
     ref = S["feats"].loc[S["feats"].index.intersection(tr_ids)]
+    ref = ref.sample(min(8000, len(ref)), random_state=0)      # node shares are stable at this size
     art["model"].set_cover(ref[art["features"]].astype("float32").to_numpy())
     S["monthly"] = pd.read_parquet(WORK / "nfpc" / f"monthly_{MODE}.parquet")
     # ₹ at risk = credits in the account's last 3 active months (what a freeze could still protect)
@@ -110,7 +117,8 @@ def _build():
         names = art["bank_names"]
         for b, d in S["local"]["banks"].items():
             rows = S["scores"].loc[(S["scores"]["split"] == "train") & (S["scores"]["bank"] == names.index(b)), "acct"]
-            d["model"].set_cover(S["feats"].loc[S["feats"].index.intersection(rows), lf].astype("float32").to_numpy())
+            ref_b = S["feats"].loc[S["feats"].index.intersection(rows), lf]
+            d["model"].set_cover(ref_b.sample(min(4000, len(ref_b)), random_state=0).astype("float32").to_numpy())
     return S
 
 
