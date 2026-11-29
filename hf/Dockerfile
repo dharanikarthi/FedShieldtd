@@ -1,6 +1,6 @@
 # Hugging Face Spaces (Docker SDK, free CPU tier: 2 vCPU, 16 GB RAM).
 # Builds FedShield from the public GitHub repo and bakes in the model bundle from the v1.0.0 release.
-FROM node:22-slim AS ui
+FROM node:22-bookworm-slim AS ui
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
 ARG REPO=https://github.com/dharanikarthi/FedShieldtd.git
 ARG REF=main
@@ -8,7 +8,7 @@ RUN git clone --depth 1 --branch ${REF} ${REPO} /src
 WORKDIR /src/ui
 RUN npm ci --no-audit --no-fund && npm run build
 
-FROM python:3.11-slim
+FROM python:3.11-slim-bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends curl unzip && rm -rf /var/lib/apt/lists/*
 RUN useradd -m -u 1000 user
 WORKDIR /app
