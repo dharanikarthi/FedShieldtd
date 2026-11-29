@@ -10,7 +10,7 @@
   <img alt="Tests" src="https://img.shields.io/badge/tests-11%20passing-2ea44f?style=flat-square">
 </p>
 
-<a href="#-results">Results</a> · <a href="#-how-it-works">How it works</a> · <a href="#-the-product">Product</a> · <a href="#-run-it">Run it</a> · <a href="#-deploy-for-free">Deploy</a> · <a href="#-limits">Limits</a>
+<b><a href="https://fedshield-demo.indiasouthcentral.cloudapp.azure.com">▶ Live demo</a></b> · <a href="#-results">Results</a> · <a href="#-how-it-works">How it works</a> · <a href="#-the-product">Product</a> · <a href="#-run-it">Run it</a> · <a href="#%EF%B8%8F-deployment">Deploy</a> · <a href="#-limits">Limits</a>
 
 </div>
 
@@ -146,7 +146,7 @@ Why three banks? Three is the smallest network where secure aggregation protects
   <img src="https://cdn.simpleicons.org/tailwindcss" height="36" alt="Tailwind CSS" title="Tailwind CSS">&nbsp;&nbsp;
   <img src="https://cdn.simpleicons.org/vite" height="36" alt="Vite" title="Vite">&nbsp;&nbsp;
   <img src="https://cdn.simpleicons.org/docker" height="36" alt="Docker" title="Docker">&nbsp;&nbsp;
-  <img src="https://cdn.simpleicons.org/huggingface" height="36" alt="Hugging Face Spaces" title="Hugging Face Spaces">
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/azure/azure-original.svg" height="36" alt="Microsoft Azure" title="Microsoft Azure">
 </p>
 
 | Layer | Code |
@@ -191,15 +191,19 @@ Set `FEDSHIELD_NFPC_DIR` to the raw dataset folder. `docker compose up --build` 
 
 </details>
 
-## ☁️ Deploy for free
+## ☁️ Deployment
 
-**Recommended: [Hugging Face Spaces](https://huggingface.co/spaces)** (free Docker tier: 2 vCPU, 16 GB RAM, public URL). The API needs at least 2 GB of RAM, so 512 MB free tiers such as Render's are too small.
+**Live demo:** https://fedshield-demo.indiasouthcentral.cloudapp.azure.com (pick a role; demo sign-in is one click).
 
-1. Create a new Space → SDK **Docker** → *Blank*.
-2. Upload the two files in [`hf/`](hf/) (`Dockerfile`, `README.md`) to the Space.
-3. Under *Settings → Secrets*, add `FEDSHIELD_SECRET` (a long random string).
+It runs on a single Azure VM (Standard_B2s, 2 vCPU / 4 GB) in India South Central. [`deploy_azure/cloud-init.yaml`](deploy_azure/cloud-init.yaml) does everything on first boot: it installs Docker, builds the app from this repository and the release bundle with [`hf/Dockerfile`](hf/Dockerfile), and serves it over HTTPS (Caddy with Let's Encrypt). To reproduce:
 
-The Space builds the app from this repository and bakes in the release bundle, so it serves the UI and API from one URL. Free Spaces sleep after 48 hours without visitors and wake on the next visit.
+```bash
+az group create -n fedshield-rg -l indiasouthcentral
+az vm create -g fedshield-rg -n fedshield-vm --image Ubuntu2204 --size Standard_B2s   --custom-data deploy_azure/cloud-init.yaml --public-ip-sku Standard --public-ip-address-dns-name <your-label> --generate-ssh-keys
+az vm open-port -g fedshield-rg -n fedshield-vm --port 80,443
+```
+
+Set `FQDN` in the script to your VM's DNS name. A fresh server starts with each bank's local model; sign in as the network operator and run one federation round to deploy the shared model. The same `hf/Dockerfile` also runs on any Docker host with at least 2 GB of RAM.
 
 ## ⚠️ Limits
 

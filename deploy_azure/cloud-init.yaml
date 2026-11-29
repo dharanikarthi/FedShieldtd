@@ -1,6 +1,7 @@
 #cloud-config
 # FedShield on an Ubuntu VM: installs Docker, builds the app from GitHub (code + v1.0.0 model bundle)
-# with hf/Dockerfile, and serves it on port 80. Restarts automatically after a reboot.
+# with hf/Dockerfile, and serves it over HTTPS (Caddy + Let's Encrypt) on the VM's Azure DNS name.
+# Restarts automatically after a reboot. Set the DNS label on the public IP before first boot.
 package_update: true
 packages:
   - docker.io
@@ -12,11 +13,16 @@ write_files:
       #!/bin/sh
       set -e
       cd /opt/fedshield
+      FQDN=${FQDN:-fedshield-demo.indiasouthcentral.cloudapp.azure.com}
       rm -rf src && git clone --depth 1 https://github.com/dharanikarthi/FedShieldtd.git src
+      # host network: Docker's bridge breaks large TLS downloads on some cloud networks
       docker build --network host -t fedshield -f src/hf/Dockerfile src/hf
       SECRET=$(cat /opt/fedshield/secret 2>/dev/null || (head -c 48 /dev/urandom | base64 | tr -d '\n' | tee /opt/fedshield/secret))
-      docker rm -f fedshield 2>/dev/null || true
-      docker run -d --name fedshield --restart unless-stopped -p 80:7860 -e FEDSHIELD_SECRET="$SECRET" fedshield
+      docker rm -f fedshield caddy 2>/dev/null || true
+      docker run -d --name fedshield --restart unless-stopped -p 127.0.0.1:7860:7860 -e FEDSHIELD_SECRET="$SECRET" fedshield
+      docker volume create caddy_data >/dev/null
+      docker run -d --name caddy --restart unless-stopped --network host -v caddy_data:/data \
+        caddy:2 caddy reverse-proxy --from "$FQDN" --to localhost:7860
 runcmd:
   - systemctl enable --now docker
   - /opt/fedshield/run.sh > /var/log/fedshield-deploy.log 2>&1
