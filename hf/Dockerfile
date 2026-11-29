@@ -4,6 +4,7 @@ FROM node:22-bookworm-slim AS ui
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
 ARG REPO=https://github.com/dharanikarthi/FedShieldtd.git
 ARG REF=main
+ARG CACHEBUST=0
 RUN git clone --depth 1 --branch ${REF} ${REPO} /src
 WORKDIR /src/ui
 RUN npm ci --no-audit --no-fund && npm run build
