@@ -1,0 +1,205 @@
+{
+ "per_bank": {
+  "Bank-A": {
+   "test_accounts": 7651,
+   "test_mules": 192,
+   "own_model_missed": 39,
+   "base_rate": 0.0251,
+   "shared_counterparties": 415,
+   "levels": [
+    {
+     "min_links": 1,
+     "alerts": 17,
+     "mules_caught": 12,
+     "precision": 0.706,
+     "recall": 0.062,
+     "caught_that_own_model_missed": 2
+    },
+    {
+     "min_links": 2,
+     "alerts": 12,
+     "mules_caught": 11,
+     "precision": 0.917,
+     "recall": 0.057,
+     "caught_that_own_model_missed": 2
+    },
+    {
+     "min_links": 3,
+     "alerts": 11,
+     "mules_caught": 10,
+     "precision": 0.909,
+     "recall": 0.052,
+     "caught_that_own_model_missed": 1
+    },
+    {
+     "min_links": 5,
+     "alerts": 8,
+     "mules_caught": 7,
+     "precision": 0.875,
+     "recall": 0.036,
+     "caught_that_own_model_missed": 0
+    }
+   ]
+  },
+  "Bank-B": {
+   "test_accounts": 6697,
+   "test_mules": 208,
+   "own_model_missed": 47,
+   "base_rate": 0.0311,
+   "shared_counterparties": 387,
+   "levels": [
+    {
+     "min_links": 1,
+     "alerts": 19,
+     "mules_caught": 12,
+     "precision": 0.632,
+     "recall": 0.058,
+     "caught_that_own_model_missed": 2
+    },
+    {
+     "min_links": 2,
+     "alerts": 11,
+     "mules_caught": 10,
+     "precision": 0.909,
+     "recall": 0.048,
+     "caught_that_own_model_missed": 1
+    },
+    {
+     "min_links": 3,
+     "alerts": 9,
+     "mules_caught": 8,
+     "precision": 0.889,
+     "recall": 0.038,
+     "caught_that_own_model_missed": 1
+    },
+    {
+     "min_links": 5,
+     "alerts": 6,
+     "mules_caught": 6,
+     "precision": 1.0,
+     "recall": 0.029,
+     "caught_that_own_model_missed": 0
+    }
+   ]
+  },
+  "Bank-C": {
+   "test_accounts": 4869,
+   "test_mules": 136,
+   "own_model_missed": 23,
+   "base_rate": 0.0279,
+   "shared_counterparties": 346,
+   "levels": [
+    {
+     "min_links": 1,
+     "alerts": 17,
+     "mules_caught": 11,
+     "precision": 0.647,
+     "recall": 0.081,
+     "caught_that_own_model_missed": 2
+    },
+    {
+     "min_links": 2,
+     "alerts": 12,
+     "mules_caught": 10,
+     "precision": 0.833,
+     "recall": 0.074,
+     "caught_that_own_model_missed": 2
+    },
+    {
+     "min_links": 3,
+     "alerts": 10,
+     "mules_caught": 9,
+     "precision": 0.9,
+     "recall": 0.066,
+     "caught_that_own_model_missed": 1
+    },
+    {
+     "min_links": 5,
+     "alerts": 8,
+     "mules_caught": 7,
+     "precision": 0.875,
+     "recall": 0.051,
+     "caught_that_own_model_missed": 0
+    }
+   ]
+  }
+ },
+ "psi": [
+  {
+   "from": "Bank-B",
+   "to": "Bank-A",
+   "sample_x": 300,
+   "sample_y": 600,
+   "found": 17,
+   "expected": 17,
+   "seconds": 66.46,
+   "bytes": 384000,
+   "full_x": 1149,
+   "full_y": 11556
+  },
+  {
+   "from": "Bank-C",
+   "to": "Bank-A",
+   "sample_x": 300,
+   "sample_y": 600,
+   "found": 11,
+   "expected": 11,
+   "seconds": 61.72,
+   "bytes": 384000,
+   "full_x": 694,
+   "full_y": 11556
+  },
+  {
+   "from": "Bank-A",
+   "to": "Bank-B",
+   "sample_x": 300,
+   "sample_y": 600,
+   "found": 19,
+   "expected": 19,
+   "seconds": 71.52,
+   "bytes": 384000,
+   "full_x": 1372,
+   "full_y": 9627
+  },
+  {
+   "from": "Bank-C",
+   "to": "Bank-B",
+   "sample_x": 300,
+   "sample_y": 600,
+   "found": 11,
+   "expected": 11,
+   "seconds": 72.43,
+   "bytes": 384000,
+   "full_x": 694,
+   "full_y": 9627
+  },
+  {
+   "from": "Bank-A",
+   "to": "Bank-C",
+   "sample_x": 300,
+   "sample_y": 600,
+   "found": 18,
+   "expected": 18,
+   "seconds": 75.69,
+   "bytes": 384000,
+   "full_x": 1372,
+   "full_y": 8001
+  },
+  {
+   "from": "Bank-B",
+   "to": "Bank-C",
+   "sample_x": 300,
+   "sample_y": 600,
+   "found": 12,
+   "expected": 12,
+   "seconds": 74.65,
+   "bytes": 384000,
+   "full_x": 1149,
+   "full_y": 8001
+  }
+ ],
+ "psi_correct": true,
+ "rare_threshold": 5,
+ "base_rate": 0.027891970650986107,
+ "seconds": 427.6831645965576
+}

@@ -83,6 +83,20 @@ flowchart LR
 
 On application data the shared model matches each bank alone rather than beating it (Aster +0.3, Banyan +0.7, Cedar −1.1 points). Its value at account opening is reach: a small bank gets this level without building its own model. Older applicants receive 2.6–3.6× more false flags than younger ones in every model, the bias BAF was designed to expose.
 
+### Where it pays off
+
+| Test (NFPC, held-out accounts) | Bank alone | FedShield |
+|---|:---:|:---:|
+| A bank with only **25** confirmed mules (AUC-PR) | 0.42 | **0.80** |
+| … with 50 / 100 / 200+ confirmed mules | 0.59 / 0.69 / 0.78 | **0.78 / 0.80 / 0.80** |
+| Mules flagged earlier than the other setup (536 mules, features recomputed as of each date) | 21 | **35** |
+| Outflow a hold at the first alert could stop (upper bound) | ₹148 cr | **₹154 cr** |
+| Banks better off across three network splits (state, 60/30/10 size, scam type) | | **8 of 9** |
+
+**Cross-bank links without a registry.** Banks run private set intersection (`fedshield/psi.py`) to find counterparties they share with mules confirmed elsewhere. With two or more such links, 83–92% of link alerts are real mules (base rate about 3%); they find 5–7% of a bank's mules, a precise signal beside the model.
+
+Large banks gain little in accuracy (+0.02). The case for FedShield is small banks, the cross-bank chain and time saved. All of it is on the **Impact** page.
+
 ## ⚙️ How it works
 
 ```mermaid
@@ -108,6 +122,17 @@ The sum of the banks' histograms equals the pooled histogram, so federated boost
 - **Calibrated probabilities:** per-bank isotonic recalibration (calibration error 0.03 → 0.004). A new bank can use the network's curve, built from masked per-bin counts.
 - **Drift ladder:** PSI and an unlabelled estimate of the mule rate. In a simulated scam wave the true rate is 7.9%; the estimate reads 8.6% before any confirmation arrives. Response: recalibrate first, then run a gated federated round with rollback.
 - **Explainable alerts:** every reason is mapped to one of 11 mule indicators, with value against the typical account, in English, Hindi or Kannada. One click drafts a suspicious transaction report (STR).
+
+## 🏦 Adoption
+
+| | |
+|---|---|
+| **Bank node** | One container inside the bank (`docker/bank-node.Dockerfile`, `python -m fedshield.node`): reads the nightly extract in the bank's own column names, computes the shared features, scores, writes alerts with reasons. Nothing it reads leaves the bank. [docs/INTEGRATION.md](docs/INTEGRATION.md) |
+| **Onboarding** | Contract check → data-quality gate (catches a feed in paise) → label check (catches labels coded backwards) → shadow mode (85% of day-one alerts are mules) → live. The **Onboarding** page replays a real run. |
+| **Pilot** | 90-day shadow pilot with 2–3 co-operative banks, targets set in advance. [docs/PILOT_PLAN.md](docs/PILOT_PLAN.md) |
+| **Business** | Neutral operator, tiered membership (₹2 L co-op → ₹40 L large, proposed), contribution credits from a leave-one-bank-out test; **ROI calculator** page. [docs/BUSINESS.md](docs/BUSINESS.md) |
+| **Security** | Production design: threshold secure aggregation, key rotation, mTLS. [docs/SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md) |
+| **Jury prep** | [docs/QA.md](docs/QA.md) (15 hard questions) · [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) (3-minute demo) |
 
 ## 🖥️ The product
 

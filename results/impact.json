@@ -1,0 +1,415 @@
+{
+ "early": {
+  "test_mules": 536,
+  "cutoffs_days_before_flag": [
+   180,
+   120,
+   90,
+   60,
+   30,
+   14,
+   0
+  ],
+  "results": {
+   "fed": {
+    "caught_before_flag": 316,
+    "caught_at_all": 326,
+    "median_days_early": 180.0,
+    "mean_days_early": 158.11656441717793,
+    "preventable_outflow_inr": 1541624645.2925596
+   },
+   "local": {
+    "caught_before_flag": 310,
+    "caught_at_all": 316,
+    "median_days_early": 180.0,
+    "mean_days_early": 156.5253164556962,
+    "preventable_outflow_inr": 1483710848.6893024
+   }
+  },
+  "share_flagged_by_cutoff": {
+   "180": {
+    "fed": 0.498134328358209,
+    "local": 0.47201492537313433
+   },
+   "120": {
+    "fed": 0.5111940298507462,
+    "local": 0.48880597014925375
+   },
+   "90": {
+    "fed": 0.5242537313432836,
+    "local": 0.5
+   },
+   "60": {
+    "fed": 0.5335820895522388,
+    "local": 0.5111940298507462
+   },
+   "30": {
+    "fed": 0.542910447761194,
+    "local": 0.5223880597014925
+   },
+   "14": {
+    "fed": 0.5578358208955224,
+    "local": 0.5354477611940298
+   },
+   "0": {
+    "fed": 0.5690298507462687,
+    "local": 0.5541044776119403
+   }
+  },
+  "caught_earlier_by_fed": 35,
+  "caught_earlier_by_local": 21,
+  "features": "51 feature-store definitions, recomputed point-in-time at each cutoff",
+  "note": "Models trained on full-window features; scored on as-of features. Both setups face the same shift."
+ },
+ "seconds": 537.4643023014069,
+ "scarcity": {
+  "bank": "Bank-C",
+  "full_mules": 440,
+  "rows": [
+   {
+    "k": 25,
+    "seed": 42,
+    "local": {
+     "auprc": 0.40109958176742866,
+     "recall_top2": 0.38235294117647056
+    },
+    "fed": {
+     "auprc": 0.802480303382367,
+     "recall_top2": 0.6102941176470589
+    }
+   },
+   {
+    "k": 25,
+    "seed": 43,
+    "local": {
+     "auprc": 0.43068699926074194,
+     "recall_top2": 0.34558823529411764
+    },
+    "fed": {
+     "auprc": 0.8003226003271606,
+     "recall_top2": 0.6102941176470589
+    }
+   },
+   {
+    "k": 50,
+    "seed": 42,
+    "local": {
+     "auprc": 0.5941199176696502,
+     "recall_top2": 0.47058823529411764
+    },
+    "fed": {
+     "auprc": 0.7785284159327582,
+     "recall_top2": 0.6176470588235294
+    }
+   },
+   {
+    "k": 50,
+    "seed": 43,
+    "local": {
+     "auprc": 0.5876099800784212,
+     "recall_top2": 0.49264705882352944
+    },
+    "fed": {
+     "auprc": 0.7877107237427612,
+     "recall_top2": 0.6176470588235294
+    }
+   },
+   {
+    "k": 100,
+    "seed": 42,
+    "local": {
+     "auprc": 0.6880708874511832,
+     "recall_top2": 0.5220588235294118
+    },
+    "fed": {
+     "auprc": 0.8017039552963267,
+     "recall_top2": 0.6102941176470589
+    }
+   },
+   {
+    "k": 100,
+    "seed": 43,
+    "local": {
+     "auprc": 0.6991238232650946,
+     "recall_top2": 0.5514705882352942
+    },
+    "fed": {
+     "auprc": 0.800777891420961,
+     "recall_top2": 0.6029411764705882
+    }
+   },
+   {
+    "k": 200,
+    "seed": 42,
+    "local": {
+     "auprc": 0.7706256988816289,
+     "recall_top2": 0.5882352941176471
+    },
+    "fed": {
+     "auprc": 0.8018066006942935,
+     "recall_top2": 0.6029411764705882
+    }
+   },
+   {
+    "k": 200,
+    "seed": 43,
+    "local": {
+     "auprc": 0.7960200624564271,
+     "recall_top2": 0.6323529411764706
+    },
+    "fed": {
+     "auprc": 0.7880045652592282,
+     "recall_top2": 0.6102941176470589
+    }
+   },
+   {
+    "k": 400,
+    "seed": 42,
+    "local": {
+     "auprc": 0.7907721969418257,
+     "recall_top2": 0.6029411764705882
+    },
+    "fed": {
+     "auprc": 0.784829023989737,
+     "recall_top2": 0.625
+    }
+   },
+   {
+    "k": 400,
+    "seed": 43,
+    "local": {
+     "auprc": 0.7554840819028313,
+     "recall_top2": 0.625
+    },
+    "fed": {
+     "auprc": 0.801140818075311,
+     "recall_top2": 0.625
+    }
+   },
+   {
+    "k": 440,
+    "seed": 42,
+    "local": {
+     "auprc": 0.7796973593248268,
+     "recall_top2": 0.6102941176470589
+    },
+    "fed": {
+     "auprc": 0.8056598070958224,
+     "recall_top2": 0.625
+    }
+   },
+   {
+    "k": 440,
+    "seed": 43,
+    "local": {
+     "auprc": 0.7796973593248268,
+     "recall_top2": 0.6102941176470589
+    },
+    "fed": {
+     "auprc": 0.8056598070958224,
+     "recall_top2": 0.625
+    }
+   }
+  ],
+  "curve": [
+   {
+    "k": 25,
+    "local_auprc": 0.4158932905140853,
+    "local_recall_top2": 0.3639705882352941,
+    "fed_auprc": 0.8014014518547639,
+    "fed_recall_top2": 0.6102941176470589
+   },
+   {
+    "k": 50,
+    "local_auprc": 0.5908649488740357,
+    "local_recall_top2": 0.48161764705882354,
+    "fed_auprc": 0.7831195698377598,
+    "fed_recall_top2": 0.6176470588235294
+   },
+   {
+    "k": 100,
+    "local_auprc": 0.6935973553581389,
+    "local_recall_top2": 0.536764705882353,
+    "fed_auprc": 0.8012409233586438,
+    "fed_recall_top2": 0.6066176470588236
+   },
+   {
+    "k": 200,
+    "local_auprc": 0.783322880669028,
+    "local_recall_top2": 0.6102941176470589,
+    "fed_auprc": 0.7949055829767608,
+    "fed_recall_top2": 0.6066176470588236
+   },
+   {
+    "k": 400,
+    "local_auprc": 0.7731281394223285,
+    "local_recall_top2": 0.6139705882352942,
+    "fed_auprc": 0.7929849210325239,
+    "fed_recall_top2": 0.625
+   },
+   {
+    "k": 440,
+    "local_auprc": 0.7796973593248268,
+    "local_recall_top2": 0.6102941176470589,
+    "fed_auprc": 0.8056598070958224,
+    "fed_recall_top2": 0.625
+   }
+  ],
+  "test_mules": 136
+ },
+ "splits": {
+  "state": {
+   "Bank-A": {
+    "accounts": 38205,
+    "mules": 1036,
+    "local": {
+     "auprc": 0.7554017812734934,
+     "recall_top2": 0.671875
+    },
+    "fed": {
+     "auprc": 0.744788258393354,
+     "recall_top2": 0.6666666666666666
+    }
+   },
+   "Bank-B": {
+    "accounts": 33399,
+    "mules": 1002,
+    "local": {
+     "auprc": 0.7847950091285737,
+     "recall_top2": 0.5625
+    },
+    "fed": {
+     "auprc": 0.8066323666802622,
+     "recall_top2": 0.5625
+    }
+   },
+   "Bank-C": {
+    "accounts": 24487,
+    "mules": 645,
+    "local": {
+     "auprc": 0.7796973593248268,
+     "recall_top2": 0.6102941176470589
+    },
+    "fed": {
+     "auprc": 0.8056598070958224,
+     "recall_top2": 0.625
+    }
+   }
+  },
+  "size_skew": {
+   "Bank-A": {
+    "accounts": 59230,
+    "mules": 1646,
+    "local": {
+     "auprc": 0.7547383044736982,
+     "recall_top2": 0.6114457831325302
+    },
+    "fed": {
+     "auprc": 0.7782527066997207,
+     "recall_top2": 0.6114457831325302
+    }
+   },
+   "Bank-B": {
+    "accounts": 28825,
+    "mules": 814,
+    "local": {
+     "auprc": 0.7778766658228875,
+     "recall_top2": 0.6410256410256411
+    },
+    "fed": {
+     "auprc": 0.7843038976287109,
+     "recall_top2": 0.6282051282051282
+    }
+   },
+   "Bank-C": {
+    "accounts": 8036,
+    "mules": 223,
+    "local": {
+     "auprc": 0.7143836416608834,
+     "recall_top2": 0.5625
+    },
+    "fed": {
+     "auprc": 0.7310244716423505,
+     "recall_top2": 0.5833333333333334
+    }
+   }
+  },
+  "typology": {
+   "Bank-A": {
+    "accounts": 38329,
+    "mules": 968,
+    "local": {
+     "auprc": 0.7719073234050249,
+     "recall_top2": 0.6683937823834197
+    },
+    "fed": {
+     "auprc": 0.7744927775318449,
+     "recall_top2": 0.6787564766839378
+    }
+   },
+   "Bank-B": {
+    "accounts": 33566,
+    "mules": 874,
+    "local": {
+     "auprc": 0.7592438583840647,
+     "recall_top2": 0.6096256684491979
+    },
+    "fed": {
+     "auprc": 0.7731855948849078,
+     "recall_top2": 0.5882352941176471
+    }
+   },
+   "Bank-C": {
+    "accounts": 24196,
+    "mules": 841,
+    "local": {
+     "auprc": 0.7952509524538292,
+     "recall_top2": 0.5641025641025641
+    },
+    "fed": {
+     "auprc": 0.7996084290549864,
+     "recall_top2": 0.5384615384615384
+    }
+   }
+  }
+ },
+ "contribution": {
+  "full_auprc": {
+   "Bank-A": 0.744788258393354,
+   "Bank-B": 0.8066323666802622,
+   "Bank-C": 0.8056598070958224
+  },
+  "banks": {
+   "Bank-A": {
+    "lift_to_others": 0.0017755721548516346,
+    "per_bank": {
+     "Bank-B": 0.020594673607748915,
+     "Bank-C": -0.017043529298045645
+    },
+    "accounts": 38205,
+    "mules": 1036,
+    "credit_share": 0.10291612983445358
+   },
+   "Bank-B": {
+    "lift_to_others": -0.011831412880707104,
+    "per_bank": {
+     "Bank-A": -0.02719827773255279,
+     "Bank-C": 0.0035354519711385812
+    },
+    "accounts": 33399,
+    "mules": 1002,
+    "credit_share": 0.0
+   },
+   "Bank-C": {
+    "lift_to_others": 0.015477040800063624,
+    "per_bank": {
+     "Bank-A": 0.007277696934027134,
+     "Bank-B": 0.023676384666100114
+    },
+    "accounts": 24487,
+    "mules": 645,
+    "credit_share": 0.8970838701655465
+   }
+  }
+ }
+}

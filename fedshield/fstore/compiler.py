@@ -39,17 +39,17 @@ def fragment(f: Feature):
     raise ValueError(f.kind)
 
 
-def compile_sql(features, events_sql, as_of=None):
+def compile_sql(features, events_sql, as_of=None, as_of_table=None):
     agg = [f for f in features if f.kind == "aggregate"]
     peak = [f for f in features if f.kind == "peak"]
     daily = [f for f in features if f.kind == "daily"]
     der = [f for f in features if f.kind == "derived"]
-    if as_of is None:
-        cut = ""
-    elif isinstance(as_of, str):
+    if as_of_table:            # registered (account, cutoff) table: per-account point in time
+        cut = f"JOIN {as_of_table} c ON c.account = e.account WHERE e.ts < c.cutoff"
+    elif as_of:
         cut = f"WHERE e.ts < TIMESTAMP '{as_of}'"
-    else:                      # name of a registered (account, cutoff) table
-        cut = f"JOIN {as_of} c ON c.account = e.account WHERE e.ts < c.cutoff"
+    else:
+        cut = ""
     ctes = [f"ev AS (SELECT e.* FROM ({events_sql}) e {cut})"]
     joins = []
     ctes.append("acc AS (SELECT DISTINCT account FROM ev)")

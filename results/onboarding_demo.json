@@ -1,0 +1,92 @@
+{
+ "bank": "Deodar Bank",
+ "steps": [
+  {
+   "k": "contract",
+   "title": "Feature contract",
+   "ok": true,
+   "detail": {
+    "contract_version": "1.0",
+    "rows_checked": 4000,
+    "pass": 181,
+    "fail": 0,
+    "missing": 0,
+    "ready_to_join": true
+   }
+  },
+  {
+   "k": "quality",
+   "title": "Data-quality gate",
+   "ok": true,
+   "detail": {
+    "clean_feed": {
+     "pass": 181,
+     "fail": 0,
+     "ready_to_join": true
+    },
+    "broken_feed_example": {
+     "problem": "credits sent in paise instead of rupees",
+     "ready_to_join": false,
+     "failed": [
+      {
+       "feature": "sum_credit",
+       "status": "fail",
+       "detail": "98% outside valid range: check unit or definition"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "k": "labels",
+   "title": "Label check",
+   "ok": true,
+   "detail": {
+    "as_sent": {
+     "verdict": "consistent",
+     "auc": 0.9736,
+     "ci": [
+      0.9531,
+      0.9902
+     ],
+     "n": 4000,
+     "mules": 105,
+     "action": "join"
+    },
+    "if_coded_backwards": {
+     "verdict": "inverted",
+     "auc": 0.0264,
+     "ci": [
+      0.0091,
+      0.0472
+     ],
+     "n": 4000,
+     "mules": 3895,
+     "action": "ask the bank to confirm its label coding; if confirmed, flip and re-check"
+    }
+   }
+  },
+  {
+   "k": "shadow",
+   "title": "Shadow mode",
+   "ok": true,
+   "detail": {
+    "accounts": 4000,
+    "mules": 105,
+    "alerts": 104,
+    "precision": 0.8461538461538461,
+    "recall": 0.8380952380952381,
+    "auprc": 0.7684032952258075,
+    "note": "Network model scored on the joining bank's accounts with no training on them: what the bank gets on day one."
+   }
+  },
+  {
+   "k": "live",
+   "title": "Go live",
+   "ok": true,
+   "detail": {
+    "rule": "Joins federation rounds after the contract passes and the labels are consistent; alerts go to the triage desk."
+   }
+  }
+ ]
+}

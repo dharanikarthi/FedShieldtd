@@ -18,6 +18,9 @@ import Lab from "./pages/Lab";
 import Intel from "./pages/Intel";
 import FeatureStore from "./pages/FeatureStore";
 import Processing from "./pages/Processing";
+import Impact from "./pages/Impact";
+import Onboarding from "./pages/Onboarding";
+import Roi from "./pages/Roi";
 import { Fit } from "./components/layout";
 
 type Item = { to: string; label: string; icon: string; el: JSX.Element; hint: string; full?: boolean };
@@ -29,6 +32,9 @@ const UNDERSTAND: Item[] = [
   { to: "/scam-simulator", label: "Scam simulator", icon: "spark", el: <Simulator />, hint: "Follow a real scam across three banks: alone vs FedShield", full: true },
   { to: "/simulation-lab", label: "Simulation lab", icon: "flask", el: <Lab />, hint: "Replay attacks, scam waves and onboarding failures, step by step" },
   { to: "/how-it-works", label: "How it works", icon: "play", el: <Theatre />, hint: "Animated federated training, replayed from real runs", full: true },
+  { to: "/impact", label: "Impact", icon: "chart", el: <Impact />, hint: "Few labels, days earlier, money stopped, cross-bank links, contribution credits", full: true },
+  { to: "/onboarding", label: "Onboarding", icon: "check", el: <Onboarding />, hint: "A new bank joins: contract, quality gate, label check, shadow mode, go live", full: true },
+  { to: "/roi", label: "ROI calculator", icon: "spark", el: <Roi />, hint: "What FedShield is worth to a bank of your size, from the measured results", full: true },
   { to: "/feature-store", label: "Feature store", icon: "layers", el: <FeatureStore />, hint: "Every feature: family, formula, per-bank statistics, and how it separates mules", full: true },
   { to: "/data-processing", label: "Data processing", icon: "cpu", el: <Processing />, hint: "Step by step: how each dataset was turned into one row per account", full: true },
   { to: "/data-sources", label: "Data sources", icon: "layers", el: <Datasets />, hint: "How NFPC, AMLworld and BAF plug into the same federation", full: true },
@@ -51,6 +57,7 @@ const OPERATE: Record<Session["role"], Item[]> = {
     { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "External feeds and what each one contributes (counts only)" },
   ],
 };
+const pick = (paths: string[]) => paths.map((p) => UNDERSTAND.find((i) => i.to === p)!).filter(Boolean);
 const ROLE_NAME = { bank: "Bank fraud officer", admin: "Network operator", rbi: "RBI supervisor" };
 
 // Presentation mode: a captioned auto-tour that doubles as the backup if a live demo fails
@@ -99,7 +106,9 @@ export default function App() {
   const groups: Group[] = [
     { title: "", items: [OVERVIEW] },
     { title: "Operate", items: OPERATE[s.role] },
-    { title: "Understand", items: UNDERSTAND },
+    { title: "Prove it", items: pick(["/impact", "/scam-simulator", "/simulation-lab", "/evidence"]) },
+    { title: "How it works", items: pick(["/how-it-works", "/feature-store", "/data-processing", "/data-sources"]) },
+    { title: "Adopt", items: pick(["/onboarding", "/roi", "/trust"]) },
   ];
   const all = groups.flatMap((g) => g.items);
   const current = all.find((i) => i.to === loc.pathname) ?? OVERVIEW;
