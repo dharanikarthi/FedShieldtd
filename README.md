@@ -10,7 +10,7 @@
   <img alt="Tests" src="https://img.shields.io/badge/tests-11%20passing-2ea44f?style=flat-square">
 </p>
 
-<b><a href="https://fedshield-demo.indiasouthcentral.cloudapp.azure.com">▶ Live demo</a></b> · <a href="#-results">Results</a> · <a href="#-how-it-works">How it works</a> · <a href="#-the-product">Product</a> · <a href="#-run-it">Run it</a> · <a href="#%EF%B8%8F-deployment">Deploy</a> · <a href="#-limits">Limits</a>
+<b><a href="https://fedshield-demo.indiasouthcentral.cloudapp.azure.com">▶ Live demo</a></b> · <b><a href="video/FedShield_explainer.mp4">🎬 3-min explainer video</a></b> · <a href="docs/guide.html">Page guide</a> · <a href="#-results">Results</a> · <a href="#-how-it-works">How it works</a> · <a href="#-the-product">Product</a> · <a href="#-run-it">Run it</a> · <a href="#%EF%B8%8F-deployment">Deploy</a> · <a href="#-limits">Limits</a>
 
 </div>
 

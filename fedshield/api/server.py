@@ -287,6 +287,11 @@ def demo_cases(sess=Depends(session)):
     return d
 
 
+def _clean(v):
+    """Missing values (NaN, NaT) become null: JSON has no NaN."""
+    return None if v is None or (not isinstance(v, str) and pd.isna(v)) else v
+
+
 def _iso(v):
     return None if v is None or pd.isna(v) else pd.Timestamp(v).date().isoformat()
 
@@ -327,9 +332,9 @@ def account(account_id: str, lang: str = "en", sess=Depends(session)):
         "window": [_iso(r.get("win_start")), _iso(r.get("win_end"))],
         "timeline": [{"month": pd.Timestamp(m).strftime("%Y-%m"), "n": int(n), "credit": float(c), "debit": float(d)}
                      for m, n, c, d in mon[["month", "n", "credit", "debit"]].itertuples(index=False)],
-        "label": {"is_mule": int(r["is_mule"]), "flag_date": r["mule_flag_date"],
-                  "alert_reason": r["alert_reason"], "label_confidence": float(r["label_conf"]),
-                  "red_herring_flags": r["rh_reason"] or None},
+        "label": {"is_mule": int(r["is_mule"]), "flag_date": _clean(r["mule_flag_date"]),
+                  "alert_reason": _clean(r["alert_reason"]), "label_confidence": float(r["label_conf"]),
+                  "red_herring_flags": _clean(r["rh_reason"]) or None},
         "history": [a for a in _audit() if a["account_id"] == account_id],
         "actions": ACTIONS,
     }
@@ -535,27 +540,63 @@ def _patterns():
     return json.loads(p.read_text()) if p.exists() else []
 
 
+SCENARIOS = [
+    {"key": "arrest", "name": "Digital arrest", "victim": "Retired teacher, Pune", "amount": 480000,
+     "story": "A caller posing as police frightens a retiree into paying ₹4.8 lakh over UPI. The money is layered through three banks and withdrawn at an ATM.",
+     "route": ["Bank-A", "Bank-B", "Bank-C"], "kinds": ["rescued", "neither", "neither"], "minutes": [6, 19, 34], "cashout": 47},
+    {"key": "task", "name": "Part-time job scam", "victim": "College student, Mangaluru", "amount": 120000,
+     "story": "A 'like videos for money' task scam takes a student's savings in small payments. The first mule is new and quiet; the second has been used before.",
+     "route": ["Bank-C", "Bank-A"], "kinds": ["neither", "rescued"], "minutes": [9, 28], "cashout": 41},
+    {"key": "invest", "name": "Stock-tip investment scam", "victim": "IT professional, Bengaluru", "amount": 950000,
+     "story": "A WhatsApp 'trading group' collects ₹9.5 lakh. The first mule account is a well-known pattern: here the bank's own model catches it too.",
+     "route": ["Bank-B", "Bank-C", "Bank-A", "Bank-B"], "kinds": ["both", "rescued", "neither", "both"], "minutes": [4, 15, 26, 38], "cashout": 52},
+    {"key": "loanapp", "name": "Loan-app extortion", "victim": "Daily-wage worker, Udupi", "amount": 65000,
+     "story": "A predatory loan app extorts repayments through two mule accounts that look ordinary to every model. Honest case: nobody catches this one.",
+     "route": ["Bank-A", "Bank-C"], "kinds": ["neither", "neither"], "minutes": [12, 30], "cashout": 44},
+]
+
+
+def _pools():
+    s = _load()
+    sc, thr, names = s["scores"], s["art"]["threshold"], s["art"]["bank_names"]
+    t = sc[(sc["split"] == "test") & (sc["is_mule"] == 1) & sc["local_score"].notna()].copy()
+    fed, loc = t["score"] >= thr, t["local_score"] >= t["local_threshold"]
+    t["kind"] = np.select([fed & ~loc, fed & loc, ~fed & ~loc], ["rescued", "both", "neither"], "local_only")
+    t["bank_name"] = t["bank"].map(lambda b: names[int(b)])
+    return t, thr
+
+
 @app.get("/api/simulator")
-def simulator():
-    """One real held-out mule per bank that the bank's own model missed and the federated model caught,
-    with both real scores. Account ids are hashed: the simulator is visible to every role."""
-    p = WORK / "demo_cases.json"
-    if not p.exists():
-        raise HTTPException(404, "demo cases not built")
-    dc = json.loads(p.read_text())
-    cases = dc["cases"]
-    pick = {}
-    for c in cases:
-        if c["bank"] not in pick and c["local_score"] < c["local_threshold"] and c["fed_score"] >= c["fed_threshold"]:
-            pick[c["bank"]] = c
+def simulator(scenario: str = "arrest", seed: int = 0):
+    """A scam chain built from REAL held-out mule accounts (hashed): each hop is an account whose own-bank
+    and federated scores put it in the scenario's category (caught only with FedShield, by both, by neither).
+    `scenario=shuffle` builds a new random chain each time. Visible to every role."""
+    t, thr = _pools()
+    rng = np.random.default_rng(seed)
+    if scenario == "shuffle":
+        n = int(rng.integers(2, 5))
+        sc = {"key": "shuffle", "name": "Random chain", "victim": "A victim somewhere in India", "amount": int(rng.integers(5, 120)) * 10000,
+              "story": "A new chain each time, drawn at random from real held-out mule accounts at the three banks: sometimes the network wins, sometimes nobody does.",
+              "route": [f"Bank-{c}" for c in rng.choice(list("ABC"), n)], "kinds": [str(x) for x in rng.choice(["rescued", "both", "neither", "neither", "rescued"], n)],
+              "minutes": sorted(int(x) for x in rng.choice(range(3, 45), n, replace=False))}
+        sc["cashout"] = sc["minutes"][-1] + int(rng.integers(6, 15))
+    else:
+        sc = dict(next((x for x in SCENARIOS if x["key"] == scenario), SCENARIOS[0]))
     hops = []
-    for b in sorted(pick):
-        c = pick[b]
-        hops.append({"bank": b, "account": mask_id(c["account_id"]),
-                     "local_score": round(c["local_score"], 3), "local_threshold": round(c["local_threshold"], 3),
-                     "fed_score": round(c["fed_score"], 3), "fed_threshold": round(c["fed_threshold"], 3),
-                     "typology": c.get("alert_reason")})
-    return {"hops": hops, "summary": dc.get("summary", {})}
+    for i, (b, k) in enumerate(zip(sc["route"], sc["kinds"])):
+        pool = t[(t["bank_name"] == b) & (t["kind"] == k)]
+        if pool.empty:
+            pool = t[t["kind"] == k]
+        r = pool.iloc[int(rng.integers(len(pool)))] if scenario == "shuffle" else pool.iloc[(seed + i * 7) % len(pool)]
+        hops.append({"bank": r["bank_name"], "account": mask_id(r["account_id"]), "kind": k,
+                     "local_score": round(float(r["local_score"]), 3), "local_threshold": round(float(r["local_threshold"]), 3),
+                     "fed_score": round(float(r["score"]), 3), "fed_threshold": round(float(thr), 3),
+                     "typology": _clean(r.get("alert_reason"))})
+    counts = t["kind"].value_counts().to_dict()
+    return {"scenario": {k: v for k, v in sc.items() if k not in ("kinds", "route")}, "hops": hops,
+            "scenarios": [{"key": x["key"], "name": x["name"]} for x in SCENARIOS] + [{"key": "shuffle", "name": "Shuffle: random chain"}],
+            "summary": {"test_mules": int(len(t)), "rescued": int(counts.get("rescued", 0)), "both": int(counts.get("both", 0)),
+                        "neither": int(counts.get("neither", 0)), "local_only": int(counts.get("local_only", 0))}}
 
 
 @app.get("/api/aml_chains")

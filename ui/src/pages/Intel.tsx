@@ -26,7 +26,13 @@ export default function Intel() {
             <span key={r} className="px-2 py-1 rounded-md border border-line bg-raised" style={{ animation: `fadein .4s ease ${i * 80}ms both` }}>{r}</span>
           ))}
         </div>
-        <span className="text-[11px] px-2 py-1 rounded-md border border-warn/50 text-warn">Simulated feeds: no data agreements yet</span>
+        <details className="text-[11px] px-2 py-1 rounded-md border border-warn/50 text-warn max-w-[340px]">
+          <summary className="cursor-pointer">Simulated feeds: what is real here?</summary>
+          <div className="text-ink-2 mt-1.5 space-y-1 leading-snug">
+            <p><b className="text-good">Real:</b> the hashing and matching path, the learned trust weights (from analyst decisions in the audit log), the deny-list upload, and the BAF experiment where a feed is a real model input (+1.5 points).</p>
+            <p><b className="text-warn">Simulated:</b> the feeds' contents. Which accounts a feed lists is drawn from a keyed hash and the account's label at stated coverage, so hits look predictive. On NFPC they drive the triage filters and tab only, not the headline model.</p>
+          </div>
+        </details>
       </div>
 
       {/* feeds */}

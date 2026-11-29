@@ -49,3 +49,4 @@ ui_test_shots/
 FedShield.pdf
 ui/tsconfig.tsbuildinfo
 demo_video/
+video/out/

@@ -3,16 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import { BANKS, BANK_COLOR, bn, get, inr } from "../api";
 import { Icon } from "../components/icons";
 
-type Hop = { bank: string; account: string; local_score: number; local_threshold: number; fed_score: number; fed_threshold: number; typology?: string };
+type Hop = { bank: string; account: string; kind?: string; local_score: number; local_threshold: number; fed_score: number; fed_threshold: number; typology?: string };
+type Sc = { key: string; name: string; victim: string; amount: number; story: string; minutes: number[]; cashout: number };
 
-const AMOUNT = 480000;           // ₹4.8 lakh "digital arrest" scam
-const HOP_MIN = [6, 19, 34];     // minutes after the victim pays when money lands at each mule
-const CASHOUT_MIN = 47;
 const GOLDEN = 60;
 
 const BANK_KIND: Record<string, string> = Object.fromEntries(Object.entries(BANKS).map(([k, v]) => [k, `${v.kind} · ${v.city}`]));
 
-function Lane({ title, sub, hops, mode, step }: { title: string; sub: string; hops: Hop[]; mode: "local" | "fed"; step: number }) {
+function Lane({ title, sub, hops, mode, step, sc }: { title: string; sub: string; hops: Hop[]; mode: "local" | "fed"; step: number; sc: Sc }) {
+  const AMOUNT = sc.amount, HOP_MIN = sc.minutes, CASHOUT_MIN = sc.cashout;
   // which hop (if any) stops the money in this lane
   const stopAt = hops.findIndex((h) => (mode === "local" ? h.local_score >= h.local_threshold : h.fed_score >= h.fed_threshold));
   const stopped = stopAt >= 0 && step > stopAt;
@@ -53,7 +52,7 @@ function Lane({ title, sub, hops, mode, step }: { title: string; sub: string; ho
                 <div className={`h-0.5 w-6 rounded transition-colors duration-500 ${reached ? (frozenHere ? "bg-good" : "bg-critical") : "bg-line"}`} />
               )}
               <div className={`w-[118px] rounded-lg border p-2.5 transition-all duration-500 ${reached ? "opacity-100" : "opacity-40"} ${frozenHere ? "border-good bg-good/5" : reached && isHop ? "border-critical/50" : "border-line"}`}>
-                {n === "victim" && (<><div className="text-xs font-medium flex items-center gap-1"><Icon name="users" size={13} />Victim, Pune</div><div className="text-[11px] text-ink-muted mt-1">pays {inr(AMOUNT)} via UPI</div></>)}
+                {n === "victim" && (<><div className="text-xs font-medium flex items-center gap-1"><Icon name="users" size={13} />{sc.victim.split(",")[0]}</div><div className="text-[11px] text-ink-muted mt-1">pays {inr(AMOUNT)} via UPI</div></>)}
                 {n === "atm" && (<><div className="text-xs font-medium flex items-center gap-1"><Icon name="arrow" size={13} />ATM cash-out</div><div className="text-[11px] text-ink-muted mt-1">money untraceable</div></>)}
                 {h && (
                   <>
@@ -77,16 +76,25 @@ function Lane({ title, sub, hops, mode, step }: { title: string; sub: string; ho
 
 export default function Simulator() {
   const [hops, setHops] = useState<Hop[]>([]);
+  const [sc, setSc] = useState<Sc>();
+  const [list, setList] = useState<{ key: string; name: string }[]>([]);
+  const [sum, setSum] = useState<any>({});
+  const [key, setKey] = useState("arrest");
+  const [seed, setSeed] = useState(0);
   const [err, setErr] = useState<string>();
   const [step, setStep] = useState(0);
   const [run, setRun] = useState(false);
   const t = useRef<number>();
+  const first = useRef(true);
   useEffect(() => {
-    get("/simulator").then((d) => {
-      setHops(d.hops);
-      if (new URLSearchParams(location.search).has("autoplay")) { setStep(1); setRun(true); }   // for kiosk/recording
+    setRun(false); setStep(0);
+    get(`/simulator?scenario=${key}&seed=${seed}`).then((d) => {
+      setHops(d.hops); setSc(d.scenario); setList(d.scenarios); setSum(d.summary);
+      if (first.current && new URLSearchParams(location.search).has("autoplay")) { setStep(1); setRun(true); }   // for kiosk/recording
+      else if (!first.current) { setTimeout(() => { setStep(1); setRun(true); }, 400); }
+      first.current = false;
     }).catch((e) => setErr(e.message));
-  }, []);
+  }, [key, seed]);
   useEffect(() => {
     if (!run) return;
     if (step > hops.length) { setRun(false); return; }
@@ -95,8 +103,8 @@ export default function Simulator() {
   }, [run, step, hops.length]);
 
   if (err) return <div className="card p-4 text-sm">Simulator unavailable: {err}</div>;
-  if (!hops.length) return <div className="text-ink-muted text-sm">Loading…</div>;
-  const minute = step === 0 ? 0 : step > hops.length ? CASHOUT_MIN : HOP_MIN[step - 1];
+  if (!hops.length || !sc) return <div className="text-ink-muted text-sm">Loading…</div>;
+  const minute = step === 0 ? 0 : step > hops.length ? sc.cashout : sc.minutes[step - 1];
 
   return (
     <Chapters chapters={[
@@ -104,13 +112,15 @@ export default function Simulator() {
       <section className="card p-6">
         <div className="flex flex-wrap items-start gap-6">
           <div className="flex-1 min-w-[280px]">
-            <div className="label">Scenario · "digital arrest" scam</div>
-            <h2 className="text-xl font-semibold mt-1">A ₹4.8 lakh scam hops across three banks in 47 minutes.</h2>
-            <p className="text-sm text-ink-2 mt-2 leading-relaxed">
-              A caller posing as police frightens a retiree in Pune into paying ₹4.8 lakh over UPI. The money is layered through mule accounts
-              at three banks, then withdrawn at an ATM. Each bank sees only its own hop. Recovery is realistic only in the <b>golden hour</b>,
-              before the cash-out.
-            </p>
+            <div className="flex flex-wrap gap-1.5 mb-3" role="tablist" aria-label="Scenario">
+              {list.map((x) => (
+                <button key={x.key} onClick={() => { if (x.key === "shuffle") setSeed(seed + 1); setKey(x.key); }}
+                  className={`text-xs px-2.5 py-1 rounded-full border ${key === x.key ? "bg-brand text-white border-brand" : "border-line hover:bg-raised"}`}>{x.name}</button>
+              ))}
+            </div>
+            <div className="label">{sc.victim}</div>
+            <h2 className="text-xl font-semibold mt-1">{sc.name}: {inr(sc.amount)} through {hops.length} mule account{hops.length > 1 ? "s" : ""}, cashed out at minute {sc.cashout} unless someone stops it.</h2>
+            <p className="text-sm text-ink-2 mt-2 leading-relaxed" key={sc.key + seed} style={{ animation: "fadein .4s ease both" }}>{sc.story} Each bank sees only its own hop; recovery is realistic only in the <b>golden hour</b>.</p>
           </div>
           <div className="w-full sm:w-72">
             <div className="flex items-baseline justify-between">
@@ -132,17 +142,18 @@ export default function Simulator() {
         </div>
       </section>
 
-<div className="space-y-4">      <Lane title="Today: each bank alone" sub="Each bank's own model, trained only on its own accounts" hops={hops} mode="local" step={step} />
-      <Lane title="With FedShield" sub="Same banks, same accounts. Each model has learned from the whole network." hops={hops} mode="fed" step={step} />
+<div className="space-y-4">      <Lane title="Today: each bank alone" sub="Each bank's own model, trained only on its own accounts" hops={hops} mode="local" step={step} sc={sc} />
+      <Lane title="With FedShield" sub="Same banks, same accounts. Each model has learned from the whole network." hops={hops} mode="fed" step={step} sc={sc} />
 
 </div></div> },
       { key: "real", title: "Real laundering chains", sub: "AMLworld evidence", body: <div><RealChain /></div> },
       { key: "method", title: "How this was built", sub: "Real scores, no staging", body: <div>      <section className="card p-5 text-sm text-ink-2 leading-relaxed">
         <div className="font-medium text-ink mb-1 flex items-center gap-2"><Icon name="check" className="text-good" />What is real here</div>
-        Each hop is a <b>real held-out mule account</b> from NFPC Phase-2 (shown hashed) that its own bank's model scored below the alert
-        threshold, and the federated model scored above it. The risk scores and thresholds are the models' actual outputs. The chain, the
-        amounts and the timings are illustrative: NFPC accounts at different simulated banks are not linked by real transfers.
-        <div className="mt-2 text-xs text-ink-muted">On the full held-out set, FedShield caught 37 mules that the banks' own models missed, and missed 6 that they caught (net +31).</div>
+        Each hop is a <b>real held-out mule account</b> from NFPC Phase-2 (shown hashed), picked by its actual scores from one of four
+        groups: caught only with FedShield, caught by both, caught by neither, or caught only by the bank alone. The scenarios mix them on
+        purpose, so some chains are stopped by the bank alone too and some by nobody. Scores and thresholds are the models' real outputs;
+        the chain, amounts and timings are illustrative, because accounts at different simulated banks are not linked by real transfers.
+        <div className="mt-2 text-xs text-ink-muted">All {sum.test_mules} held-out mules: {sum.rescued} caught only with FedShield, {sum.both} by both, {sum.neither} by neither, {sum.local_only} only by the bank alone (net +{(sum.rescued ?? 0) - (sum.local_only ?? 0)}).</div>
       </section>
 </div> },
     ]} />

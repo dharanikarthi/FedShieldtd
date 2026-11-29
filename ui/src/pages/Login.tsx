@@ -28,7 +28,7 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-[1fr_1.15fr]">
+    <div className="h-screen overflow-hidden grid lg:grid-cols-[1fr_1.15fr]">
       {/* Brand panel */}
       <aside className="hidden lg:flex flex-col justify-between p-10 bg-[#0f1f4b] text-white relative overflow-hidden">
         <div className="absolute inset-0 opacity-[0.07]" aria-hidden
@@ -44,7 +44,7 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
             {[
               ["0 customer records shared", "only masked model updates leave a bank"],
               ["Matches pooled accuracy", "0.779 vs 0.778 AUC-PR, without pooling any data"],
-              ["Small banks gain the most", "co-op bank: 0.53 → 0.76 AUC-PR on day one"],
+              ["Small banks gain the most", "a bank with 25 confirmed mules: 0.42 → 0.80 AUC-PR"],
             ].map(([a, b]) => (
               <li key={a} className="flex gap-3"><span className="mt-0.5 w-5 h-5 rounded-full bg-white/10 grid place-items-center"><Icon name="check" size={12} /></span>
                 <span><span className="font-medium">{a}</span><span className="text-white/60"> — {b}</span></span></li>
@@ -55,12 +55,12 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
       </aside>
 
       {/* Sign-in panel */}
-      <main className="flex flex-col p-6 md:p-10 bg-page">
+      <main className="flex flex-col p-6 md:px-10 md:py-7 bg-page min-h-0 overflow-y-auto">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 lg:invisible"><Logo /><span className="font-semibold">FedShield</span></div>
           <button className="btn text-xs px-2" onClick={toggleTheme} aria-label="Toggle theme"><Icon name={theme === "light" ? "moon" : "sun"} /></button>
         </div>
-        <div className="flex-1 flex flex-col justify-center max-w-2xl w-full mx-auto py-8">
+        <div className="flex-1 flex flex-col justify-center max-w-2xl w-full mx-auto py-3">
           <h2 className="text-2xl font-semibold tracking-tight">Choose a role</h2>
           <p className="text-ink-2 text-sm mt-1">Each role sees a different, server-enforced slice of the system.</p>
           <details className="mt-3 text-xs text-ink-2">
@@ -69,7 +69,7 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
           </details>
           {err && !ps.length && <div className="card p-3 mt-4 text-sm text-critical">API unreachable: {err}</div>}
 
-          <div className="mt-6 space-y-5">
+          <div className="mt-4 space-y-4">
             {GROUPS.map((g) => {
               const items = ps.filter((p) => p.role === g.role);
               if (!items.length) return null;
@@ -115,27 +115,32 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
             })}
           </div>
 
-          {sel && (
-            <div className="card mt-6 p-5">
-              <div className="grid md:grid-cols-2 gap-5">
-                <div>
-                  <div className="label mb-1.5">Can see</div>
-                  <ul className="text-sm text-ink-2 space-y-1">{sel.scope.can.map((c) => <li key={c} className="flex gap-1.5"><Icon name="check" size={14} className="text-good mt-0.5" />{c}</li>)}</ul>
+          {/* fixed-height action bar: choosing a role swaps its content, so the page never grows */}
+          <div className={`card mt-4 px-4 py-3 h-[132px] flex flex-col transition-colors ${sel ? "border-brand/40" : ""}`}>
+            {sel ? (
+              <div key={sel.user} className="flex flex-col h-full" style={{ animation: "fadein .25s ease both" }}>
+                <div className="grid grid-cols-2 gap-4 flex-1 min-h-0 overflow-hidden">
+                  <ul className="text-[12px] text-ink-2 space-y-0.5">
+                    <li className="label mb-0.5">Can see</li>
+                    {sel.scope.can.slice(0, 2).map((c) => <li key={c} className="flex gap-1.5 truncate"><Icon name="check" size={13} className="text-good mt-0.5 shrink-0" /><span className="truncate">{c}</span></li>)}
+                  </ul>
+                  <ul className="text-[12px] text-ink-2 space-y-0.5">
+                    <li className="label mb-0.5">Cannot see</li>
+                    {sel.scope.cannot.slice(0, 2).map((c) => <li key={c} className="flex gap-1.5 truncate"><Icon name="lock" size={13} className="text-ink-muted mt-0.5 shrink-0" /><span className="truncate">{c}</span></li>)}
+                  </ul>
                 </div>
-                <div>
-                  <div className="label mb-1.5">Cannot see</div>
-                  <ul className="text-sm text-ink-2 space-y-1">{sel.scope.cannot.map((c) => <li key={c} className="flex gap-1.5"><Icon name="lock" size={14} className="text-ink-muted mt-0.5" />{c}</li>)}</ul>
+                <div className="flex items-center gap-3 pt-2 border-t border-line">
+                  <span className="text-[11px] text-ink-muted flex-1 truncate">One-click demo sign-in · scope enforced by the server on every request</span>
+                  {err && <span className="text-xs text-critical">{err}</span>}
+                  <button className="btn-primary px-4 py-1.5 inline-flex items-center gap-1.5 shrink-0" disabled={busy} onClick={() => go(sel)}>
+                    Sign in as {sel.bank ? BANKS[sel.bank]?.short ?? sel.name : sel.name.split(" · ")[0]} <Icon name="arrow" size={14} />
+                  </button>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-3 mt-5 pt-4 border-t border-line">
-                <span className="text-xs text-ink-muted flex-1 min-w-[200px]">Demo sign-in: one click. The server still enforces this role's scope on every request.</span>
-                <button className="btn-primary px-5 py-2 inline-flex items-center gap-1.5" disabled={busy} onClick={() => go(sel)}>
-                  Sign in as {sel.name} <Icon name="arrow" size={14} />
-                </button>
-              </div>
-              {err && <div className="text-xs text-critical mt-2">{err}</div>}
-            </div>
-          )}
+            ) : (
+              <div className="h-full grid place-items-center text-sm text-ink-muted">Pick a role above to see what it can and cannot see, then sign in.</div>
+            )}
+          </div>
         </div>
       </main>
     </div>

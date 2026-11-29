@@ -1,0 +1,240 @@
+<title>FedShield Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a product guide for jurors and new users
+   IDEA a bank operations manual: the network drawn as the machine, then each screen as a manual entry
+   PICTURE three bank vaults sending sealed envelopes to a neutral aggregator that returns one model
+   COLOUR navy #0f1f4b band, white ground, FedShield blue #2f6fd0, green #138a60 for "with FedShield", rust #c4501f for "alone"
+   TYPE Space Grotesk headings + Inter text
+   LAYOUT laptop: navy band with title left, diagram right; phone: title, diagram, then content */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1020);--ink:light-dark(#0e1530,#e8ecf7);--soft:light-dark(#4a5578,#a9b3cf);--line:light-dark(#dfe5f2,#26304d);--card:light-dark(#f6f8fd,#131a30);--navy:#0f1f4b;--blue:#2f6fd0;--green:#138a60;--rust:#c4501f;--violet:#7c3aed}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,4.6vw,52px)}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:.5em}
+h3{font-size:18px;margin-bottom:.25em}
+p{margin:.4em 0}
+a{color:var(--blue)}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--navy);color:#f2f5fc;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.6rem)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:36px;align-items:center}
+.hero p{color:#c8d4ee;max-width:560px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-top:22px}
+.kpi{border-left:3px solid var(--blue);padding:2px 0 2px 12px}
+.kpi b{display:block;font:600 26px/1.1 'Space Grotesk',sans-serif;color:#fff;white-space:nowrap}
+.kpi span{font-size:13px;color:#aebbe0}
+.fig{position:relative;min-height:360px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.alt{background:var(--card)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.role{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;padding:22px 0;border-top:1px solid var(--line)}
+.role h3 span{display:block;font:500 13px Inter,sans-serif;color:var(--soft);letter-spacing:0;margin-top:4px}
+.pages{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.pg{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.pg h4{margin:0 0 4px;font:600 15px Inter,sans-serif}
+.pg p{font-size:14px;color:var(--soft);margin:0}
+.pg ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue);margin-left:6px;vertical-align:2px}
+.tag.sim{background:color-mix(in srgb,var(--rust) 16%,transparent);color:var(--rust)}
+.tag.real{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:8px 0 8px 40px;border-bottom:1px solid var(--line);font-size:15px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font:600 13px/26px Inter;text-align:center}
+.steps b{font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--soft);font-size:13px}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.f{font-weight:600;color:var(--blue)}
+.bars{display:grid;gap:10px;margin-top:10px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--line)}
+.bar i b{display:block;height:100%;border-radius:7px}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.note{font-size:14px;color:var(--soft)}
+.callout{border:1px solid var(--line);border-left:4px solid var(--rust);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.callout.ok{border-left-color:var(--green)}
+@media(max-width:900px){.hero .wrap,.grid2{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:minmax(0,1fr)}.role{grid-template-columns:minmax(0,1fr);gap:10px}.fig{min-height:300px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.bar{grid-template-columns:96px minmax(0,1fr) 52px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>FedShield, page by page</h1>
+      <p>Banks learn to catch money-mule accounts together while every customer record stays inside its own bank. This guide covers what each screen does, how the data was handled, and what the results show, including where they are modest.</p>
+      <div class="kpis">
+        <div class="kpi"><b>0.779</b><span>federated AUC-PR (pooled 0.778, alone 0.755)</span></div>
+        <div class="kpi"><b>0.42 → 0.80</b><span>a bank with only 25 confirmed mules</span></div>
+        <div class="kpi"><b>60% → 81%</b><span>laundering chains across 3+ banks interrupted</span></div>
+        <div class="kpi"><b>0</b><span>customer records leave any bank</span></div>
+      </div>
+    </div>
+    <div class="fig" id="hero" role="img" aria-label="Three banks send masked summaries to an aggregator, which returns one shared model"></div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap grid2">
+    <div>
+      <h2>How it works in one pass</h2>
+      <ol class="steps">
+        <li><b>Each bank computes features on its own data.</b> 181 behavioural and KYC features per account; 51 are written as formulas in the feature store and match production values exactly.</li>
+        <li><b>Banks send masked summaries, never rows.</b> Gradient histograms are masked with secrets agreed by X25519 key exchange between banks; the aggregator decodes only their sum.</li>
+        <li><b>One shared model is built.</b> Summing histograms gives the same tree splits as pooling the data, which is why federated equals pooled.</li>
+        <li><b>Gates keep bad members out.</b> A peer probe and a gradient-direction check exclude a poisoned bank; a bank that drops out mid-round is recovered from key shares.</li>
+        <li><b>Alerts stay local, with reasons.</b> Each bank scores its own accounts, explains each alert, and acts in steps: watch, slow, limit, hold, freeze.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Four roles, server-enforced</h2>
+      <div class="scroll"><table>
+        <tr><th>Role</th><th>Sees</th><th>Never sees</th></tr>
+        <tr><td>Aster, Banyan, Cedar Co-op (fraud officers)</td><td>Own accounts, scores, reasons, hashed cross-bank hits</td><td>Any other bank's accounts (asking returns 403)</td></tr>
+        <tr><td>Network operator</td><td>Training runs, gates, privacy budget, network health</td><td>Any account, transaction or label</td></tr>
+        <tr><td>RBI supervisor</td><td>Pseudonymised cross-bank clusters, audit trail</td><td>Identities or raw data</td></tr>
+      </table></div>
+      <p class="note">The three banks are fictional slices of the public NFPC Phase-2 dataset, split by state. Password for every role: <b>fedshield</b>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Every page</h2>
+    <div class="role"><h3>Operate<span>the role's daily work</span></h3>
+      <div class="pages">
+        <div class="pg"><h4>Triage desk <span class="tag">officer</span></h4><p>Queue, evidence and decision on one screen.</p><ul><li>Filters: review, cross-bank, outside intel, not actioned; j / k to move</li><li>Tabs: Why (reasons in English, Hindi, Kannada), Money flow, Activity, Outside intel, Ground truth</li><li>Alone vs network scores; graduated actions; STR draft for FIU-IND</li></ul></div>
+        <div class="pg"><h4>Intelligence sources <span class="tag">all roles</span></h4><p>Outside lists a bank plugs in, matched on keyed hashes.</p><ul><li>Feed cards with learned trust weights</li><li>What leaves the bank each round, with sizes</li><li>Paste a deny-list: hashed in memory, placeholders refused</li></ul></div>
+        <div class="pg"><h4>Live transactions <span class="tag">officer</span></h4><p>A payment stream scored as it arrives (PaySim-derived; not a reported result).</p><ul><li>Allow / step-up / block mix, latency histogram (~30 ms)</li></ul></div>
+        <div class="pg"><h4>Run federation <span class="tag">operator</span></h4><p>A real training round, animated: bins, gates, masked sums, each tree. Running it deploys the shared model to the banks.</p></div>
+        <div class="pg"><h4>Network health <span class="tag">operator</span></h4><p>Members and rounds, poisoning attacks with gates off and on, privacy cost, fairness by group, pattern library.</p></div>
+        <div class="pg"><h4>Supervisory view <span class="tag">RBI</span></h4><p>Mule rings spanning banks as hashed pseudonyms, alerts by bank, live typologies, a pseudonymised audit trail.</p></div>
+      </div>
+    </div>
+    <div class="role"><h3>Prove it<span>the evidence</span></h3>
+      <div class="pages">
+        <div class="pg"><h4>Impact</h4><ul><li>Few confirmed mules: 25 → 0.42 alone vs 0.80</li><li>Caught earlier: 35 vs 21 mules</li><li>Money that could be stopped (upper bound)</li><li>Three network splits; private set intersection links; contribution credits</li></ul></div>
+        <div class="pg"><h4>Scam simulator</h4><p>Four scenarios and a shuffle, each built from real held-out mule accounts picked by their actual scores. Some chains are stopped by the bank alone too, one by nobody.</p></div>
+        <div class="pg"><h4>Simulation lab</h4><p>Replays of real experiments: a bank turns malicious, a scam wave hits, a bank joins with labels coded backwards.</p></div>
+        <div class="pg"><h4>Evidence</h4><p>Every number with its method: headline, registry, BAF with the age-fairness fix, all model rows, robustness, limits.</p></div>
+      </div>
+    </div>
+    <div class="role"><h3>How it works<span>under the hood</span></h3>
+      <div class="pages">
+        <div class="pg"><h4>How it works</h4><p>Five acts replayed from a real run: banks differ, train together, a small bank joins, the network keeps learning, every regulated entity.</p></div>
+        <div class="pg"><h4>Feature store</h4><p>All 181 model features by family: formula, compiled SQL or the production code line, mules vs legitimate, per-bank statistics, importance, parity checks.</p></div>
+        <div class="pg"><h4>Data processing</h4><p>Each dataset's pipeline step by step with real counts, from raw tables to training.</p></div>
+        <div class="pg"><h4>Data sources</h4><p>How NFPC, AMLworld and BAF plug into one adapter contract, with each one's result.</p></div>
+      </div>
+    </div>
+    <div class="role"><h3>Adopt<span>for a bank deciding</span></h3>
+      <div class="pages">
+        <div class="pg"><h4>Onboarding</h4><p>A joining bank's checks run for real: contract, quality gate (catches a feed in paise), label check (catches backwards labels), shadow mode, go live.</p></div>
+        <div class="pg"><h4>ROI calculator</h4><p>Sliders for size, mule rate, labels and tier; outputs come from the measured experiments, with conservative defaults.</p></div>
+        <div class="pg"><h4>Deployment &amp; trust</h4><p>Architecture, contract, release and drift, data checks, stress tests, threat model including what the aggregator does see, governance.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>How the data was handled</h2>
+    <div class="grid3">
+      <div><h3>NFPC Phase-2 <span class="tag real">headline</span></h3><p class="note">RBIH's dataset: 10 tables, 372 million transactions, 96,091 labelled accounts.</p><ol class="steps"><li>Join the two transaction tables; shard by account for out-of-core DuckDB</li><li>Turn each account's transactions into one row: totals, rolling-window peaks, flow, timing, amounts</li><li>Join static tables into a master table; block post-flag leakage columns</li><li>Down-weight implausible labels; split into 3 banks by state</li></ol></div>
+      <div><h3>IBM AMLworld <span class="tag">cross-bank</span></h3><p class="note">5 million synthetic transfers with laundering labels.</p><ol class="steps"><li>Convert to USD, number accounts, attach laundering patterns</li><li>Group about 30k bank IDs into 5 members; each sees only its own transfers</li><li>One row per account from that bank's view; add hashed registry links</li><li>Follow real chains that cross 3+ banks</li></ol></div>
+      <div><h3>BAF <span class="tag">account opening</span></h3><p class="note">1 million bank-account applications, already one row each.</p><ol class="steps"><li>Keep −1 missing markers as flags; one-hot categories</li><li>3 members by payment type</li><li>Train months 0–4, validate 5, test 6–7</li><li>Recall at 5% false positives; age-group fairness</li></ol></div>
+    </div>
+    <p class="note" style="margin-top:14px">Privacy throughout: every displayed identifier is a keyed HMAC pseudonym; the registry key is held by member banks and production refuses to start without one; cross-bank links can run by private set intersection with no registry at all.</p>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap grid2">
+    <div>
+      <h2>Results</h2>
+      <div class="scroll"><table>
+        <tr><th>Test</th><th class="n">Alone</th><th class="n">FedShield</th><th class="n">Pooled</th></tr>
+        <tr><td>NFPC AUC-PR</td><td class="n">0.755</td><td class="n f">0.779</td><td class="n">0.778</td></tr>
+        <tr><td>AMLworld AUC-PR, with registry</td><td class="n">0.537</td><td class="n f">0.589</td><td class="n">0.588</td></tr>
+        <tr><td>AMLworld chains (3+ banks) interrupted</td><td class="n">60%</td><td class="n f">81%</td><td class="n">–</td></tr>
+        <tr><td>BAF fraud caught at 5% FPR, per bank</td><td class="n">49.3%</td><td class="n f">49.3%</td><td class="n">54.0%</td></tr>
+        <tr><td>BAF age false-flag ratio (fixed thresholds per group)</td><td class="n">3.16×</td><td class="n f">1.10×</td><td class="n">–</td></tr>
+        <tr><td>Link alerts precision (2+ shared links)</td><td class="n">base ≈3%</td><td class="n f">83–92%</td><td class="n">–</td></tr>
+      </table></div>
+      <p class="note">Honest reading: large banks gain little (+0.02), BAF shows no accuracy gain. The case is small banks, the cross-bank chain, and doing it without pooling data.</p>
+    </div>
+    <div>
+      <h2>Where it pays off</h2>
+      <p class="note">AUC-PR for a bank that keeps only k confirmed mules (Cedar Co-op, 136 held-out mules)</p>
+      <div class="bars" id="scarce"></div>
+      <p class="note" style="margin-top:12px">From about 200 confirmed mules a bank's own model catches up. That is the point: most co-operative banks have far fewer.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Intelligence sources: what is real and what is simulated</h2>
+    <div class="grid2">
+      <div class="callout ok"><h3>Real, working code</h3><ul>
+        <li>The record format and matching path: identifiers are canonicalised (account, E.164 mobile, UPI handle) and HMAC-hashed before any match.</li>
+        <li>Trust weights: each feed starts at a prior and moves toward the share of its hits that analysts confirm in the audit log; a noisy feed loses influence automatically.</li>
+        <li>The deny-list upload: identifiers are hashed in memory, placeholder values refused, raw values never stored.</li>
+        <li>The BAF experiment: one feed's hit flag is a real model input; it adds about 1.5 points of fraud caught.</li>
+      </ul></div>
+      <div class="callout"><h3>Simulated, and labelled so</h3><ul>
+        <li>The five feeds themselves (cyber-crime complaints, payments-network mule list, SIM-swap, device reuse, deny-list): no public feed exists, and real ones need data agreements.</li>
+        <li>Which accounts a feed lists: decided by a keyed hash and the account's label, at stated coverage and false-hit rates. That is why hits look predictive.</li>
+        <li>On NFPC the hits drive the triage filters and the "Outside intel" tab only; they are not inputs to the headline model, so they do not inflate 0.779.</li>
+      </ul></div>
+    </div>
+    <p class="note" style="margin-top:12px">In a pilot, a real feed (for example I4C complaints) plugs into the same record, the same hashing and the same trust weighting; only the source changes.</p>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap grid2">
+    <div><h2>Built with</h2><p>Python, DuckDB, NumPy and Numba (histogram GBDT), FastAPI, X25519 and SHAKE-256 (cryptography), React, TypeScript, Tailwind, Recharts, Cytoscape.js, Docker, Caddy, Azure. Federation, gates, privacy accounting, feature store, private set intersection and the bank node are written from scratch in the repository, with 13 tests.</p></div>
+    <div><h2>Limits</h2><ul>
+      <li>Member banks are slices of one dataset.</li>
+      <li>Outside feeds and case feeds are simulated.</li>
+      <li>The aggregator sees Gate-1 directions, feature quantiles and probe models (disclosed); a majority colluding with it could rebuild a key.</li>
+      <li>Differential privacy is available but too costly at this size, so it is off by default.</li>
+      <li>Stage-1 figures (0.527 / 0.542) did not reproduce; everything here regenerates from code.</li>
+    </ul></div>
+  </div>
+</section>
+
+<script>
+{
+const scarce=[[25,.416,.801],[50,.591,.783],[100,.694,.801],[200,.783,.795],[440,.780,.806]];
+document.getElementById('scarce').innerHTML=scarce.map(([k,a,b])=>`<div class="bar"><span>${k===440?'all 440':k} mules · alone</span><i><b style="width:${a*100}%;background:var(--rust)"></b></i><em>${a.toFixed(2)}</em></div><div class="bar"><span style="color:var(--soft)">with FedShield</span><i><b style="width:${b*100}%;background:var(--green)"></b></i><em>${b.toFixed(2)}</em></div>`).join('');
+const s=document.getElementById('hero');
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+ const ax=W*.5,ay=H*.2,bw=Math.min(150,W*.27),bh=72,by=H*.72;
+ const banks=[['Aster','#3987e5',W*.17],['Banyan','#d95926',W*.5],['Cedar Co-op','#199e70',W*.83]];
+ let o=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8fb4f0"/></marker></defs>`;
+ o+=`<rect x="${ax-bw*.7}" y="${ay-30}" width="${bw*1.4}" height="60" rx="14" fill="#1b2f66" stroke="#8fb4f0"/>`;
+ o+=`<text x="${ax}" y="${ay-4}" text-anchor="middle" fill="#fff" font-size="15" font-weight="600">Neutral aggregator</text><text x="${ax}" y="${ay+16}" text-anchor="middle" fill="#aebbe0" font-size="12">sees only the sum</text>`;
+ banks.forEach(([n,c,x],i)=>{
+  const top=by-bh/2;
+  o+=`<path id="p${i}" d="M${x} ${top} Q ${(x+ax)/2} ${(top+ay)/2+10} ${ax} ${ay+30}" fill="none" stroke="#3a4f8a" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#ar)"/>`;
+  o+=`<rect x="${x-bw/2}" y="${top}" width="${bw}" height="${bh}" rx="12" fill="#13244f" stroke="${c}" stroke-width="2"/>`;
+  o+=`<text x="${x}" y="${top+30}" text-anchor="middle" fill="#fff" font-size="15" font-weight="600">${n}</text><text x="${x}" y="${top+51}" text-anchor="middle" fill="#aebbe0" font-size="12">data stays here</text>`;
+  o+=`<g><rect x="-11" y="-8" width="22" height="16" rx="3" fill="${c}"/><path d="M-11 -8L0 2L11 -8" fill="none" stroke="#fff" stroke-width="1.5"/><animateMotion dur="2.6s" begin="${i*.5}s" repeatCount="indefinite"><mpath href="#p${i}"/></animateMotion></g>`;
+ });
+ o+=`<text x="${ax}" y="${H-6}" text-anchor="middle" fill="#aebbe0" font-size="12">sealed envelopes = masked gradient histograms</text>`;
+ s.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${o}</svg>`;};
+const ro=new ResizeObserver(draw);ro.observe(s);draw();
+}
+</script>

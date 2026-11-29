@@ -45,7 +45,7 @@ const OPERATE: Record<Session["role"], Item[]> = {
   bank: [
     { to: "/alerts", label: "Triage desk", icon: "inbox", el: <Console />, hint: "Work the queue: evidence, explanation and decision on one screen", full: true },
     { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "Outside lists your bank plugs in: hashed, weighted by how often they are right" },
-    { to: "/stream", label: "Live transactions", icon: "pulse", el: <Stream />, hint: "Real-time scoring of incoming payments" },
+    { to: "/stream", label: "Live transactions", icon: "pulse", el: <Stream />, hint: "Real-time scoring of incoming payments", full: true },
   ],
   admin: [
     { to: "/training", label: "Run federation", icon: "cpu", el: <Pipeline />, hint: "Launch a live federated training round" },

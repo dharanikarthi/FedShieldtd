@@ -1,0 +1,114 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>FedShield film</title>
+<style>
+@font-face{font-family:F;src:local("Segoe UI Variable Display"),local("Segoe UI")}
+*{box-sizing:border-box;margin:0}
+html,body{width:1600px;height:900px;overflow:hidden;background:#0b1636;color:#eef2fb;font-family:"Segoe UI",system-ui,sans-serif}
+.scene{position:absolute;inset:0;display:none;padding:90px 110px}
+.scene.on{display:block}
+h1{font-size:96px;font-weight:700;letter-spacing:-2px;line-height:1}
+h2{font-size:58px;font-weight:700;letter-spacing:-1px;line-height:1.08}
+.sub{font-size:30px;color:#a9b8e2;margin-top:22px;max-width:1100px;line-height:1.35}
+.eye{font-size:22px;letter-spacing:4px;text-transform:uppercase;color:#6ea0ff;margin-bottom:18px;font-weight:600}
+.r{opacity:0;transform:translateY(24px);animation:rise .8s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes dash{to{stroke-dashoffset:0}}
+.glow{position:absolute;width:900px;height:900px;border-radius:50%;background:radial-gradient(circle,#2f6fd033,transparent 65%);right:-200px;top:-150px}
+.big{font-size:150px;font-weight:800;letter-spacing:-4px;line-height:1}
+.row{display:flex;gap:40px;align-items:flex-end}
+.card{background:#13224d;border:2px solid #24396f;border-radius:22px;padding:28px 32px}
+.bar{height:46px;border-radius:23px;transform-origin:left;animation:grow 1.4s cubic-bezier(.2,.7,.2,1) both}
+.lbl{font-size:28px;color:#c8d4ee;margin-bottom:10px;display:flex;justify-content:space-between}
+.lbl b{color:#fff;font-size:34px}
+.chip{display:inline-block;padding:10px 22px;border-radius:99px;background:#1b2f66;border:1px solid #3a5aa8;font-size:24px;margin:0 12px 14px 0}
+</style></head>
+<body>
+<!-- 1 title -->
+<section class="scene" id="title"><div class="glow"></div>
+  <svg width="120" height="120" viewBox="0 0 24 24" class="r" style="animation-delay:.1s"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="#2f6fd0"/><path d="M8.5 12l2.4 2.4 4.6-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+  <h1 class="r" style="margin-top:40px;animation-delay:.3s">FedShield</h1>
+  <p class="sub r" style="font-size:40px;color:#dfe7fb;animation-delay:.7s">Banks learn together. Customer data stays home.</p>
+  <p class="sub r" style="animation-delay:1.2s">Federated money-mule detection for India's banks · St Aloysius × RBIH FinTech Hackathon 2026 · Track 1</p>
+  <p class="sub r" style="position:absolute;bottom:80px;font-size:24px;animation-delay:1.6s">Dharani K &nbsp;·&nbsp; Thanushrie Satishkumar &nbsp;·&nbsp; Sri Sairam Engineering College</p>
+</section>
+<!-- 2 problem -->
+<section class="scene" id="problem">
+  <div class="eye r">The problem</div>
+  <div class="row"><div class="big r" style="color:#ff7a59;animation-delay:.2s">13.42 lakh</div><div class="sub r" style="animation-delay:.5s;margin-bottom:18px">UPI fraud cases in FY2024, ₹1,087 crore,<br>up 85% in one year</div></div>
+  <svg width="1380" height="330" style="margin-top:50px" id="chain"></svg>
+  <p class="sub r" style="animation-delay:3.4s">Each bank sees one hop. Pooling customer data across banks is not allowed.</p>
+</section>
+<!-- 3 how -->
+<section class="scene" id="how">
+  <div class="eye r">How it works</div>
+  <h2 class="r" style="animation-delay:.2s">Only masked sums leave a bank</h2>
+  <svg width="1380" height="560" id="mech" style="margin-top:20px"></svg>
+</section>
+<!-- 4 build -->
+<section class="scene" id="build">
+  <div class="eye r">How we built it</div>
+  <h2 class="r" style="animation-delay:.2s">From 372 million transactions to one row per account</h2>
+  <div id="pipe" style="display:flex;gap:18px;margin-top:60px;align-items:stretch"></div>
+  <div class="r" style="margin-top:56px;animation-delay:3.6s">
+    <span class="chip">Python</span><span class="chip">DuckDB</span><span class="chip">NumPy · Numba GBDT</span><span class="chip">X25519 · SHAKE-256</span><span class="chip">FastAPI</span><span class="chip">React · TypeScript</span><span class="chip">Feature store</span><span class="chip">Docker · Azure</span>
+  </div>
+</section>
+<!-- 5 results -->
+<section class="scene" id="results">
+  <div class="eye r">Results · RBIH NFPC Phase-2</div>
+  <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:60px;margin-top:20px">
+    <div class="card r" style="animation-delay:.2s">
+      <div style="font-size:28px;color:#a9b8e2;margin-bottom:26px">Detection quality (AUC-PR)</div>
+      <div class="lbl">Each bank alone <b>0.755</b></div><div class="bar" style="width:75.5%;background:#c4501f;animation-delay:.6s"></div>
+      <div class="lbl" style="margin-top:26px">FedShield <b>0.779</b></div><div class="bar" style="width:77.9%;background:#2f6fd0;animation-delay:.9s"></div>
+      <div class="lbl" style="margin-top:26px">All data pooled (not allowed) <b>0.778</b></div><div class="bar" style="width:77.8%;background:#5a6a95;animation-delay:1.2s"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:28px">
+      <div class="card r" style="animation-delay:3.2s"><div style="font-size:26px;color:#a9b8e2">A bank with only 25 confirmed mules</div><div class="row" style="margin-top:10px;align-items:baseline"><span class="big" style="font-size:110px;color:#ff8a66">0.42</span><span style="font-size:60px;color:#6ea0ff">→</span><span class="big" style="font-size:110px;color:#3ddc97">0.80</span></div></div>
+      <div class="card r" style="animation-delay:6.5s"><div style="font-size:26px;color:#a9b8e2">Laundering chains across 3+ banks interrupted</div><div class="row" style="margin-top:10px;align-items:baseline"><span class="big" style="font-size:110px;color:#ff8a66">60%</span><span style="font-size:60px;color:#6ea0ff">→</span><span class="big" style="font-size:110px;color:#3ddc97">81%</span></div></div>
+    </div>
+  </div>
+</section>
+<!-- 6 close -->
+<section class="scene" id="close"><div class="glow"></div>
+  <h2 class="r" style="font-size:72px;max-width:1300px">Each bank sees one hop of the chain.<br><span style="color:#6ea0ff">FedShield lets every bank see the chain,</span><br>without any bank showing its customers.</h2>
+  <div class="r" style="margin-top:70px;animation-delay:4.5s;display:flex;gap:30px">
+    <div class="card"><div style="font-size:24px;color:#a9b8e2">The ask</div><div style="font-size:34px;font-weight:600;margin-top:6px">90-day shadow pilot · 3 co-operative banks</div></div>
+    <div class="card"><div style="font-size:24px;color:#a9b8e2">Live demo · code</div><div style="font-size:26px;margin-top:6px">fedshield-demo.indiasouthcentral.cloudapp.azure.com<br>github.com/dharanikarthi/FedShieldtd</div></div>
+  </div>
+</section>
+<script>
+const id = location.hash.slice(1) || "title";
+document.getElementById(id).classList.add("on");
+function svg(el, html) { el.innerHTML = html; }
+if (id === "problem") {
+  const nodes = [["Victim pays", "#5a6a95"], ["Mule · Bank A", "#c4501f"], ["Mule · Bank B", "#c4501f"], ["Mule · Bank C", "#c4501f"], ["ATM cash-out", "#ff7a59"]];
+  let o = "";
+  nodes.forEach(([t, c], i) => {
+    const x = 20 + i * 280;
+    if (i) o += `<line x1="${x - 70}" y1="140" x2="${x}" y2="140" stroke="#ff7a59" stroke-width="4" stroke-dasharray="80" stroke-dashoffset="80" style="animation:dash .5s ${0.9 + i * .45}s forwards"/>`;
+    o += `<g style="opacity:0;animation:rise .6s ${0.7 + i * .45}s forwards"><rect x="${x}" y="80" width="210" height="120" rx="18" fill="#13224d" stroke="${c}" stroke-width="3"/><text x="${x + 105}" y="148" fill="#fff" font-size="26" text-anchor="middle" font-family="Segoe UI">${t}</text></g>`;
+    if (i > 0 && i < 4) o += `<text x="${x + 105}" y="250" fill="#a9b8e2" font-size="22" text-anchor="middle" style="opacity:0;animation:rise .6s ${1.4 + i * .45}s forwards" font-family="Segoe UI">sees only this hop</text>`;
+  });
+  svg(document.getElementById("chain"), o);
+}
+if (id === "how") {
+  const b = [["Aster", "#3987e5", 160], ["Banyan", "#d95926", 690], ["Cedar Co-op", "#199e70", 1220]];
+  let o = `<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6ea0ff"/></marker></defs>`;
+  o += `<g style="opacity:0;animation:rise .7s .4s forwards"><rect x="490" y="20" width="400" height="110" rx="22" fill="#1b2f66" stroke="#6ea0ff" stroke-width="3"/><text x="690" y="70" fill="#fff" font-size="32" font-weight="700" text-anchor="middle" font-family="Segoe UI">Neutral aggregator</text><text x="690" y="106" fill="#a9b8e2" font-size="22" text-anchor="middle" font-family="Segoe UI">holds public keys · decodes only the sum</text></g>`;
+  b.forEach(([n, c, x], i) => {
+    o += `<path id="p${i}" d="M${x} 380 Q ${(x + 690) / 2} 250 690 135" fill="none" stroke="#2c4588" stroke-width="3" stroke-dasharray="8 9" marker-end="url(#a)" style="opacity:0;animation:rise .6s ${1 + i * .3}s forwards"/>`;
+    o += `<g style="opacity:0;animation:rise .7s ${.7 + i * .3}s forwards"><rect x="${x - 140}" y="380" width="280" height="130" rx="22" fill="#13224d" stroke="${c}" stroke-width="3"/><text x="${x}" y="435" fill="#fff" font-size="32" font-weight="700" text-anchor="middle" font-family="Segoe UI">${n}</text><text x="${x}" y="475" fill="#a9b8e2" font-size="22" text-anchor="middle" font-family="Segoe UI">customer data stays here</text></g>`;
+    o += `<g style="opacity:0;animation:rise .1s ${2.2}s forwards"><rect x="-22" y="-15" width="44" height="30" rx="5" fill="${c}"/><path d="M-22 -15L0 4L22 -15" fill="none" stroke="#fff" stroke-width="2.5"/><animateMotion dur="2.8s" begin="${2.2 + i * .6}s" repeatCount="indefinite"><mpath href="#p${i}"/></animateMotion></g>`;
+  });
+  o += `<text x="690" y="555" fill="#a9b8e2" font-size="24" text-anchor="middle" style="opacity:0;animation:rise .7s 5s forwards" font-family="Segoe UI">sealed envelopes = gradient histograms masked with X25519 pairwise secrets · masks cancel only in the sum</text>`;
+  svg(document.getElementById("mech"), o);
+}
+if (id === "build") {
+  const steps = [["Raw data", "10 tables · 372M transactions"], ["DuckDB shards", "out-of-core joins"], ["Features", "181 per account"], ["Feature store", "51 formulas · exact parity"], ["Federated GBDT", "masked · gated"]];
+  document.getElementById("pipe").innerHTML = steps.map(([h, t], i) => `<div class="card r" style="flex:1;animation-delay:${.6 + i * .55}s"><div style="font-size:20px;color:#6ea0ff;font-weight:700">0${i + 1}</div><div style="font-size:32px;font-weight:700;margin-top:6px">${h}</div><div style="font-size:22px;color:#a9b8e2;margin-top:8px">${t}</div></div>`).join("");
+}
+</script>
+</body></html>
