@@ -14,6 +14,9 @@
 
 </div>
 
+> [!NOTE]
+> **About our Stage-1 numbers.** Our Stage-1 write-up and its prototype repo ([dharanikarthi/fedshield](https://github.com/dharanikarthi/fedshield)) reported AUPRC 0.527 federated vs 0.542 pooled. Those numbers did not reproduce: re-running that notebook gave 0.282. We rebuilt FedShield from scratch here, ran a leakage audit, and now report only numbers that regenerate from code: **0.779 federated vs 0.778 pooled vs 0.755 per bank**. This repository supersedes the Stage-1 one; the old notebook is kept unchanged in [`notebooks/archive/stage1_poc.ipynb`](notebooks/archive/stage1_poc.ipynb), and the rebuild is logged in [docs/SESSION_LOG.md](docs/SESSION_LOG.md).
+
 ## The problem
 
 Mule accounts move fraud money **across** banks, but each bank sees **only its own** accounts. Pooling customer data to catch them is ruled out by privacy law and bank secrecy, so every bank fights the same network alone.
