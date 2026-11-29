@@ -28,7 +28,7 @@
 <div>
 <h2>How it works</h2>
 <ul>
-  <li><b>Features</b> (RBIH in-bank model families): 1h–7d activity peaks, channel bursts (UPI/IMPS/NEFT/ATM), pass-through, bidirectional counterparties, concurrency, amount-digit patterns, MCC outliers. 398M transactions processed out-of-core with DuckDB.</li>
+  <li><b>Features</b> (rolling-window families): 1h–7d activity peaks, channel bursts (UPI/IMPS/NEFT/ATM), pass-through, bidirectional counterparties, concurrency, amount-digit patterns, MCC outliers. 398M transactions processed out-of-core with DuckDB.</li>
   <li><b>Federated GBDT</b> on histograms. Lossless against pooled training. Pairwise-masked secure aggregation.</li>
   <li><b>Byzantine gates</b>: a peer AUC-PR probe at the start and a per-tree gradient-direction consensus check.</li>
   <li><b>Hashed suspect registry</b>: rare counterparties and devices shared with confirmed mules at other banks, as HMAC digests only.</li>

@@ -5,7 +5,7 @@
               (b) Bank C measures every feature with 25% multiplicative error. Does federation still help?
   min_cell    k-anonymity on released histograms (no released cell describes < k accounts):
               what does it cost in accuracy?
-  companion   FedShield as a in-bank model add-on: the bank's own model score (cross-fitted) is an input;
+  companion   FedShield as an add-on to the bank's own model: the bank's own model score (cross-fitted) is an input;
               does the network signal add lift on top of it?
   alerts      Three-condition alert engine: precision/recall of each condition and their combination.
   scale       Measured bytes per bank and seconds per round, extrapolated to a 100-bank network.
@@ -146,7 +146,7 @@ def main():
         log("min_cell", k, mc[str(k)])
     out["min_cell"] = mc
 
-    # ------------------------------------------------------------------ in-bank model companion
+    # ------------------------------------------------------------------ own-model companion
     # each bank's own model score, cross-fitted on train (2 folds) so it is not in-sample
     comp = {}
     TRc, TEc = {}, {}

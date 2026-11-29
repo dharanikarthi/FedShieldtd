@@ -23,7 +23,7 @@ VERSION = "1.0"
 
 GROUPS = [  # (prefix or name test, group, unit hint)
     (lambda f: f.startswith("reg_"), "consortium registry", "count / score"),
-    (lambda f: f.startswith("mh_"), "in-bank model-style windows", "per window"),
+    (lambda f: f.startswith("mh_"), "rolling-window windows", "per window"),
     (lambda f: f.startswith("ch_"), "payment channels", "share of transactions"),
     (lambda f: f.startswith("scheme_"), "government schemes", "flag"),
     (lambda f: any(k in f for k in ("passthrough", "drain", "bidir", "fan_", "cp")), "money flow", "ratio / count"),

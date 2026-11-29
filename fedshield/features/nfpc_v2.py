@@ -1,8 +1,7 @@
 """NFPC feature extraction v2 — memory-bounded, resumable.
 
-Adds the the in-bank model feature families (RBIH "Necessary Fields and Features",
-industry practice) on top of the v1 behavioural features, translated from the
-document's per-transaction "past-N window from current transaction" form to the
+Adds the rolling-window feature families (industry rolling-window practice) on top of the v1 behavioural features, translated from the
+per-transaction "past-N window from current transaction" form to the
 account level as PEAK and BASELINE statistics:
 
   count/sum txn (all, credit, debit) past 1h/12h/1d/7d   -> peak over the account's history
@@ -46,7 +45,7 @@ WITH t AS (
          channel IN ('UPC','UPD') AS is_upi, channel = 'IPM' AS is_imps,
          channel IN ('NTD') AS is_neft, (channel = 'ATW' OR atm IS NOT NULL) AS is_atm,
          (hour(ts) >= 23 OR hour(ts) < 7) AS is_night,
-         -- in-bank model "num digit" / "sum digit" of the integer part
+         -- "num digit" / "sum digit" of the integer part
          CASE WHEN abs(amount) >= 1 THEN floor(log10(abs(amount))) + 1 ELSE 1 END AS num_digit,
          ((floor(abs(amount) / 1) % 10) + (floor(abs(amount) / 10) % 10) + (floor(abs(amount) / 100) % 10) + (floor(abs(amount) / 1000) % 10) + (floor(abs(amount) / 10000) % 10) + (floor(abs(amount) / 100000) % 10) + (floor(abs(amount) / 1000000) % 10) + (floor(abs(amount) / 10000000) % 10) + (floor(abs(amount) / 100000000) % 10) + (floor(abs(amount) / 1000000000) % 10)) AS sum_digit,
          mcc

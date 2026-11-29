@@ -18,7 +18,7 @@ paths and session metadata).
 
 ## 3. Major steps
 1. Ingest NFPC: 397,875,323 transactions joined with transactions_additional and sharded by account.
-2. Features from the RBIH in-bank model features document: rolling peaks, channels, bursts, concurrency, digit patterns, MCC outliers.
+2. Rolling-window feature families: rolling peaks, channels, bursts, concurrency, digit patterns, MCC outliers.
    - The extractor is memory-capped and resumable. It survived several out-of-memory kills, because other apps held most of the RAM.
 3. Federation with secure aggregation, two Byzantine gates, a zCDP accountant, the hashed registry and the label shield.
 4. Experiments: local vs FedShield vs centralised, registry, pattern skew, attacks, DP sweep, fairness, seeds, windows.

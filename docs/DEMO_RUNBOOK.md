@@ -22,7 +22,7 @@ Everything runs on the laptop. No internet is needed once the steps below are do
 | 2:15 | How: banks share masked summaries only. A co-op bank with 25 known mules goes 0.53 → 0.76. | **How it works** (4×, Skip to end, section 3) |
 | 3:15 | What an officer sees: ranked queue, reasons in Hindi/Kannada, STR draft. | **Alert queue** (Bank A) |
 | 3:45 | Can a bank rely on it? Feature contract, release rule with rollback, threat model. | **Deployment & trust** |
-| 4:30 | Ask: shadow-mode pilot with 2–3 co-op banks beside the in-bank model. | **Overview** |
+| 4:30 | Ask: shadow-mode pilot with 2–3 co-op banks beside the bank's existing model. | **Overview** |
 
 ## If something fails
 - **Page blank or API error:** restart the server (step 1); hard-refresh the browser (Ctrl+Shift+R).

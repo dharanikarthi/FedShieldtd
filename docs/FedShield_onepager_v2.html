@@ -42,8 +42,8 @@
     <h2>Problem</h2>
     <p>Mule money crosses banks within minutes; each bank sees only its own hop. Pooling customer data to see the chain is ruled out by bank secrecy and the DPDP Act 2023. Small co-operative banks and RRBs have too few confirmed cases to train a model at all.</p>
     <h2>Solution</h2>
-    <p class="lead"><b>in-bank model finds mules inside a bank. FedShield lets every bank learn from the whole network, and catch cross-bank links, without moving customer data.</b></p>
-    <p>Each bank trains on its own data and sends only masked gradient histograms. A neutral aggregator (RBIH or the DPIP operator) decodes only their sum and returns one shared model, which each bank runs locally beside the in-bank model.</p>
+    <p class="lead"><b>In-bank models find mules inside one bank. FedShield lets every bank learn from the whole network, and catch cross-bank links, without moving customer data.</b></p>
+    <p>Each bank trains on its own data and sends only masked gradient histograms. A neutral aggregator (RBIH or the DPIP operator) decodes only their sum and returns one shared model, which each bank runs locally beside the bank's existing model.</p>
   </div>
   <div>
     <h2>Headline results · RBIH NFPC Phase-2, 96,091 accounts, 3 banks split by state</h2>
@@ -59,7 +59,7 @@
 <h2>Architecture: seven layers, each in the code</h2>
 <div class="grid2">
   <ol>
-    <li><b>Bank-side features and label shield.</b> 169 in-bank model-style features; doubtful labels down-weighted.</li>
+    <li><b>Bank-side features and label shield.</b> 169 rolling-window features; doubtful labels down-weighted.</li>
     <li><b>Federated boosting with secure aggregation.</b> Lossless vs pooled on the same bins; min-cell rule: no released cell describes &lt; 10 accounts.</li>
     <li><b>Robustness gates.</b> Peer AUC-PR probe and gradient-direction consensus exclude corrupt updates.</li>
     <li><b>Contribution weighting</b> by peer AUC-PR.</li>
@@ -106,10 +106,10 @@
       <li>NFPC banks are simulated by splitting one dataset; AMLworld (synthetic but with real linked transfers across institutions) and the stress tests probe the cross-bank case.</li>
       <li>EFRM / AML / I4C feeds are interfaces; no public data exists, so no results are claimed from them.</li>
       <li>Differential privacy is costly at this scale (AUC-PR ≈ 0.2 at ε 16–64); reported, not hidden.</li>
-      <li>As a in-bank model add-on, lift is clear for weaker own models and neutral where the own model is strong.</li>
+      <li>As an add-on to a bank's own model, lift is clear for weaker own models and neutral where the own model is strong.</li>
     </ul>
     <h2>Ask</h2>
-    <p>A shadow-mode pilot with 2–3 co-operative banks in Dakshina Kannada, running beside the in-bank model.</p>
+    <p>A shadow-mode pilot with 2–3 co-operative banks in Dakshina Kannada, running beside the bank's existing model.</p>
   </div>
 </div>
 <footer>Code, experiments and live demo: github.com/dharanikarthi/FedShieldtd · All numbers reproducible: experiments/nfpc.py, theatre.py, gaps.py. Supersedes the Stage-1 poster, whose 0.527/0.542 figures and cluster-encoder layer were not reproduced by the final system.</footer>
