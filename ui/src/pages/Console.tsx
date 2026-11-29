@@ -3,7 +3,7 @@ import { Area, Bar, ComposedChart, ReferenceArea, ResponsiveContainer, Tooltip, 
 import { bn, get, inr, pct, post, session } from "../api";
 import FlowGraph from "../components/FlowGraph";
 import { Tabs } from "../components/layout";
-import { Reveal } from "../components/motion";
+import { CountUp, Reveal } from "../components/motion";
 import { axis, Legend, ScoreBar, Tier, tooltipStyle } from "../components/ui";
 
 type Alert = { account_id: string; score: number; threshold: number; model: string; tier: string; bank: string; state: string; window: [string, string] | null; status?: string; ground_truth: number; conditions?: string[]; at_risk?: number; intel?: string[] };
@@ -79,8 +79,8 @@ export default function Console() {
           </div>
         </div>
         <ul className="flex-1 overflow-y-auto min-h-0">
-          {shown.map((a) => (
-            <li key={a.account_id}>
+          {shown.map((a, i) => (
+            <li key={a.account_id} style={i < 14 ? { animation: `fadein .35s ease ${i * 35}ms both` } : undefined}>
               <button onClick={() => setSel(a.account_id)}
                 className={`w-full text-left px-3 py-2.5 border-b border-line border-l-2 transition-colors ${sel === a.account_id ? "bg-raised border-l-brand" : "border-l-transparent hover:bg-raised/60"}`}>
                 <div className="flex items-center gap-2">
@@ -131,7 +131,7 @@ function AccountView({ id, onAction }: { id: string; onAction: () => void }) {
             <div className="text-xs text-ink-muted">{bn(d.bank)} · {d.state} · {d.window?.[0] ? `active ${d.window[0]} → ${d.window[1]}` : "no window"}</div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-semibold tabular-nums">{(d.score * 100).toFixed(1)}%</span>
+            <span className="text-3xl font-semibold tabular-nums"><CountUp key={d.account_id} to={d.score * 100} decimals={1} ms={700} suffix="%" /></span>
             <span className="text-xs text-ink-muted">risk · alert line {(d.threshold * 100).toFixed(0)}%</span>
           </div>
           {d.probability != null && <div className="text-xs text-ink-2" title="Recalibrated on this bank's own validation accounts">≈ <b>{Math.round(d.probability * 100)} in 100</b> like this are mules</div>}

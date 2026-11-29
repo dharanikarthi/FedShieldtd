@@ -782,4 +782,5 @@ if UI_DIST.exists():
         f = UI_DIST / path
         if path and f.is_file() and UI_DIST in f.resolve().parents:
             return FileResponse(f)
-        return FileResponse(UI_DIST / "index.html")   # client-side routes (/pipeline, /stream, ...)
+        # never cache the HTML shell: a new deploy must reach every browser at once (assets are content-hashed)
+        return FileResponse(UI_DIST / "index.html", headers={"Cache-Control": "no-cache, must-revalidate"})

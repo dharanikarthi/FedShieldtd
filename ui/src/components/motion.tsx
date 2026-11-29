@@ -21,13 +21,16 @@ export function CountUp({ to, decimals = 0, ms = 1100, prefix = "", suffix = "",
   { to: number; decimals?: number; ms?: number; prefix?: string; suffix?: string; className?: string }) {
   const [ref, seen] = useInView<HTMLSpanElement>();
   const [v, setV] = useState(0);
+  const cur = useRef(0);                         // later changes glide from the current value, not from 0
   useEffect(() => {
     if (!seen) return;
-    if (reduced()) { setV(to); return; }
-    let raf = 0; const t0 = performance.now();
+    if (reduced()) { setV(to); cur.current = to; return; }
+    let raf = 0; const t0 = performance.now(); const from = cur.current;
+    const dur = from === 0 ? ms : Math.min(ms, 400);
     const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / ms);
-      setV(to * (1 - Math.pow(1 - k, 3)));
+      const k = Math.min(1, (t - t0) / dur);
+      const x = from + (to - from) * (1 - Math.pow(1 - k, 3));
+      cur.current = x; setV(x);
       if (k < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

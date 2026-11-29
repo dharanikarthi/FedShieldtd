@@ -55,6 +55,48 @@ h2{font-size:58px;font-weight:700;letter-spacing:-1px;line-height:1.08}
     <span class="chip">Python</span><span class="chip">DuckDB</span><span class="chip">NumPy · Numba GBDT</span><span class="chip">X25519 · SHAKE-256</span><span class="chip">FastAPI</span><span class="chip">React · TypeScript</span><span class="chip">Feature store</span><span class="chip">Docker · Azure</span>
   </div>
 </section>
+<!-- privacy -->
+<section class="scene" id="privacy">
+  <div class="eye r">The bank boundary</div>
+  <h2 class="r" style="animation-delay:.2s">What leaves a bank, and what never does</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:50px;margin-top:50px">
+    <div class="card r" style="animation-delay:.8s;border-color:#3ddc97">
+      <div style="font-size:26px;color:#3ddc97;font-weight:700;margin-bottom:18px">↑ Leaves (masked or aggregate)</div>
+      <div id="leaves"></div>
+    </div>
+    <div class="card r" style="animation-delay:3.2s;border-color:#ff7a59">
+      <div style="font-size:26px;color:#ff7a59;font-weight:700;margin-bottom:18px">✕ Never leaves</div>
+      <div id="never"></div>
+    </div>
+  </div>
+</section>
+<!-- data -->
+<section class="scene" id="data">
+  <div class="eye r">The data · RBIH NFPC Phase-2</div>
+  <div style="display:grid;grid-template-columns:1.05fr 1fr;gap:56px;margin-top:10px">
+    <div>
+      <div class="r" style="animation-delay:.2s;font-size:28px;color:#a9b8e2">10 raw tables</div>
+      <div id="tables" style="margin-top:14px"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:22px">
+      <div class="card r" style="animation-delay:3.4s"><div style="font-size:24px;color:#a9b8e2">transactions, processed out of core with DuckDB</div><div class="big" style="font-size:88px" data-count="371781149">0</div></div>
+      <div class="card r" style="animation-delay:6.5s"><div style="font-size:24px;color:#a9b8e2">→ one row per account</div><div class="row" style="gap:28px;align-items:baseline"><span class="big" style="font-size:80px;color:#6ea0ff" data-count="96091">0</span><span style="font-size:30px">accounts ×</span><span class="big" style="font-size:80px;color:#3ddc97" data-count="181">0</span><span style="font-size:30px">features</span></div></div>
+      <div class="card r" style="animation-delay:10s"><div style="font-size:24px;color:#a9b8e2">split by state into three member banks</div><div id="banks3" style="display:flex;height:46px;border-radius:12px;overflow:hidden;margin-top:12px"></div></div>
+    </div>
+  </div>
+</section>
+<!-- datasets -->
+<section class="scene" id="datasets">
+  <div class="eye r">Not tuned to one dataset</div>
+  <h2 class="r" style="animation-delay:.2s">One adapter contract, three datasets</h2>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:56px" id="ds3"></div>
+</section>
+<!-- honest -->
+<section class="scene" id="honest">
+  <div class="eye r">Security and limits, stated plainly</div>
+  <h2 class="r" style="animation-delay:.2s">What we tell the jury before they ask</h2>
+  <div id="honestlist" style="margin-top:46px;display:grid;gap:18px"></div>
+</section>
 <!-- 5 results -->
 <section class="scene" id="results">
   <div class="eye r">Results · RBIH NFPC Phase-2</div>
@@ -109,6 +151,30 @@ if (id === "how") {
 if (id === "build") {
   const steps = [["Raw data", "10 tables · 372M transactions"], ["DuckDB shards", "out-of-core joins"], ["Features", "181 per account"], ["Feature store", "51 formulas · exact parity"], ["Federated GBDT", "masked · gated"]];
   document.getElementById("pipe").innerHTML = steps.map(([h, t], i) => `<div class="card r" style="flex:1;animation-delay:${.6 + i * .55}s"><div style="font-size:20px;color:#6ea0ff;font-weight:700">0${i + 1}</div><div style="font-size:32px;font-weight:700;margin-top:6px">${h}</div><div style="font-size:22px;color:#a9b8e2;margin-top:8px">${t}</div></div>`).join("");
+}
+
+if (id === "privacy") {
+  const L = [["Masked gradient histograms", "readable only as the sum"], ["One validation number", "per round"], ["Feature-contract report", "pass / fail per check"], ["Keyed digests", "for registry and link matching"]];
+  const N = ["Raw transactions", "Balances", "Names, mobiles, account numbers", "Labels of individual accounts", "Any single bank's histogram"];
+  document.getElementById("leaves").innerHTML = L.map(([a, b], i) => `<div class="r" style="animation-delay:${1.2 + i * .5}s;font-size:30px;margin:12px 0">${a} <span style="color:#a9b8e2;font-size:22px">· ${b}</span></div>`).join("");
+  document.getElementById("never").innerHTML = N.map((a, i) => `<div class="r" style="animation-delay:${3.6 + i * .45}s;font-size:30px;margin:12px 0;color:#ffd2c4">${a}</div>`).join("");
+}
+if (id === "data") {
+  const T = [["transactions", "371.8M rows"], ["transactions_additional", "371.8M rows"], ["accounts", "160,153"], ["customers", "159,416"], ["customer_account_linkage", "160,153"], ["demographics", "159,416"], ["product_details", "159,416"], ["branch", "9,000"], ["accounts-additional", "160,153"], ["train_labels + test_accounts", "96,091 labelled"]];
+  document.getElementById("tables").innerHTML = T.map(([a, b], i) => `<div class="r" style="animation-delay:${.5 + i * .22}s;display:flex;justify-content:space-between;font-size:25px;padding:9px 16px;margin-bottom:6px;background:#13224d;border-radius:10px"><span style="font-family:Consolas,monospace">${a}</span><span style="color:#a9b8e2">${b}</span></div>`).join("");
+  document.getElementById("banks3").innerHTML = [["Aster 38,205", "#3987e5", 39.8], ["Banyan 33,399", "#d95926", 34.8], ["Cedar Co-op 24,487", "#199e70", 25.4]].map(([n, c, w]) => `<div style="width:${w}%;background:${c};display:grid;place-items:center;font-size:20px;font-weight:600">${n}</div>`).join("");
+  document.querySelectorAll("[data-count]").forEach((el) => {
+    const to = +el.dataset.count, card = el.closest(".r"), delay = parseFloat(card.style.animationDelay) * 1000 + 300;
+    setTimeout(() => { const t0 = performance.now(); const tick = (t) => { const k = Math.min(1, (t - t0) / 1800); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString("en-IN"); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, delay);
+  });
+}
+if (id === "datasets") {
+  const D = [["NFPC Phase-2", "RBIH", "96,091 accounts · 372M transactions", "AUC-PR 0.755 → 0.779", "#3987e5"], ["AMLworld", "IBM", "515k accounts · 5.1M transfers · 5 banks", "chains interrupted 60% → 81%", "#199e70"], ["Bank Account Fraud", "Feedzai · NeurIPS 2022", "1M applications · 3 banks", "fairness ratio 3.16× → 1.10×", "#d95926"]];
+  document.getElementById("ds3").innerHTML = D.map(([n, o, a, r, c], i) => `<div class="card r" style="animation-delay:${.7 + i * 1.4}s;border-top:6px solid ${c}"><div style="font-size:36px;font-weight:700">${n}</div><div style="font-size:22px;color:#a9b8e2">${o}</div><div style="font-size:24px;margin-top:22px">${a}</div><div style="font-size:30px;font-weight:700;margin-top:18px;color:${c}">${r}</div></div>`).join("");
+}
+if (id === "honest") {
+  const H = [["✓", "Masks from X25519 key exchange; a dropped bank is recovered from Shamir key shares", "#3ddc97"], ["!", "The aggregator still sees Gate-1 directions, feature quantiles and probe models: disclosed", "#ffcf5c"], ["!", "Outside intelligence feeds are simulated: no data agreements yet", "#ffcf5c"], ["!", "Large banks gain little (+0.02); on account opening the gain is about zero", "#ffcf5c"], ["✓", "Stage-1 numbers did not reproduce: rebuilt, leakage-audited, every figure from code", "#3ddc97"]];
+  document.getElementById("honestlist").innerHTML = H.map(([m, t, c], i) => `<div class="card r" style="animation-delay:${.8 + i * 1.3}s;display:flex;gap:22px;align-items:center;padding:20px 28px"><span style="width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:${c};color:#0b1636;font-weight:800;font-size:26px;flex:none">${m}</span><span style="font-size:28px">${t}</span></div>`).join("");
 }
 </script>
 </body></html>

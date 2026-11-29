@@ -7,69 +7,105 @@ type Hop = { bank: string; account: string; kind?: string; local_score: number; 
 type Sc = { key: string; name: string; victim: string; amount: number; story: string; minutes: number[]; cashout: number };
 
 const GOLDEN = 60;
+const W = 1000, H = 210;
+const KIND_LABEL: Record<string, string> = { rescued: "caught only with FedShield", both: "caught by both", neither: "caught by neither", local_only: "caught only alone" };
 
-const BANK_KIND: Record<string, string> = Object.fromEntries(Object.entries(BANKS).map(([k, v]) => [k, `${v.kind} · ${v.city}`]));
-
-function Lane({ title, sub, hops, mode, step, sc }: { title: string; sub: string; hops: Hop[]; mode: "local" | "fed"; step: number; sc: Sc }) {
-  const AMOUNT = sc.amount, HOP_MIN = sc.minutes, CASHOUT_MIN = sc.cashout;
-  // which hop (if any) stops the money in this lane
+/** Where the money is at minute t, and whether this lane stopped it. */
+function laneState(hops: Hop[], sc: Sc, mode: "local" | "fed", t: number) {
   const stopAt = hops.findIndex((h) => (mode === "local" ? h.local_score >= h.local_threshold : h.fed_score >= h.fed_threshold));
-  const stopped = stopAt >= 0 && step > stopAt;
-  const cashed = stopAt < 0 && step > hops.length;
-  const minute = step === 0 ? 0 : step > hops.length ? CASHOUT_MIN : HOP_MIN[step - 1];
-  const lost = cashed ? AMOUNT : 0;
-  const saved = stopped ? AMOUNT : 0;
-  const nodes = ["victim", ...hops.map((_, i) => `h${i}`), "atm"];
+  const times = [0, ...sc.minutes, sc.cashout];                       // node arrival minutes: victim, hops..., ATM
+  const last = stopAt >= 0 ? stopAt + 1 : times.length - 1;            // node where the coin ends
+  let seg = 0;
+  while (seg < last && t >= times[seg + 1]) seg++;
+  const frac = seg >= last ? 0 : Math.max(0, Math.min(1, (t - times[seg]) / (times[seg + 1] - times[seg])));
+  const stopped = stopAt >= 0 && t >= times[stopAt + 1];
+  const cashed = stopAt < 0 && t >= sc.cashout;
+  return { stopAt, seg, frac, stopped, cashed, times, at: stopped ? times[stopAt + 1] : cashed ? sc.cashout : null };
+}
 
+function nodeXY(i: number, n: number) {
+  const x = 70 + (i / (n - 1)) * (W - 140);
+  const y = H / 2 + (i % 2 === 0 ? 18 : -22) * (i === 0 || i === n - 1 ? 0 : 1);
+  return [x, y];
+}
+
+function Map({ hops, sc, mode, t, sel, onSel }: { hops: Hop[]; sc: Sc; mode: "local" | "fed"; t: number; sel: number | null; onSel: (i: number) => void }) {
+  const st = laneState(hops, sc, mode, t);
+  const n = hops.length + 2;
+  const pts = Array.from({ length: n }, (_, i) => nodeXY(i, n));
+  const path = (i: number) => { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1]; return `M${x1},${y1} Q${(x1 + x2) / 2},${Math.min(y1, y2) - 46} ${x2},${y2}`; };
+  // coin position on the current segment (quadratic bezier)
+  const coin = (() => {
+    const i = Math.min(st.seg, n - 2), f = st.seg >= n - 1 ? 1 : st.frac;
+    const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], cx = (x1 + x2) / 2, cy = Math.min(y1, y2) - 46;
+    const u = 1 - f;
+    return st.seg >= (st.stopAt >= 0 ? st.stopAt + 1 : n - 1) ? pts[st.stopAt >= 0 ? st.stopAt + 1 : n - 1] : [u * u * x1 + 2 * u * f * cx + f * f * x2, u * u * y1 + 2 * u * f * cy + f * f * y2];
+  })();
+  const fed = mode === "fed";
+  const accent = fed ? "#12a150" : "#d95926";
   return (
-    <div className={`card p-5 ${stopped ? "ring-2 ring-good/60" : cashed ? "ring-2 ring-critical/50" : ""}`}>
-      <div className="flex items-start justify-between gap-3">
+    <div className={`card p-4 transition-shadow duration-500 ${st.stopped ? "shadow-[0_0_0_2px_#12a15066]" : st.cashed ? "shadow-[0_0_0_2px_#d03b3b66]" : ""}`}>
+      <div className="flex items-start gap-3">
         <div>
-          <div className="font-semibold">{title}</div>
-          <div className="text-xs text-ink-muted">{sub}</div>
+          <div className="font-semibold">{fed ? "With FedShield" : "Today: each bank alone"}</div>
+          <div className="text-xs text-ink-muted">{fed ? "Same banks, same accounts; each model has learned from the whole network" : "Each bank's own model, trained only on its own accounts"}</div>
         </div>
-        <div className="text-right">
-          {stopped && <div className="text-good font-semibold">Frozen at minute {HOP_MIN[stopAt]}</div>}
-          {cashed && <div className="text-critical font-semibold">Cashed out at minute {CASHOUT_MIN}</div>}
-          {!stopped && !cashed && <div className="text-ink-2 text-sm">{step ? `minute ${minute}` : "waiting"}</div>}
-          <div className="text-xs text-ink-muted">{saved ? `${inr(saved)} frozen before cash-out` : lost ? `${inr(lost)} lost` : " "}</div>
+        <div className="ml-auto text-right min-h-[40px]">
+          {st.stopped && <div className="text-good font-semibold" style={{ animation: "fadein .4s ease both" }}>Frozen at minute {st.at} · {inr(sc.amount)} saved</div>}
+          {st.cashed && <div className="text-critical font-semibold" style={{ animation: "fadein .4s ease both" }}>Cashed out at minute {sc.cashout} · {inr(sc.amount)} lost</div>}
+          {!st.stopped && !st.cashed && <div className="text-ink-2 text-sm tabular-nums">{t > 0 ? `money moving · minute ${Math.floor(t)}` : "waiting"}</div>}
         </div>
       </div>
-
-      {/* chain */}
-      <div className="mt-5 flex items-stretch gap-1.5 overflow-x-auto pb-1">
-        {nodes.map((n, i) => {
-          const isHop = n.startsWith("h");
-          const h = isHop ? hops[i - 1] : null;
-          const reached = i <= step && !(stopped && i > stopAt + 1);
-          const frozenHere = stopped && i === stopAt + 1;
-          const score = h ? (mode === "local" ? h.local_score : h.fed_score) : 0;
-          const thr = h ? (mode === "local" ? h.local_threshold : h.fed_threshold) : 1;
-          const flagged = h && score >= thr;
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto mt-1" role="img" aria-label={`${fed ? "With FedShield" : "Alone"}: money path`}>
+        <defs>
+          <radialGradient id={`g${mode}`}><stop offset="0%" stopColor={accent} stopOpacity=".55" /><stop offset="100%" stopColor={accent} stopOpacity="0" /></radialGradient>
+        </defs>
+        {pts.slice(0, -1).map((_, i) => {
+          const passed = i < st.seg || (i === st.seg && st.frac > 0);
+          const blocked = st.stopAt >= 0 && i > st.stopAt;
           return (
-            <div key={n} className="flex items-center gap-1.5 shrink-0">
-              {i > 0 && (
-                <div className={`h-0.5 w-6 rounded transition-colors duration-500 ${reached ? (frozenHere ? "bg-good" : "bg-critical") : "bg-line"}`} />
-              )}
-              <div className={`w-[118px] rounded-lg border p-2.5 transition-all duration-500 ${reached ? "opacity-100" : "opacity-40"} ${frozenHere ? "border-good bg-good/5" : reached && isHop ? "border-critical/50" : "border-line"}`}>
-                {n === "victim" && (<><div className="text-xs font-medium flex items-center gap-1"><Icon name="users" size={13} />{sc.victim.split(",")[0]}</div><div className="text-[11px] text-ink-muted mt-1">pays {inr(AMOUNT)} via UPI</div></>)}
-                {n === "atm" && (<><div className="text-xs font-medium flex items-center gap-1"><Icon name="arrow" size={13} />ATM cash-out</div><div className="text-[11px] text-ink-muted mt-1">money untraceable</div></>)}
-                {h && (
-                  <>
-                    <div className="text-xs font-medium" style={{ color: BANK_COLOR[h.bank] }}>{bn(h.bank)}</div>
-                    <div className="text-[10px] text-ink-muted font-mono">{h.account}</div>
-                    <div className="mt-1.5 h-1.5 rounded-full bg-raised relative">
-                      <div className="absolute h-1.5 rounded-full transition-all duration-700" style={{ width: reached ? `${Math.max(3, score * 100)}%` : "0%", background: flagged ? "#d03b3b" : "var(--c-muted)" }} />
-                      <div className="absolute -top-0.5 h-2.5 w-px bg-ink" style={{ left: `${thr * 100}%` }} />
-                    </div>
-                    <div className="text-[11px] mt-1">{reached ? <>risk <b>{Math.round(score * 100)}%</b> · {flagged ? <span className="text-critical font-medium">FLAG</span> : <span className="text-ink-muted">pass</span>}</> : " "}</div>
-                  </>
-                )}
-              </div>
-            </div>
+            <g key={i}>
+              <path d={path(i)} fill="none" stroke="var(--c-line)" strokeWidth={3} strokeDasharray="6 7" />
+              {passed && !blocked && <path d={path(i)} fill="none" stroke={fed && st.stopped ? accent : "#d95926"} strokeWidth={3.5} pathLength={1}
+                strokeDasharray="1" strokeDashoffset={i < st.seg ? 0 : 1 - st.frac} />}
+            </g>
           );
         })}
-      </div>
+        {pts.map(([x, y], i) => {
+          const isHop = i > 0 && i < n - 1;
+          const h = isHop ? hops[i - 1] : null;
+          const reached = t >= st.times[i] && !(st.stopAt >= 0 && i > st.stopAt + 1);
+          const score = h ? (fed ? h.fed_score : h.local_score) : 0;
+          const thr = h ? (fed ? h.fed_threshold : h.local_threshold) : 1;
+          const flag = h && reached && score >= thr;
+          const r = 26, c = 2 * Math.PI * (r + 7);
+          const freezeHere = st.stopped && i === st.stopAt + 1;
+          return (
+            <g key={i} transform={`translate(${x},${y})`} onClick={() => isHop && onSel(i - 1)} style={{ cursor: isHop ? "pointer" : "default" }}>
+              {freezeHere && <circle r={r + 22} fill={`url(#g${mode})`} style={{ animation: "burst 1.2s ease-out infinite" }} />}
+              {i === n - 1 && st.cashed && <circle r={r + 22} fill="#d03b3b33" style={{ animation: "burst 1s ease-out infinite" }} />}
+              <circle r={r} fill="var(--c-surface)" stroke={isHop ? BANK_COLOR[h!.bank] ?? "#888" : "var(--c-axis)"} strokeWidth={sel === i - 1 && isHop ? 5 : 3} opacity={reached || i === 0 ? 1 : .45} />
+              {isHop && <circle r={r + 7} fill="none" stroke="var(--c-line)" strokeWidth={4} />}
+              {isHop && reached && <circle r={r + 7} fill="none" stroke={flag ? "#d03b3b" : "var(--c-muted)"} strokeWidth={4} strokeLinecap="round"
+                strokeDasharray={`${c * score} ${c}`} transform="rotate(-90)" style={{ transition: "stroke-dasharray .8s ease" }} />}
+              {isHop && <line x1={0} y1={-(r + 3)} x2={0} y2={-(r + 11)} stroke="var(--c-ink)" strokeWidth={2} transform={`rotate(${thr * 360})`} />}
+              <text textAnchor="middle" y={5} fontSize={i === 0 || i === n - 1 ? 18 : 13} fontWeight={700} fill="var(--c-ink)">
+                {i === 0 ? "₹" : i === n - 1 ? "ATM" : BANKS[h!.bank]?.mono ?? "?"}</text>
+              <text textAnchor="middle" y={r + 26} fontSize={12} fill="var(--c-ink-2)">
+                {i === 0 ? sc.victim.split(",")[0] : i === n - 1 ? "cash-out" : `${bn(h!.bank, true)} · ${reached ? Math.round(score * 100) + "%" : "…"}`}</text>
+              {flag && !freezeHere && <text textAnchor="middle" y={-(r + 16)} fontSize={11} fontWeight={700} fill="#d03b3b" style={{ animation: "fadein .3s ease both" }}>FLAG</text>}
+              {freezeHere && <g style={{ animation: "stamp .5s cubic-bezier(.2,1.6,.4,1) both" }}><rect x={-44} y={-r - 44} width={88} height={22} rx={5} fill="#12a150" /><text textAnchor="middle" y={-r - 28} fontSize={12} fontWeight={800} fill="#fff">FROZEN</text></g>}
+              {i === n - 1 && st.cashed && <g style={{ animation: "stamp .5s cubic-bezier(.2,1.6,.4,1) both" }}><rect x={-50} y={-r - 44} width={100} height={22} rx={5} fill="#d03b3b" /><text textAnchor="middle" y={-r - 28} fontSize={12} fontWeight={800} fill="#fff">CASHED OUT</text></g>}
+            </g>
+          );
+        })}
+        {t > 0 && !st.cashed && (
+          <g transform={`translate(${coin[0]},${coin[1]})`}>
+            <circle r={13} fill={st.stopped ? "#12a150" : "#f2b705"} stroke="#fff" strokeWidth={2.5} style={{ filter: "drop-shadow(0 2px 4px rgba(0,0,0,.3))" }} />
+            <text textAnchor="middle" y={5} fontSize={13} fontWeight={800} fill="#3b2a00">₹</text>
+          </g>
+        )}
+      </svg>
     </div>
   );
 }
@@ -82,70 +118,101 @@ export default function Simulator() {
   const [key, setKey] = useState("arrest");
   const [seed, setSeed] = useState(0);
   const [err, setErr] = useState<string>();
-  const [step, setStep] = useState(0);
-  const [run, setRun] = useState(false);
-  const t = useRef<number>();
+  const [t, setT] = useState(0);
+  const [play, setPlay] = useState(false);
+  const [speed, setSpeed] = useState(4);                 // simulated minutes per real second
+  const [sel, setSel] = useState<number | null>(null);
   const first = useRef(true);
+  const raf = useRef<number>();
   useEffect(() => {
-    setRun(false); setStep(0);
+    setPlay(false); setT(0); setSel(null);
     get(`/simulator?scenario=${key}&seed=${seed}`).then((d) => {
       setHops(d.hops); setSc(d.scenario); setList(d.scenarios); setSum(d.summary);
-      if (first.current && new URLSearchParams(location.search).has("autoplay")) { setStep(1); setRun(true); }   // for kiosk/recording
-      else if (!first.current) { setTimeout(() => { setStep(1); setRun(true); }, 400); }
+      const auto = first.current && new URLSearchParams(location.search).has("autoplay");
+      if (auto || !first.current) setTimeout(() => setPlay(true), 350);
       first.current = false;
     }).catch((e) => setErr(e.message));
   }, [key, seed]);
   useEffect(() => {
-    if (!run) return;
-    if (step > hops.length) { setRun(false); return; }
-    t.current = window.setTimeout(() => setStep(step + 1), 1500);
-    return () => window.clearTimeout(t.current);
-  }, [run, step, hops.length]);
+    if (!play || !sc) return;
+    let last = performance.now();
+    const end = sc.cashout + 2;
+    const tick = (now: number) => {
+      const dt = (now - last) / 1000; last = now;
+      setT((x) => { const y = Math.min(end, x + dt * speed); if (y >= end) setPlay(false); return y; });
+      raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf.current!);
+  }, [play, speed, sc]);
 
   if (err) return <div className="card p-4 text-sm">Simulator unavailable: {err}</div>;
   if (!hops.length || !sc) return <div className="text-ink-muted text-sm">Loading…</div>;
-  const minute = step === 0 ? 0 : step > hops.length ? sc.cashout : sc.minutes[step - 1];
-
+  const end = sc.cashout + 2;
+  const h = sel != null ? hops[sel] : null;
   return (
     <Chapters chapters={[
-      { key: "scam", title: "One scam, two outcomes", sub: "Alone vs with FedShield", body: <div className="space-y-4">
-      <section className="card p-6">
-        <div className="flex flex-wrap items-start gap-6">
-          <div className="flex-1 min-w-[280px]">
-            <div className="flex flex-wrap gap-1.5 mb-3" role="tablist" aria-label="Scenario">
-              {list.map((x) => (
-                <button key={x.key} onClick={() => { if (x.key === "shuffle") setSeed(seed + 1); setKey(x.key); }}
-                  className={`text-xs px-2.5 py-1 rounded-full border ${key === x.key ? "bg-brand text-white border-brand" : "border-line hover:bg-raised"}`}>{x.name}</button>
-              ))}
-            </div>
+      { key: "scam", title: "One scam, two outcomes", sub: "Alone vs with FedShield", body: <div className="space-y-3">
+      <section className="card p-4">
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Scenario">
+          {list.map((x) => (
+            <button key={x.key} onClick={() => { if (x.key === "shuffle") setSeed(seed + 1); setKey(x.key); }}
+              className={`text-xs px-3 py-1.5 rounded-full border transition-all ${key === x.key ? "bg-brand text-white border-brand scale-105" : "border-line hover:bg-raised hover:-translate-y-0.5"}`}>
+              {x.key === "shuffle" ? "🎲 " : ""}{x.name}</button>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 mt-3">
+          <div key={sc.key + seed} style={{ animation: "fadein .4s ease both" }}>
             <div className="label">{sc.victim}</div>
-            <h2 className="text-xl font-semibold mt-1">{sc.name}: {inr(sc.amount)} through {hops.length} mule account{hops.length > 1 ? "s" : ""}, cashed out at minute {sc.cashout} unless someone stops it.</h2>
-            <p className="text-sm text-ink-2 mt-2 leading-relaxed" key={sc.key + seed} style={{ animation: "fadein .4s ease both" }}>{sc.story} Each bank sees only its own hop; recovery is realistic only in the <b>golden hour</b>.</p>
+            <h2 className="text-lg font-semibold mt-0.5">{sc.name}: {inr(sc.amount)} through {hops.length} mule account{hops.length > 1 ? "s" : ""}</h2>
+            <p className="text-sm text-ink-2 mt-1 leading-relaxed">{sc.story}</p>
           </div>
-          <div className="w-full sm:w-72">
-            <div className="flex items-baseline justify-between">
-              <span className="label">Clock</span>
-              <span className={`text-2xl font-semibold tabular-nums ${minute > GOLDEN ? "text-critical" : ""}`}>{String(minute).padStart(2, "0")}:00</span>
-            </div>
-            <div className="h-2 rounded-full bg-raised mt-2 relative overflow-hidden">
-              <div className="absolute inset-y-0 left-0 bg-brand transition-all duration-700" style={{ width: `${(minute / GOLDEN) * 100}%` }} />
-            </div>
-            <div className="flex justify-between text-[11px] text-ink-muted mt-1"><span>payment</span><span>golden hour ends · 60 min</span></div>
-            <div className="flex gap-2 mt-4">
-              <button className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5" disabled={run}
-                onClick={() => { setStep(0); setTimeout(() => { setStep(1); setRun(true); }, 50); }}>
-                <Icon name="play" size={14} /> {step ? "Replay scam" : "Launch scam"}
-              </button>
-              <button className="btn" onClick={() => { setRun(false); setStep(0); }}>Reset</button>
+          <div>
+            <div className="flex items-baseline justify-between"><span className="label">Clock</span>
+              <span className={`text-3xl font-semibold tabular-nums ${t > GOLDEN ? "text-critical" : ""}`}>{String(Math.floor(t)).padStart(2, "0")}:{String(Math.floor((t % 1) * 60)).padStart(2, "0")}</span></div>
+            <input type="range" min={0} max={end} step={0.1} value={t} aria-label="Scrub the timeline"
+              onChange={(e) => { setPlay(false); setT(+e.target.value); }} className="w-full accent-[#2f6fd0] mt-1" />
+            <div className="flex justify-between text-[10px] text-ink-muted -mt-0.5"><span>victim pays</span><span>golden hour ends · 60 min</span></div>
+            <div className="flex gap-1.5 mt-2">
+              <button className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 text-xs" onClick={() => { if (t >= end) setT(0); setPlay(!play); }}>
+                <Icon name="play" size={13} />{play ? "Pause" : t > 0 && t < end ? "Resume" : t >= end ? "Replay" : "Launch scam"}</button>
+              {[2, 4, 8].map((s) => <button key={s} onClick={() => setSpeed(s)} className={`btn text-xs px-2 ${speed === s ? "bg-raised border-ink-muted" : ""}`}>{s / 4}×</button>)}
+              <button className="btn text-xs px-2" onClick={() => { setPlay(false); setT(0); }} aria-label="Reset">↺</button>
             </div>
           </div>
         </div>
       </section>
-
-<div className="space-y-4">      <Lane title="Today: each bank alone" sub="Each bank's own model, trained only on its own accounts" hops={hops} mode="local" step={step} sc={sc} />
-      <Lane title="With FedShield" sub="Same banks, same accounts. Each model has learned from the whole network." hops={hops} mode="fed" step={step} sc={sc} />
-
-</div></div> },
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_250px] gap-3">
+        <div className="space-y-3">
+          <Map hops={hops} sc={sc} mode="local" t={t} sel={sel} onSel={setSel} />
+          <Map hops={hops} sc={sc} mode="fed" t={t} sel={sel} onSel={setSel} />
+        </div>
+        <div className="card p-4 text-sm">
+          {h ? (
+            <div key={sel} style={{ animation: "fadein .3s ease both" }}>
+              <div className="label">Mule account {sel! + 1}</div>
+              <div className="font-semibold mt-1" style={{ color: BANK_COLOR[h.bank] }}>{bn(h.bank)}</div>
+              <div className="font-mono text-xs text-ink-muted">{h.account}</div>
+              <div className="mt-3 space-y-2.5">
+                {[["Bank alone", h.local_score, h.local_threshold], ["With FedShield", h.fed_score, h.fed_threshold]].map(([l, v, th]: any) => (
+                  <div key={l}><div className="flex text-xs"><span>{l}</span><span className={`ml-auto font-semibold ${v >= th ? "text-critical" : "text-ink-2"}`}>{Math.round(v * 100)}% {v >= th ? "flag" : "pass"}</span></div>
+                    <div className="relative h-2 rounded-full bg-raised mt-1"><div className="absolute h-2 rounded-full" style={{ width: `${v * 100}%`, background: v >= th ? "#d03b3b" : "var(--c-muted)", transition: "width .6s" }} />
+                      <div className="absolute -top-0.5 h-3 w-0.5 bg-ink" style={{ left: `${th * 100}%` }} /></div></div>))}
+              </div>
+              <p className="text-xs text-ink-muted mt-3">A real held-out NFPC mule, {KIND_LABEL[h.kind ?? ""] ?? ""}. Its bank's alert reason: {h.typology ?? "not recorded"}.</p>
+            </div>
+          ) : (
+            <div className="text-ink-muted text-xs leading-relaxed">
+              <div className="label mb-2">How to play</div>
+              <p>Press <b>Launch scam</b>, or drag the clock to scrub through time.</p>
+              <p className="mt-2">Click any bank node to see that mule account's real scores, alone and with the network.</p>
+              <p className="mt-2">The ring around a bank fills to its risk score; the tick marks its alert line.</p>
+              <p className="mt-2">Try <b>🎲 Shuffle</b>: a new chain of real accounts every time.</p>
+            </div>
+          )}
+        </div>
+      </div>
+      </div> },
       { key: "real", title: "Real laundering chains", sub: "AMLworld evidence", body: <div><RealChain /></div> },
       { key: "method", title: "How this was built", sub: "Real scores, no staging", body: <div>      <section className="card p-5 text-sm text-ink-2 leading-relaxed">
         <div className="font-medium text-ink mb-1 flex items-center gap-2"><Icon name="check" className="text-good" />What is real here</div>
@@ -160,7 +227,6 @@ export default function Simulator() {
   );
 }
 
-// ------------------------------------------------------------------ real chain (IBM AMLworld)
 const BANKS5 = ["Bank-A", "Bank-B", "Bank-C", "Bank-D", "Bank-E"];
 const C5: Record<string, string> = { "Bank-A": "#3987e5", "Bank-B": "#d95926", "Bank-C": "#199e70", "Bank-D": "#9a5bd6", "Bank-E": "#c98a00" };
 

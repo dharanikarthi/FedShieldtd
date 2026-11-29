@@ -1,3 +1,4 @@
+import NetworkHero from "../components/NetworkHero";
 import { Chapters } from "../components/layout";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -33,11 +34,13 @@ export default function Overview() {
   const [s, setS] = useState<any>();
   const [t, setT] = useState<any>();
   const [sim, setSim] = useState<any>();
+  const [scar, setScar] = useState<any>();
   useEffect(() => {
     // retry: right after sign-in the server may still be loading the model
     const load = (path: string, set: (v: any) => void, n = 4) =>
       get(path).then(set).catch(() => { if (n > 0) window.setTimeout(() => load(path, set, n - 1), 1500); });
     load("/simulator", setSim); load("/summary", setS); load("/theatre", setT);
+    load("/experiments", (r: any) => setScar(r?.impact?.scarcity?.curve?.[0]));
   }, []);
   const role = session()?.role;
   const fed = s?.nfpc_registry?.fed;
@@ -56,7 +59,8 @@ export default function Overview() {
       {/* Hero */}
       <section className="card p-7 relative overflow-hidden">
         <div className="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-brand/5" aria-hidden />
-        <div className="relative max-w-3xl">
+        <div className="relative grid grid-cols-1 xl:grid-cols-[1.15fr_1fr] gap-6 items-center">
+        <div className="relative">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-1 rounded-full bg-brand/10 text-brand">
             <Icon name="shield" size={12} /> Track 1 · Privacy-preserving fraud-intelligence sharing
           </div>
@@ -74,16 +78,18 @@ export default function Overview() {
             <Link to={next.to} className="btn inline-flex items-center gap-1.5">{next.l} <Icon name="arrow" size={14} /></Link>
           </div>
         </div>
+        <div className="hidden xl:block"><NetworkHero height={230} /></div>
+        </div>
       </section>
 
       {/* KPIs */}
       <section className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <Kpi label="More mules caught" value={sim?.summary ? <CountUp prefix="+" to={sim.summary.caught_by_fed_missed_by_local - sim.summary.caught_by_local_missed_by_fed} /> : "—"} tone="#12a150"
-          sub={sim?.summary ? `net, on held-out accounts: ${sim.summary.caught_by_fed_missed_by_local} found that each bank's own model missed, ${sim.summary.caught_by_local_missed_by_fed} lost` : ""} />
+        <Kpi label="More mules caught" value={sim?.summary ? <CountUp prefix="+" to={sim.summary.rescued - sim.summary.local_only} /> : "—"} tone="#12a150"
+          sub={sim?.summary ? `net, on held-out accounts: ${sim.summary.rescued} found that each bank's own model missed, ${sim.summary.local_only} lost` : ""} />
         <Kpi label="Detection quality (AUC-PR)" value={fed ? <CountUp to={fed.fed_own_auprc_mean} decimals={3} /> : "—"}
           sub={fed ? `vs ${fed.central_overall_auprc.toFixed(3)} if all data were pooled — ${(100 * fed.fed_own_auprc_mean / fed.central_overall_auprc).toFixed(1)}% of the ceiling` : ""} />
-        <Kpi label="Small bank, day one" value={cold ? <><CountUp to={cold.local.at(-1)} decimals={2} /> → <CountUp to={cold.federated.at(-1)} decimals={2} ms={1600} /></> : "—"} tone="var(--c-brand)"
-          sub={cold ? `A co-op bank with only ${cold.labelled_mules} known mules, alone vs in the network` : ""} />
+        <Kpi label="Small bank, few labels" value={scar ? <><CountUp to={scar.local_auprc} decimals={2} /> → <CountUp to={scar.fed_auprc} decimals={2} ms={1600} /></> : "—"} tone="var(--c-brand)"
+          sub={scar ? `A bank with only ${scar.k} confirmed mules: its own model vs FedShield (AUC-PR)` : ""} />
         <Kpi label="Customer records shared" value="0" sub={fm ? `Only masked summaries move. ${Math.round(fm.precision_at_1pct * 100)}% of the top 1% of alerts are confirmed mules.` : "Only masked summaries move."} />
       </section>
 

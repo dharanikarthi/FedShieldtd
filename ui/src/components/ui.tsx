@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { CountUp } from "./motion";
 
 const TIER: Record<string, { c: string; icon: string; label: string }> = {
   "BLOCK-REVIEW": { c: "#d03b3b", icon: "⛔", label: "Block · review" },
@@ -36,7 +37,7 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
   return (
     <div className="card px-4 py-3">
       <div className="label">{label}</div>
-      <div className="text-2xl font-semibold mt-1">{value}</div>
+      <div className="text-2xl font-semibold mt-1">{typeof value === "number" ? <CountUp to={value} /> : value}</div>
       {sub && <div className="text-xs text-ink-muted mt-0.5">{sub}</div>}
     </div>
   );

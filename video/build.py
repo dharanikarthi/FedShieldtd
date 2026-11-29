@@ -65,6 +65,31 @@ def music(seconds, path):
         w.writeframes((stereo * 32767).astype("<i2").tobytes())
 
 
+# Fade-through-black cut, lower-third caption, and zooms scheduled in the page (relative to segment start).
+# Overlays hang off <html>, not <body>, so a zoom on <body> never scales them.
+FX_JS = """([caption, zooms, fade]) => {
+  const root = document.documentElement;
+  document.querySelectorAll('.fx-ov').forEach(e => e.remove());
+  if (fade) {
+    const k = document.createElement('div'); k.className = 'fx-ov';
+    k.style.cssText = 'position:fixed;inset:0;background:#05091a;z-index:2147483646;opacity:1;transition:opacity .55s ease;pointer-events:none';
+    root.appendChild(k); requestAnimationFrame(() => requestAnimationFrame(() => k.style.opacity = '0'));
+  }
+  if (caption) {
+    const c = document.createElement('div'); c.className = 'fx-ov';
+    c.innerHTML = '<span style="display:inline-block;width:6px;height:26px;background:#2f6fd0;border-radius:3px;margin-right:14px;vertical-align:-6px"></span>' + caption;
+    c.style.cssText = 'position:fixed;left:40px;bottom:34px;z-index:2147483647;background:rgba(8,16,42,.92);color:#fff;font:600 22px Segoe UI,system-ui,sans-serif;padding:14px 26px 14px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);transform:translateY(30px);opacity:0;transition:all .6s cubic-bezier(.2,.7,.2,1) .35s;pointer-events:none';
+    root.appendChild(c); requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transform = 'none'; c.style.opacity = '1'; }));
+  }
+  const b = document.body;
+  b.style.transition = 'transform 1s cubic-bezier(.2,.7,.2,1)'; b.style.transform = 'none';
+  (zooms || []).forEach(([at, x, y, sc, hold]) => {
+    setTimeout(() => { b.style.transformOrigin = (x * innerWidth) + 'px ' + (y * innerHeight) + 'px'; b.style.transform = 'scale(' + sc + ')'; }, at * 1000);
+    setTimeout(() => { b.style.transform = 'none'; }, (at + hold) * 1000);
+  });
+}"""
+
+
 def _try(fn):
     try:
         fn()
@@ -92,6 +117,7 @@ def record(segs):
             else:
                 pg.goto(BASE + s["path"]); pg.wait_for_timeout(600)
             s["start"] = time.monotonic() - t_video
+            pg.evaluate(FX_JS, [s.get("caption") if s["kind"] == "app" else None, s.get("zooms", []), True])
             hold = s["dur"] + GAP
             t0 = time.monotonic()
             if s["id"] == "sim":
@@ -103,8 +129,21 @@ def record(segs):
                 _try(lambda: pg.get_by_role("tab", name="Why").click(timeout=8000)); pg.wait_for_timeout(3500)
                 _try(lambda: pg.get_by_role("button", name="Hold outbound debits (lien)").click(timeout=8000))
             elif s["id"] == "impact":
-                pg.wait_for_timeout(5000)
+                pg.wait_for_timeout(2500)
+                _try(lambda: pg.evaluate("""() => {           // drag the confirmed-mules slider from 25 up to 440 and back to 25
+                  const el = document.querySelector('input[aria-label="Confirmed mules"]'); if (!el) return;
+                  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+                  const go = (v) => { set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); };
+                  let k = 25, up = true;
+                  const h = setInterval(() => { k += up ? 9 : -12; if (k >= 440) { k = 440; up = false; } if (!up && k <= 25) { go(25); clearInterval(h); return; } go(k); }, 45);
+                }"""))
+                pg.wait_for_timeout(9000)
                 _try(lambda: pg.locator("main nav[aria-label=Sections] button").nth(4).click(timeout=8000))
+            elif s["id"] == "fstore":
+                pg.wait_for_timeout(1500)
+                _try(lambda: pg.locator("input[aria-label='Search features']").press_sequentially("busiest", delay=90))
+                pg.wait_for_timeout(1500)
+                _try(lambda: pg.get_by_text("Busiest hour").first.click(timeout=5000))
             elif s["id"] == "onboard":
                 _try(lambda: pg.get_by_role("button", name="▶ Run onboarding").click(timeout=8000))
             left = hold - (time.monotonic() - t0)

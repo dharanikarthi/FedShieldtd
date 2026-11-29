@@ -196,8 +196,8 @@ function Hist({ h }: { h: any }) {
   const m = Math.max(...h.pos, ...h.neg, 0.001);
   return (
     <svg viewBox={`0 0 ${W} ${H + 16}`} className="w-full h-auto" role="img" aria-label="Distribution for mules and legitimate accounts">
-      {h.neg.map((v: number, i: number) => <rect key={`n${i}`} x={i * bw + 1} width={bw / 2 - 1} y={H - (v / m) * H} height={(v / m) * H} fill="#3987e5" opacity={0.8} style={{ transition: "all .5s" }} />)}
-      {h.pos.map((v: number, i: number) => <rect key={`p${i}`} x={i * bw + bw / 2} width={bw / 2 - 1} y={H - (v / m) * H} height={(v / m) * H} fill="#d03b3b" opacity={0.85} style={{ transition: "all .5s" }} />)}
+      {h.neg.map((v: number, i: number) => <rect key={`n${i}`} x={i * bw + 1} width={bw / 2 - 1} y={H - (v / m) * H} height={(v / m) * H} fill="#3987e5" opacity={0.8} className="hover:opacity-100" style={{ transition: "all .5s" }}><title>{`${fmt(h.edges[i])}–${fmt(h.edges[i + 1])}: ${(v * 100).toFixed(1)}% of legitimate accounts`}</title></rect>)}
+      {h.pos.map((v: number, i: number) => <rect key={`p${i}`} x={i * bw + bw / 2} width={bw / 2 - 1} y={H - (v / m) * H} height={(v / m) * H} fill="#d03b3b" opacity={0.85} className="hover:opacity-100" style={{ transition: "all .5s" }}><title>{`${fmt(h.edges[i])}–${fmt(h.edges[i + 1])}: ${(h.pos[i] * 100).toFixed(1)}% of mules`}</title></rect>)}
       <line x1={0} x2={W} y1={H} y2={H} stroke="var(--c-axis)" />
       <text x={0} y={H + 12} fontSize={10} fill="var(--c-muted)">{fmt(h.edges[0])}</text>
       <text x={W} y={H + 12} fontSize={10} fill="var(--c-muted)" textAnchor="end">{fmt(h.edges[h.edges.length - 1])}</text>

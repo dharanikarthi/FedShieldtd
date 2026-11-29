@@ -1,3 +1,4 @@
+import NetworkHero from "../components/NetworkHero";
 import { useEffect, useState } from "react";
 import { BANKS, BANK_COLOR, get, post, setSession } from "../api";
 import { BankMark } from "../components/motion";
@@ -38,6 +39,7 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
           <span className="text-lg font-semibold tracking-tight">FedShield</span>
         </div>
         <div className="relative max-w-md">
+          <div className="-ml-4 mb-4" style={{ animation: "fadein .8s ease both" }}><NetworkHero dark height={200} /></div>
           <h1 className="text-3xl font-semibold leading-tight tracking-tight">Banks learn together.<br />Customer data stays home.</h1>
           <p className="text-white/70 mt-4 leading-relaxed">Federated mule-account intelligence for India's banking network, designed to sit beside each bank's existing fraud and AML stack.</p>
           <ul className="mt-8 space-y-3 text-sm">

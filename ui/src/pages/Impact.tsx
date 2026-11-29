@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BANK_COLOR, bn, get, inr } from "../api";
 import { Chapters } from "../components/layout";
 import { CountUp, GrowBar } from "../components/motion";
@@ -25,11 +25,16 @@ export default function Impact() {
 
 function Scarcity({ s }: { s: any }) {
   const c: any[] = s.curve;
+  const [k, setK] = useState<number>(c[0].k);
+  const [hov, setHov] = useState<number | null>(null);
+  const at = useMemo(() => {
+    const f = (key: string) => { if (k <= c[0].k) return c[0][key]; for (let i = 1; i < c.length; i++) if (k <= c[i].k) { const a = c[i - 1], b = c[i], t = (k - a.k) / (b.k - a.k); return a[key] + t * (b[key] - a[key]); } return c[c.length - 1][key]; };
+    return { l: f("local_auprc"), f: f("fed_auprc") };
+  }, [k, c]);
   const W = 560, H = 250, pad = 36;
   const xs = (i: number) => pad + (i / (c.length - 1)) * (W - pad * 1.5);
   const ys = (v: number) => H - pad - v * (H - pad * 1.6);
   const path = (k: string) => c.map((p, i) => `${i ? "L" : "M"}${xs(i)},${ys(p[k])}`).join(" ");
-  const first = c[0];
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4">
       <Section title={`${bn(s.bank)} keeps only k confirmed mules`} sub={`Its own model vs FedShield, AUC-PR on its ${s.test_mules} held-out mules (mean of 2 resamples). Other banks keep all their labels.`}>
@@ -38,15 +43,24 @@ function Scarcity({ s }: { s: any }) {
           {c.map((p, i) => <text key={p.k} x={xs(i)} y={H - pad + 16} fontSize={10} textAnchor="middle" fill="var(--c-muted)">{i === c.length - 1 ? `all ${p.k}` : p.k}</text>)}
           <path d={path("local_auprc")} fill="none" stroke={LOC} strokeWidth={2.5} strokeDasharray="1000" style={{ animation: "draw 1.4s ease forwards" }} />
           <path d={path("fed_auprc")} fill="none" stroke={FED} strokeWidth={3} strokeDasharray="1000" style={{ animation: "draw 1.4s ease .3s forwards", strokeDashoffset: 1000 }} />
-          {c.map((p, i) => <g key={i}><circle cx={xs(i)} cy={ys(p.local_auprc)} r={4} fill={LOC} /><circle cx={xs(i)} cy={ys(p.fed_auprc)} r={4} fill={FED} /></g>)}
+          {c.map((p, i) => <g key={i} onMouseEnter={() => setHov(i)} onMouseLeave={() => setHov(null)} style={{ cursor: "pointer" }}>
+            <rect x={xs(i) - 18} y={0} width={36} height={H - pad} fill="transparent" />
+            {hov === i && <line x1={xs(i)} x2={xs(i)} y1={ys(1)} y2={H - pad} stroke="var(--c-axis)" strokeDasharray="3 3" />}
+            <circle cx={xs(i)} cy={ys(p.local_auprc)} r={hov === i ? 7 : 4} fill={LOC} style={{ transition: "r .15s" }} /><circle cx={xs(i)} cy={ys(p.fed_auprc)} r={hov === i ? 7 : 4} fill={FED} style={{ transition: "r .15s" }} />
+            {hov === i && <g><rect x={Math.min(xs(i) + 10, W - 150)} y={ys(p.fed_auprc) - 46} width={140} height={40} rx={6} fill="var(--c-surface)" stroke="var(--c-axis)" />
+              <text x={Math.min(xs(i) + 18, W - 142)} y={ys(p.fed_auprc) - 29} fontSize={11} fill="var(--c-ink)">{p.k} mules: alone {p.local_auprc.toFixed(2)}</text>
+              <text x={Math.min(xs(i) + 18, W - 142)} y={ys(p.fed_auprc) - 14} fontSize={11} fill={FED} fontWeight={700}>with FedShield {p.fed_auprc.toFixed(2)}</text></g>}
+          </g>)}
         </svg>
         <div className="flex gap-4 text-xs mt-1"><span><span className="inline-block w-3 h-[3px] mr-1 align-middle" style={{ background: LOC }} />Bank's own model</span><span><span className="inline-block w-3 h-[3px] mr-1 align-middle" style={{ background: FED }} />FedShield</span></div>
       </Section>
       <div className="space-y-4">
         <div className="card p-5">
-          <div className="label">With only {first.k} confirmed mules</div>
-          <div className="flex items-baseline gap-3 mt-2"><span className="text-3xl font-semibold" style={{ color: LOC }}>{first.local_auprc.toFixed(2)}</span><span className="text-ink-muted">→</span><span className="text-4xl font-semibold" style={{ color: FED }}><CountUp to={first.fed_auprc} decimals={2} /></span></div>
-          <p className="text-sm text-ink-2 mt-2">A small bank that has confirmed only {first.k} mules gets {(first.fed_auprc / Math.max(first.local_auprc, 0.01)).toFixed(1)}× the detection quality by joining, without sharing a single record.</p>
+          <div className="label">Drag: a bank with {k} confirmed mules</div>
+          <input type="range" min={c[0].k} max={c[c.length - 1].k} value={k} onChange={(e) => setK(+e.target.value)} className="w-full accent-[#1e40af] mt-2" aria-label="Confirmed mules" />
+          <div className="flex items-baseline gap-3 mt-2"><span className="text-3xl font-semibold tabular-nums" style={{ color: LOC }}>{at.l.toFixed(2)}</span><span className="text-ink-muted">→</span><span className="text-4xl font-semibold tabular-nums" style={{ color: FED }}>{at.f.toFixed(2)}</span>
+            <span className={`ml-auto text-sm font-semibold ${at.f - at.l > 0.05 ? "text-good" : "text-ink-muted"}`}>{at.f - at.l >= 0 ? "+" : ""}{(at.f - at.l).toFixed(2)}</span></div>
+          <p className="text-sm text-ink-2 mt-2">{at.f / Math.max(at.l, 0.01) > 1.15 ? `With ${k} confirmed mules a bank gets ${(at.f / Math.max(at.l, 0.01)).toFixed(1)}× the detection quality by joining, without sharing a single record.` : `With ${k} confirmed mules a bank's own model is already close: the network adds little accuracy here.`}</p>
         </div>
         <div className="card p-4">
           <table className="data w-full"><thead><tr><th>Mules kept</th><th className="text-right">Own model</th><th className="text-right">FedShield</th><th className="text-right">Caught in top 2%</th></tr></thead>
