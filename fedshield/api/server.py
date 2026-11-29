@@ -81,6 +81,10 @@ def _build():
     feats = pd.read_parquet(mdir / f"nfpc_{MODE}_features.parquet")
     S["feats"] = feats.set_index("acct")
     S["medians"] = feats[art["features"]].median(numeric_only=True).to_dict()
+    # cover-weighted explanations: count how many training accounts reach each tree node
+    tr_ids = S["scores"].loc[S["scores"]["split"] == "train", "acct"]
+    ref = S["feats"].loc[S["feats"].index.intersection(tr_ids)]
+    art["model"].set_cover(ref[art["features"]].astype("float32").to_numpy())
     S["monthly"] = pd.read_parquet(WORK / "nfpc" / f"monthly_{MODE}.parquet")
     # ₹ at risk = credits in the account's last 3 active months (what a freeze could still protect)
     mo = S["monthly"].sort_values("month").groupby("acct").tail(3)
@@ -102,6 +106,11 @@ def _build():
     if lm.exists():
         with open(lm, "rb") as fh:
             S["local"] = pickle.load(fh)
+        lf = S["local"]["features"]
+        names = art["bank_names"]
+        for b, d in S["local"]["banks"].items():
+            rows = S["scores"].loc[(S["scores"]["split"] == "train") & (S["scores"]["bank"] == names.index(b)), "acct"]
+            d["model"].set_cover(S["feats"].loc[S["feats"].index.intersection(rows), lf].astype("float32").to_numpy())
     return S
 
 
@@ -472,8 +481,11 @@ def egress(sess=Depends(session)):
     bins, nodes = 64, 2 ** 5
     return {"leaves": [
         {"what": "Masked gradient/hessian histograms", "shape": f"{nf} features x {bins} bins x 2, per tree node",
-         "bytes_per_round": nf * bins * 2 * 8 * nodes, "readable_by": "nobody alone (pairwise masks cancel only in the sum)"},
+         "bytes_per_round": nf * bins * 2 * 8 * nodes, "readable_by": "nobody alone (X25519 pairwise masks cancel only in the sum)"},
         {"what": "Validation quality probe", "shape": "1 number per round", "bytes_per_round": 8, "readable_by": "operator"},
+        {"what": "Gate-1 direction vector (unmasked)", "shape": f"{nf} numbers per tree", "bytes_per_round": nf * 8, "readable_by": "operator (used to detect poisoning)"},
+        {"what": "Feature quantiles for shared bins", "shape": f"{nf} features x 64 cut-points, once per run", "bytes_per_round": None, "readable_by": "operator"},
+        {"what": "Gate-2 probe model", "shape": "a small model, once per run", "bytes_per_round": None, "readable_by": "peer banks score it"},
         {"what": "Feature-contract report", "shape": "pass/fail per check", "bytes_per_round": nf * 2, "readable_by": "operator"},
         {"what": "Registry digests", "shape": "32-hex HMAC per flagged identifier", "bytes_per_round": None, "readable_by": "member banks holding the key (match only)"},
         {"what": "Alert counts for the supervisor", "shape": "counts + hashed links", "bytes_per_round": None, "readable_by": "supervisor"}],

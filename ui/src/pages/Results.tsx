@@ -91,7 +91,7 @@ export default function Results() {
         <Comparison title="NFPC + consortium suspect registry (headline numbers)" sub="The canonical run quoted everywhere: adds hashed links to mules confirmed at any consortium bank" block={nf.registry?.fed} />
         <Comparison title="AMLworld + consortium suspect registry" sub="Counterparty and same-owner (KYC entity) links across banks" block={aml.experiments?.registry_fed} />
       </div> },
-      { key: "baf", title: "Account opening (BAF)", sub: "Stopping the mule account before money moves", body: <BafPanel b={baf} /> },
+      { key: "baf", title: "Account opening (BAF)", sub: "Stopping the mule account before money moves", body: <BafPanel b={baf} fair={r.baf_fair} /> },
       { key: "tables", title: "All models", sub: "Every row, threshold picked on validation", body: <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Section title="NFPC: all models" sub="Test set; threshold picked on validation (max F1)">{nf.main && <RowsTable rows={nf.main.rows} />}</Section>
         <Section title="AMLworld: all models" sub="Test set; threshold picked on validation (max F1)">{aml.experiments?.base && <RowsTable rows={aml.experiments.base.rows} />}</Section>
@@ -134,7 +134,7 @@ export default function Results() {
   );
 }
 
-function BafPanel({ b }: { b: any }) {
+function BafPanel({ b, fair }: { b: any; fair?: any }) {
   if (!b) return <Section title="BAF not run yet" sub="python -m fedshield.experiments.baf"><p className="text-sm text-ink-muted">No numbers claimed until it runs.</p></Section>;
   const banks = Object.keys(b.members);
   const base = b.base, feed = b.external_feed?.results;
@@ -164,7 +164,17 @@ function BafPanel({ b }: { b: any }) {
         <table className="data w-full"><tbody>
           {rows.map((x) => <tr key={x.k}><td>{x.k}</td><td className={`font-medium text-right ${x.f > 1.25 ? "text-critical" : ""}`}>{x.f.toFixed(2)}×</td></tr>)}
         </tbody></table>
-        <p className="text-xs text-ink-muted mt-2">BAF is built to expose this bias: genuine older applicants are flagged more often. A ratio above 1 is reported, not hidden.</p>
+        <p className="text-xs text-ink-muted mt-2">BAF is built to expose this bias: genuine older applicants are flagged more often.</p>
+        {fair && (
+          <div className="mt-3 rounded-lg border border-good/40 p-3">
+            <div className="label mb-1">Mitigated: one threshold per age group</div>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div><div className="text-[11px] text-ink-muted">50+ vs under-50 false-flag ratio</div><b>{fair.single_threshold.fpr_ratio_50plus.toFixed(2)}× → <span className="text-good">{fair.per_group_thresholds.fpr_ratio_50plus.toFixed(2)}×</span></b></div>
+              <div><div className="text-[11px] text-ink-muted">Fraud caught (all applicants)</div><b>{(fair.single_threshold.recall * 100).toFixed(1)}% → {(fair.per_group_thresholds.recall * 100).toFixed(1)}%</b></div>
+            </div>
+            <p className="text-[11px] text-ink-muted mt-1.5">Same federated model; each age group's threshold gives a 5% false-flag rate on the validation month. The fairness gain costs {((fair.single_threshold.recall - fair.per_group_thresholds.recall) * 100).toFixed(1)} points of recall.</p>
+          </div>
+        )}
       </Section>
     </div>
   );

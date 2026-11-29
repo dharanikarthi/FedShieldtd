@@ -5,7 +5,7 @@ from sklearn.metrics import average_precision_score
 
 from fedshield.fl.federation import Bank, FedConfig, federate
 from fedshield.fl.gbdt import GBDTParams
-from fedshield.fl.privacy import DPAccountant, SecureAggregator
+from fedshield.fl.privacy import DPAccountant, SecureAggregator, make_session
 from fedshield.registry import SuspectRegistry
 
 
@@ -24,13 +24,27 @@ def _banks(X, y, k=3):
 
 
 def test_secure_aggregation_masks_cancel_exactly():
-    sa = SecureAggregator(["A", "B", "C"], session_seed=7)
+    maskers, publics = make_session(["A", "B", "C"])
+    sa = SecureAggregator(["A", "B", "C"], session_seed=7, publics=publics)
     vs = [np.random.RandomState(i).randn(5, 3) * 1000 for i in range(3)]
-    masked = [sa.mask(n, v) for n, v in zip("ABC", vs)]
+    masked = [maskers[n].mask(v, 7, 0) for n, v in zip("ABC", vs)]
     # an individual masked vector reveals nothing recognisable
     assert np.corrcoef(masked[0].view(np.int64).astype(float), vs[0].ravel())[0, 1] < 0.5
     total = sa.unmask_sum(masked, (5, 3))
     assert np.allclose(total, sum(vs), atol=1e-5)
+
+
+def test_aggregator_cannot_derive_masks_from_public_values():
+    """Masks come from X25519 shared secrets: names, session and round (all public) are not enough."""
+    import hashlib
+    from fedshield.fl.privacy import SCALE
+    maskers, publics = make_session(["A", "B"])
+    v = np.random.RandomState(0).randn(50)
+    masked = maskers["A"].mask(v, 3, 0)
+    enc = np.round(v * SCALE).astype(np.int64).view(np.uint64)
+    guess = np.frombuffer(hashlib.shake_256(b"A|B|3|0").digest(8 * v.size), dtype=np.uint64)
+    assert not np.array_equal(masked - guess, enc)
+    assert len(set((masked & np.uint64(1)).tolist())) > 1          # the lowest bit is masked too
 
 
 def test_federated_equals_pooled_with_same_bins():

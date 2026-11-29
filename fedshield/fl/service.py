@@ -17,7 +17,7 @@ import numpy as np
 
 from fedshield.fl.gbdt import (GBDTModel, GBDTParams, HistParty, Tree, apply_bins,
                                base_score_from_counts, build_tree, merge_edges)
-from fedshield.fl.privacy import SecureAggregator
+from fedshield.fl.privacy import BankMasker, PartyKey, SecureAggregator
 
 
 def _b64(a: np.ndarray) -> str:
@@ -57,6 +57,9 @@ def make_bank_app():
         allowed: list
         session: int
 
+    class Peers(BaseModel):
+        publics: dict
+
     class Splits(BaseModel):
         splits: dict
 
@@ -75,6 +78,19 @@ def make_bank_app():
         q = local_quantiles(s["X"], n_bins)
         return {"q": np.nan_to_num(q, nan=0.0).tolist(), "n": int(len(s["y"])),
                 "pos_w": float((s["y"] * s["w"]).sum()), "tot_w": float(s["w"].sum())}
+
+    @app.get("/pubkey")
+    def pubkey():
+        """Key set-up: the bank makes an X25519 key pair; only the public half leaves."""
+        s = load()
+        s["key"] = PartyKey()
+        return {"name": s["name"], "public": base64.b64encode(s["key"].public).decode()}
+
+    @app.post("/peers")
+    def peers(m: Peers):
+        s = load()
+        s["masker"] = BankMasker(s["name"], s["key"], {n: base64.b64decode(v) for n, v in m.publics.items()})
+        return {"ok": True}
 
     @app.post("/init")
     def init(m: Init):
@@ -101,8 +117,7 @@ def make_bank_app():
         sent = np.zeros(hist.shape[1], bool)
         sent[party.allowed] = True
         hist = np.where(sent[None, :, None, None], hist, 0.0)
-        sa = SecureAggregator(s["participants"], session_seed=h.session)
-        return {"masked": _b64(sa.mask(s["name"], hist)), "shape": list(hist.shape)}
+        return {"masked": _b64(s["masker"].mask(hist, 0, h.session)), "shape": list(hist.shape)}
 
     @app.post("/apply_splits")
     def apply_splits(m: Splits):
@@ -166,7 +181,10 @@ def aggregate_remote(urls, params: GBDTParams, out_path):
     for p in parties:
         client.post(f"{p.url}/init", json={"params": params.__dict__, "edges": [e.tolist() for e in edges],
                                            "base_score": params.base_score, "participants": names})
-    sa = SecureAggregator(names)          # aggregator side: only sums; it never holds pair seeds
+    keys = {r["name"]: r["public"] for r in (client.get(f"{p.url}/pubkey").json() for p in parties)}
+    for p in parties:                     # relay public keys; each bank derives its pairwise secrets itself
+        client.post(f"{p.url}/peers", json={"publics": keys})
+    sa = SecureAggregator(names, publics=keys)   # aggregator side: public keys and sums only
     model = GBDTModel(params, edges, parties[0].features)
     rng = np.random.RandomState(params.seed)
     t0 = time.time()

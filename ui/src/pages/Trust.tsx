@@ -15,14 +15,17 @@ const LAYERS = [
 ];
 
 const THREATS = [
-  { t: "Aggregator reads a bank's statistics", s: "Protected", d: "Pairwise masks cancel only in the sum; one bank's histogram is never visible." },
+  { t: "Aggregator reads a bank's histograms", s: "Protected", d: "Pairwise masks come from X25519 key agreement between banks; the aggregator holds only public keys and decodes only the sum." },
   { t: "Inference about a small segment from the sum", s: "Mitigated", d: "Min-cell rule: no released histogram cell describes fewer than k accounts." },
   { t: "A bank's broken or poisoned updates", s: "Protected", d: "Two gates exclude outlying updates; tested against label flipping and gradient scaling." },
   { t: "Bank looks up competitors' customers in the registry", s: "Mitigated", d: "Keyed HMAC; the key stays with member banks and production refuses to start without one. Lookups return counts only and are audited." },
   { t: "Membership inference from the final model", s: "Partial", d: "Optional differential privacy, but its accuracy cost is high at this scale. Reported, not hidden." },
   { t: "Compromised aggregator colluding with a bank", s: "Not covered", d: "Out of scope for the prototype; production would use threshold secure aggregation." },
+  { t: "Gate-1 direction vectors", s: "Disclosed", d: "Each tree, every bank sends an unmasked, normalised gradient-direction summary so the aggregator can spot a poisoned update. It reveals which features move a bank's gradients, not accounts." },
+  { t: "Local quantiles for binning", s: "Disclosed", d: "At start-up each bank sends its per-feature quantiles (64 cut-points) to build shared bins: the rough distribution of each feature at that bank." },
+  { t: "Gate-2 probe models", s: "Disclosed", d: "Each bank's small probe model is scored by its peers once per run. Peers see a model trained on that bank's data, not its rows; membership-inference risk is the same as for any shared model." },
 ];
-const TONE: Record<string, string> = { Protected: "text-good", Mitigated: "text-brand", Partial: "text-warn", "Not covered": "text-critical" };
+const TONE: Record<string, string> = { Protected: "text-good", Mitigated: "text-brand", Partial: "text-warn", Disclosed: "text-warn", "Not covered": "text-critical" };
 
 function Delta({ a, b }: { a?: number; b?: number }) {
   if (a == null || b == null) return <span>—</span>;

@@ -26,7 +26,7 @@ from sklearn.metrics import average_precision_score
 from fedshield.fl.gbdt import (GBDTModel, GBDTParams, HistParty, apply_bins,
                                base_score_from_counts, build_tree, local_quantiles,
                                merge_edges)
-from fedshield.fl.privacy import DPAccountant, SecureAggregator
+from fedshield.fl.privacy import DPAccountant, SecureAggregator, make_session
 
 
 @dataclass
@@ -193,9 +193,13 @@ def federate(banks, cfg: FedConfig, feature_names, X_eval=None, y_eval=None, edg
             tree_parties = [hp for hp in tree_parties if hp.name not in gate1_out]
         emit({"stage": "gate1", "round": t + 1, "cos": cos,
               "rejected": gate1_out, "participants": [hp.name for hp in tree_parties]})
-        sa = SecureAggregator([hp.name for hp in tree_parties], session_seed=t) if cfg.secure_agg else None
+        if cfg.secure_agg:
+            maskers, publics = make_session([hp.name for hp in tree_parties])   # bank-side secrets stay in maskers
+            sa = SecureAggregator([hp.name for hp in tree_parties], session_seed=t, publics=publics)
+        else:
+            maskers, sa = {}, None
 
-        def aggregate(hists, _tp=tree_parties, _sa=sa):
+        def aggregate(hists, _tp=tree_parties, _sa=sa, _mk=maskers):
             shape = hists[0].shape
             out = []
             for hp, h in zip(_tp, hists):
@@ -212,9 +216,9 @@ def federate(banks, cfg: FedConfig, feature_names, X_eval=None, y_eval=None, edg
             emit({"stage": "histograms", "round": t + 1,
                   "sent": {hp.name: {"bytes": int(h.nbytes), "features": int(len(hp.allowed))}
                            for hp, h in zip(_tp, out)},
-                  "masked_preview": {hp.name: [int(x) % 100000 for x in _sa.mask(hp.name, h).ravel()[:6]]
+                  "masked_preview": {hp.name: [int(x) % 100000 for x in _mk[hp.name].mask(h, _sa.session, _sa.round).ravel()[:6]]
                                      for hp, h in zip(_tp, out)} if _sa is not None else {}})
-            total = (_sa.unmask_sum([_sa.mask(hp.name, h) for hp, h in zip(_tp, out)], shape)
+            total = (_sa.unmask_sum([_mk[hp.name].mask(h, _sa.session, _sa.round) for hp, h in zip(_tp, out)], shape)
                      if _sa is not None else np.sum(out, axis=0))
             if cfg.min_cell > 0:
                 total = _merge_small_cells(total, np.sum([hp.count_histograms() for hp in _tp], axis=0), cfg.min_cell)

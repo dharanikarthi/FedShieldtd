@@ -1,8 +1,9 @@
 """Privacy layers for the histogram protocol.
 
 SecureAggregator — pairwise additive masking (Bonawitz et al. 2017, without the
-  dropout-recovery part). Each pair of banks derives a shared mask from a
-  pairwise seed; bank i adds it, bank j subtracts it. Values are fixed-point
+  dropout-recovery part). Each pair of banks agrees a secret by X25519 key exchange;
+  the mask is SHAKE-256 of that secret and the query counter. Bank i adds it, bank j
+  subtracts it. The aggregator sees only public keys, so it cannot derive any mask. Values are fixed-point
   encoded into uint64 (mod 2^64) so masks cancel exactly. The aggregator only
   ever sees masked vectors and their (exact) sum.
 
@@ -21,35 +22,63 @@ import numpy as np
 SCALE = 2 ** 24   # fixed-point precision for secure aggregation
 
 
+class PartyKey:
+    """A bank's X25519 key pair for one federation session. The private key never leaves the bank;
+    only the public key is published (via the aggregator) to the other members."""
+
+    def __init__(self):
+        from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        self._sk = X25519PrivateKey.generate()
+        self.public = self._sk.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+
+    def shared(self, peer_public):
+        from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PublicKey
+        return self._sk.exchange(X25519PublicKey.from_public_bytes(peer_public))
+
+
+class BankMasker:
+    """Runs inside a bank. Pairwise mask with peer j = SHAKE-256(ECDH(sk_i, pk_j) || session || query):
+    both banks of a pair derive the same mask, nobody else can (the aggregator sees public keys only)."""
+
+    def __init__(self, name, key, peer_publics):
+        self.name = name
+        self._shared = {o: key.shared(pk) for o, pk in peer_publics.items() if o != name}
+
+    def mask(self, vec, session, query):
+        enc = np.round(vec.ravel() * SCALE).astype(np.int64).view(np.uint64)
+        tag = int(session).to_bytes(8, "little") + int(query).to_bytes(8, "little")
+        for other, sec in self._shared.items():
+            m = np.frombuffer(hashlib.shake_256(sec + tag).digest(8 * enc.size), dtype=np.uint64)
+            enc = enc + m if self.name < other else enc - m       # full 64-bit masks: every bit is hidden
+        return enc
+
+
 class SecureAggregator:
-    def __init__(self, party_names, session_seed=0):
+    """Runs at the operator. Holds only the members' public keys and the query counter."""
+
+    def __init__(self, party_names, session_seed=0, publics=None):
         self.names = list(party_names)
         self.session = session_seed
         self.round = 0
+        self.publics = dict(publics or {})
         self.log = []
 
-    def _seed(self, a, b):
-        key = f"{min(a, b)}|{max(a, b)}|{self.session}|{self.round}".encode()
-        return int.from_bytes(hashlib.sha256(key).digest()[:8], "little")
-
-    def mask(self, name, vec):
-        """Run by the bank: encode + add pairwise masks."""
-        enc = np.round(vec.ravel() * SCALE).astype(np.int64).view(np.uint64)
-        for other in self.names:
-            if other == name:
-                continue
-            m = np.random.default_rng(self._seed(name, other)).integers(
-                0, 2 ** 63, size=enc.size, dtype=np.uint64) * np.uint64(2)
-            enc = enc + m if name < other else enc - m
-        return enc
-
     def unmask_sum(self, masked, shape):
-        """Run by the aggregator: sum masked vectors; masks cancel."""
+        """Sum masked vectors; pairwise masks cancel mod 2^64, leaving only the total."""
         tot = np.zeros_like(masked[0])
         for m in masked:
             tot = tot + m
         self.round += 1
         return (tot.view(np.int64).astype(np.float64) / SCALE).reshape(shape)
+
+
+def make_session(names):
+    """Key set-up for one run: each bank makes a key pair and publishes the public half;
+    each bank then derives its pairwise secrets. Returns (bank-side maskers, public keys)."""
+    keys = {n: PartyKey() for n in names}
+    publics = {n: k.public for n, k in keys.items()}
+    return {n: BankMasker(n, keys[n], publics) for n in names}, publics
 
 
 class DPAccountant:

@@ -29,7 +29,7 @@ from fedshield.config import RESULTS, SEED, WORK
 from fedshield.eval.calibration import (BINS, bin_counts, brier, ece, em_prior, federated_hist_cal,
                                         isotonic_fit, reliability)
 from fedshield.experiments.monitor import psi
-from fedshield.fl.privacy import SecureAggregator
+from fedshield.fl.privacy import SecureAggregator, make_session
 
 BUDGETS = [0.005, 0.01, 0.02, 0.05]
 
@@ -127,9 +127,10 @@ def federated_calibration_section(sc, names, small_mules=25):
     keep_neg = neg.sample(int(len(neg) * len(keep_pos) / max(len(pos), 1)), random_state=SEED)
     c_small = pd.concat([keep_pos, keep_neg])
     vals_cs = {**vals, names[2]: c_small}
-    sa = SecureAggregator(list(names), session_seed=7)
+    maskers, publics = make_session(list(names))
+    sa = SecureAggregator(list(names), session_seed=7, publics=publics)
     counts = {nm: bin_counts(g.score.to_numpy(), g.is_mule.to_numpy(), edges) for nm, g in vals_cs.items()}
-    masked = [sa.mask(nm, counts[nm]) for nm in names]
+    masked = [maskers[nm].mask(counts[nm], 7, 0) for nm in names]
     total = sa.unmask_sum(masked, counts[names[0]].shape)
     assert np.allclose(total, np.sum(list(counts.values()), axis=0), atol=1e-3)
     net = federated_hist_cal([total], edges)

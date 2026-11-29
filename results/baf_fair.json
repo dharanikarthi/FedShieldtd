@@ -1,0 +1,27 @@
+{
+ "single_threshold": {
+  "recall": 0.5444753300903405,
+  "fpr": 0.053751737717245576,
+  "fpr_50plus": 0.1258310460506252,
+  "fpr_under50": 0.03979497233425651,
+  "fpr_ratio_50plus": 3.1619835036876425,
+  "recall_50plus": 0.6926188068756319,
+  "recall_under50": 0.4669137109581789
+ },
+ "per_group_thresholds": {
+  "recall": 0.5257123002084781,
+  "fpr": 0.0546372932673042,
+  "fpr_50plus": 0.058981396767307105,
+  "fpr_under50": 0.053796141558848015,
+  "fpr_ratio_50plus": 1.0963871210500644,
+  "recall_50plus": 0.5146612740141557,
+  "recall_under50": 0.5314981471678136
+ },
+ "thresholds": {
+  "single": 0.5465013731968464,
+  "under50": 0.4776835038370836,
+  "50plus": 0.7224737673252917
+ },
+ "rule": "each age group's threshold gives a 5% false-positive rate on the validation month",
+ "test_applications": 205011
+}

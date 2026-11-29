@@ -80,6 +80,7 @@ class Tree:
     right: np.ndarray
     value: np.ndarray                # leaf value (already scaled by learning rate)
     gain: np.ndarray
+    cover: np.ndarray = None         # hessian mass reaching each node (weights the path attribution)
 
     def predict_bins(self, B):
         node = np.zeros(len(B), dtype=np.int32)
@@ -116,9 +117,30 @@ class GBDTModel:
             np.add.at(g, t.feat[m], t.gain[m])
         return g / max(g.sum(), 1e-12)
 
+    def set_cover(self, X):
+        """Give trees trained before cover was recorded a cover: the number of reference rows
+        (e.g. a sample of training accounts) reaching each node."""
+        B = apply_bins(X, self.edges)
+        for t in self.trees:
+            if getattr(t, "cover", None) is not None:
+                continue
+            c = np.zeros(len(t.feat))
+            node = np.zeros(len(B), dtype=np.int32)
+            np.add.at(c, node, 1)
+            for _ in range(self.params.max_depth + 1):
+                inner = t.feat[node] >= 0
+                if not inner.any():
+                    break
+                idx = np.where(inner)[0]
+                n = node[idx]
+                node[idx] = np.where(B[idx, t.feat[n]] <= t.thr[n], t.left[n], t.right[n])
+                np.add.at(c, node[idx], 1)
+            t.cover = c
+
     def contributions(self, X):
-        """Per-feature contribution (Saabas path attribution) — exact for each
-        prediction, sums to raw score minus bias. Used for per-alert reasons."""
+        """Per-feature contribution: Saabas path attribution with cover-weighted node expectations
+        (the same expectations TreeSHAP uses). Exact for each prediction: sums to raw score minus the
+        model's expected score. It is not TreeSHAP: credit goes to the features on the path in order."""
         B = apply_bins(X, self.edges)
         contrib = np.zeros((len(B), len(self.feature_names)))
         for t in self.trees:
@@ -138,11 +160,16 @@ class GBDTModel:
 
 
 def _node_means(t):
-    """Cover-free approximation: a node's mean = average of its children's means."""
+    """Expected output at each node: children's means weighted by the hessian mass (cover) that
+    reaches each child. Trees without cover (older models) get it from set_cover(); as a last resort
+    an even split is used."""
     mean = t.value.astype(float).copy()
+    cov = getattr(t, "cover", None)
     for n in range(len(t.feat) - 1, -1, -1):
         if t.feat[n] >= 0:
-            mean[n] = 0.5 * (mean[t.left[n]] + mean[t.right[n]])
+            l, r = t.left[n], t.right[n]
+            wl, wr = (cov[l], cov[r]) if cov is not None and cov[l] + cov[r] > 0 else (1.0, 1.0)
+            mean[n] = (wl * mean[l] + wr * mean[r]) / (wl + wr)
     return mean
 
 
@@ -238,6 +265,7 @@ def build_tree(parties, aggregate, params: GBDTParams, rng, on_level=None):
     for p in parties:
         p.allowed = allowed          # only these features' histograms leave the bank
     feat, thr, left, right, value, gain = [-1], [0], [-1], [-1], [0.0], [0.0]
+    cover = [0.0]
     open_nodes = [0]
     for depth in range(params.max_depth + 1):
         if not open_nodes:
@@ -249,20 +277,21 @@ def build_tree(parties, aggregate, params: GBDTParams, rng, on_level=None):
         splits, nxt = {}, []
         for i, n in enumerate(open_nodes):
             leaf_val = -params.learning_rate * Gt[i] / (Ht[i] + params.reg_lambda)
+            cover[n] = float(Ht[i])
             if depth == params.max_depth or not np.isfinite(g[i]) or g[i] <= params.min_gain:
                 value[n] = leaf_val
                 continue
             l, r = len(feat), len(feat) + 1
             for _ in range(2):
                 feat.append(-1); thr.append(0); left.append(-1); right.append(-1)
-                value.append(0.0); gain.append(0.0)
+                value.append(0.0); gain.append(0.0); cover.append(0.0)
             feat[n], thr[n], left[n], right[n], gain[n] = int(f[i]), int(b[i]), l, r, float(g[i])
             splits[n] = (int(f[i]), int(b[i]), l, r)
             nxt += [l, r]
         for p in parties:
             p.apply_splits(splits)
         open_nodes = nxt
-    tree = Tree(*(np.asarray(a) for a in (feat, thr, left, right, value, gain)))
+    tree = Tree(*(np.asarray(a) for a in (feat, thr, left, right, value, gain)), cover=np.asarray(cover, dtype=float))
     tree.feat = tree.feat.astype(np.int32); tree.thr = tree.thr.astype(np.int32)
     tree.left = tree.left.astype(np.int32); tree.right = tree.right.astype(np.int32)
     for p in parties:

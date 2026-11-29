@@ -81,7 +81,7 @@ flowchart LR
 | BAF Base, account opening (fraud caught at 5% false positives, mean per bank) | 3 | 49.3% | **49.3%** | 54.0% |
 | BAF + one simulated outside intelligence feed | 3 | | **50.7%** | |
 
-On application data the shared model matches each bank alone rather than beating it (Aster +0.3, Banyan +0.7, Cedar −1.1 points). Its value at account opening is reach: a small bank gets this level without building its own model. Older applicants receive 2.6–3.6× more false flags than younger ones in every model, the bias BAF was designed to expose.
+On application data the shared model matches each bank alone rather than beating it (Aster +0.3, Banyan +0.7, Cedar −1.1 points). Its value at account opening is reach: a small bank gets this level without building its own model. Older applicants receive 2.6–3.6× more false flags than younger ones in every model, the bias BAF was designed to expose. A separate threshold per age group brings this from 3.16× to 1.10×, at a cost of 1.8 points of recall (`experiments/baf_fair.py`).
 
 ### Where it pays off
 
@@ -253,8 +253,10 @@ Set `FQDN` in the script to your VM's DNS name. A fresh server starts with each 
 ## ⚠️ Limits
 
 - Member banks are partitions of one dataset; real banks differ more, which usually helps federation.
+- The Stage-1 prototype's figures (AUPRC 0.527 / 0.542) did not reproduce; FedShield was rebuilt and every number here regenerates from code ([docs/SESSION_LOG.md](docs/SESSION_LOG.md)).
+- What the aggregator does see (Gate-1 direction vectors, per-feature quantiles, Gate-2 probe models) is listed in [docs/SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md). Dropout recovery is not implemented.
 - EFRM, AML, law-enforcement and the outside intelligence feeds are simulated; no public feed exists. Their coverage and false-hit rates are stated parameters.
-- Explanations are tree-path attributions, a fast approximation to TreeSHAP.
+- Explanations are path attributions (Saabas) with cover-weighted node expectations. They add up exactly to each score but are not Shapley values.
 - Formal differential privacy costs a lot at this data size (AUC-PR 0.69 → 0.08–0.23 at ε 16–64). It is available but off by default.
 - Tried and left off because they gave no reliable gain: graph PageRank and ring features, clean-cohort training, and retraining on analyst feedback.
 - Demo sign-in uses fixed personas and HMAC tokens, not an identity provider.

@@ -5,7 +5,7 @@ The full raw transcript is kept **locally** in `chat_history/` (gitignored, beca
 paths and session metadata).
 
 ## 1. Starting point
-- The original PoC (`fedshield (1).ipynb`, `FedShield.pdf`) claimed AUPRC 0.527 / 0.542. The notebook really showed 0.282,
+- The original PoC (now `notebooks/archive/stage1_poc.ipynb`, and the Stage-1 PDF) claimed AUPRC 0.527 / 0.542. The notebook really showed 0.282,
   and the shipped CSVs came from an older "FINDA" notebook. Decision: rebuild, and report only numbers that the code reproduces.
 
 ## 2. Decisions
