@@ -366,6 +366,8 @@ flowchart LR
     F --> E["3 · Experiments<br/>federation, leakage"] --> P["4 · Patterns &<br/>demo cases"] --> APP["5 · API + UI<br/>:8000"]
 ```
 
+**Quick start on Windows:** double-click `run.bat`. It creates `.venv`, unpacks `deploy/fedshield_work.zip` into `work/` if needed, builds the UI and opens http://127.0.0.1:8000 (logins `bank_a`, `bank_b`, `bank_c`, `admin`, `rbi`; password `fedshield`). The model bundle is not in git (see Deployment).
+
 ```bash
 python -m venv .venv && .venv/Scripts/pip install -r requirements.txt     # Windows; use .venv/bin on Linux/Mac
 
