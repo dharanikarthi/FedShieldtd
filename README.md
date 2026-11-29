@@ -134,6 +134,16 @@ Why three banks? Three is the smallest network where secure aggregation protects
 
 Every page fits one screen: long pages are split into chapters (↑ ↓ to move), and the officer works the queue with `j` / `k`.
 
+### 🧮 Feature store
+
+Every feature is written once as a definition: family, plain meaning, formula and a machine spec (aggregate, rolling-window peak, daily, derived) over one canonical event table that both NFPC and AMLworld map onto. A compiler turns the definitions into DuckDB SQL for each bank's **offline store** (point-in-time, versioned, with a manifest and contract checks) and into per-event updates for the **online store** used in live scoring.
+
+- 51 NFPC features are written as definitions; on 14,443 accounts **all 51 reproduce the production feature table exactly**, and the online store equals the offline store on every one.
+- The **Feature store** page lists all 181 model features (plus AMLworld and BAF fields) by family, with formula, compiled SQL or the production code line, per-bank statistics, how well each separates mules, and its share of the model's attributions.
+- The **Data processing** page plays each dataset's pipeline step by step with real counts: raw tables → joins → events → one row per account → leakage guard → banks → splits → training.
+
+`fedshield/fstore/` · build with `python -m fedshield.fstore.build`.
+
 ### 🛰️ Outside intelligence
 
 FedShield accepts outside lists a bank already has or can subscribe to: cyber-crime complaints, a payments-network mule list, telecom SIM-swap signals, device-fingerprint reuse and the bank's own deny-list. Each becomes one record (identifier kind, keyed HMAC digest, source, confidence, date) before it is matched, so raw identifiers never leave their owner. Each feed's weight is learned from how often analysts confirm its hits. The demo feeds are **simulated** (`fedshield/intel.py`); real ones need data agreements.

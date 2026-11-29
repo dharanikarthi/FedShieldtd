@@ -578,7 +578,31 @@ def theatre():
 
 @app.get("/api/experiments")
 def experiments():
-    return _load()["results"]
+    return {k: v for k, v in _load()["results"].items() if k not in ("feature_catalogue", "lineage")}
+
+
+@app.get("/api/fstore")
+def fstore(dataset: str = "nfpc", sess=Depends(session)):
+    """Feature store catalogue: definitions, formulas, per-bank statistics, parity. Aggregates only."""
+    cat = _load()["results"].get("feature_catalogue")
+    if not cat:
+        raise HTTPException(404, "run: python -m fedshield.fstore.build")
+    d = cat["datasets"].get(dataset)
+    if not d:
+        raise HTTPException(404, f"dataset {dataset!r} not in the catalogue")
+    feats = d["features"]
+    if sess["role"] == "bank":      # a bank sees its own column of the per-bank statistics only
+        feats = [{**f, "stats": {**f["stats"], "per_bank": {k: v for k, v in f["stats"]["per_bank"].items() if k == sess["bank"]}}} for f in feats]
+    return {"version": cat["version"], "families": cat["families"], "datasets": list(cat["datasets"]), "dataset": dataset,
+            "unit": d["unit"], "features": feats, "materialised": d.get("materialised")}
+
+
+@app.get("/api/lineage")
+def lineage():
+    d = _load()["results"].get("lineage")
+    if not d:
+        raise HTTPException(404, "run: python -m fedshield.fstore.build")
+    return d
 
 
 # ------------------------------------------------------------------ live stream

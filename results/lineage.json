@@ -1,0 +1,319 @@
+{
+ "nfpc": {
+  "name": "NFPC Phase-2",
+  "unit": "account",
+  "licence": "CC BY-NC-SA 4.0",
+  "steps": [
+   {
+    "k": "raw",
+    "title": "Raw tables",
+    "what": "Ten tables: accounts, customers, linkage, demographics, products, branch, extra account fields, labels, and two transaction tables in parts.",
+    "counts": {
+     "tables": {
+      "accounts": {
+       "rows": 160153,
+       "cols": 22
+      },
+      "customers": {
+       "rows": 159416,
+       "cols": 14
+      },
+      "customer_account_linkage": {
+       "rows": 160153,
+       "cols": 2
+      },
+      "demographics": {
+       "rows": 159416,
+       "cols": 9
+      },
+      "product_details": {
+       "rows": 159416,
+       "cols": 11
+      },
+      "branch": {
+       "rows": 9000,
+       "cols": 9
+      },
+      "accounts-additional": {
+       "rows": 160153,
+       "cols": 2
+      },
+      "train_labels": {
+       "rows": 96091,
+       "cols": 5
+      },
+      "test_accounts": {
+       "rows": 64062,
+       "cols": 1
+      }
+     },
+     "transactions": 397875323,
+     "transaction_files": 396,
+     "transactions_additional": 397875323
+    }
+   },
+   {
+    "k": "ingest",
+    "title": "Join and shard",
+    "what": "transactions \u2a1d transactions_additional on transaction id; written as shards by account range so ~400M rows are processed out of core with DuckDB.",
+    "counts": {
+     "rows": 397875323,
+     "shards": 21,
+     "files": 436
+    },
+    "code": "fedshield/ingest/nfpc.py"
+   },
+   {
+    "k": "events",
+    "title": "Canonical events",
+    "what": "Each transaction becomes (account, time, amount, credit/debit, channel, counterparty, merchant category, balance, device): the shape every feature definition is written against.",
+    "counts": {
+     "columns": 13
+    },
+    "code": "fedshield/fstore/events.py"
+   },
+   {
+    "k": "behaviour",
+    "title": "Transactions \u2192 one row per account",
+    "what": "Group each account's transactions: totals, shares, distinct counts, rolling-window peaks (busiest 1h / 1d / 7d), daily and dormancy patterns, pass-through.",
+    "counts": {
+     "families": {
+      "kyc": 47,
+      "velocity": 22,
+      "channel": 21,
+      "flow": 13,
+      "lifecycle": 12,
+      "volume": 12,
+      "amount": 12,
+      "balance": 10,
+      "timing": 10,
+      "device": 9,
+      "counterparty": 8,
+      "network": 5
+     }
+    },
+    "code": "fedshield/features/nfpc.py, nfpc_v2.py"
+   },
+   {
+    "k": "static",
+    "title": "Master table",
+    "what": "accounts \u2a1d linkage \u2a1d customers \u2a1d demographics \u2a1d products \u2a1d branch \u2a1d extra fields. Derived: account age, days since KYC, mobile changed after opening, PIN mismatches, accounts per customer, scheme flags.",
+    "counts": {
+     "accounts": 96091
+    },
+    "code": "fedshield/features/nfpc_master.py"
+   },
+   {
+    "k": "guard",
+    "title": "Leakage guard",
+    "what": "Columns that exist only because an account was caught are blocked: freeze dates, account status, mule flag date, alert reason, flagging branch.",
+    "counts": {
+     "blocked": 13
+    },
+    "code": "fedshield/features/nfpc_master.py BLOCKED"
+   },
+   {
+    "k": "labels",
+    "title": "Label confidence",
+    "what": "Mule labels with implausible evidence are down-weighted (not dropped); frozen 'legitimate' accounts get weight 0.3.",
+    "counts": {
+     "mules": 2683,
+     "accounts": 96091
+    }
+   },
+   {
+    "k": "banks",
+    "title": "Split into member banks",
+    "what": "Branch states assigned greedily so the three banks hold about 40 / 35 / 25% of accounts. Each bank computes features on its own accounts only.",
+    "counts": {
+     "Bank-A": {
+      "accounts": 38205,
+      "mules": 1036,
+      "states": 9
+     },
+     "Bank-B": {
+      "accounts": 33399,
+      "mules": 1002,
+      "states": 8
+     },
+     "Bank-C": {
+      "accounts": 24487,
+      "mules": 645,
+      "states": 6
+     }
+    }
+   },
+   {
+    "k": "split",
+    "title": "Train / validation / test",
+    "what": "Stratified split inside every bank; thresholds picked on validation, numbers reported on test.",
+    "counts": {
+     "train": 67266,
+     "test": 19217,
+     "val": 9608
+    }
+   },
+   {
+    "k": "train",
+    "title": "Federated training",
+    "what": "Histogram GBDT: banks send masked gradient histograms, the aggregator decodes only their sum, two gates exclude a poisoned bank.",
+    "counts": {
+     "features": 181,
+     "result_auprc": 0.7792845883213958
+    }
+   }
+  ]
+ },
+ "aml": {
+  "name": "IBM AMLworld HI-Small",
+  "unit": "account",
+  "licence": "CDLA-Sharing 1.0",
+  "steps": [
+   {
+    "k": "raw",
+    "title": "Raw files",
+    "what": "One transaction CSV (time, from bank/account, to bank/account, amounts, currencies, payment format, is-laundering) and an accounts file.",
+    "counts": {
+     "transactions": 5078345,
+     "accounts": 515088
+    }
+   },
+   {
+    "k": "normalise",
+    "title": "Normalise",
+    "what": "Amounts converted to USD, accounts and banks given integer ids, laundering patterns attached from the pattern file.",
+    "counts": {
+     "bank_ids": 30528,
+     "entities": 0
+    },
+    "code": "fedshield/ingest/aml.py"
+   },
+   {
+    "k": "banks",
+    "title": "Group bank IDs into 5 members",
+    "what": "\u224830k AMLworld bank IDs grouped into 5 members by a stable hash. A member sees only transactions touching its own accounts.",
+    "counts": {
+     "Bank-A": {
+      "accounts": 112026,
+      "laundering": 1557
+     },
+     "Bank-B": {
+      "accounts": 100680,
+      "laundering": 1188
+     },
+     "Bank-C": {
+      "accounts": 104384,
+      "laundering": 1295
+     },
+     "Bank-D": {
+      "accounts": 97709,
+      "laundering": 1120
+     },
+     "Bank-E": {
+      "accounts": 100289,
+      "laundering": 1197
+     }
+    }
+   },
+   {
+    "k": "events",
+    "title": "Two legs per transfer",
+    "what": "Each transfer becomes a debit event for the sender and a credit event for the receiver, so the same feature definitions run here.",
+    "counts": {
+     "events": 10156690
+    },
+    "code": "fedshield/fstore/events.py"
+   },
+   {
+    "k": "behaviour",
+    "title": "One row per account",
+    "what": "In/out volumes, fan-in / fan-out, pass-through, time to forward money, night share, payment formats, currencies.",
+    "counts": {
+     "features": 32
+    }
+   },
+   {
+    "k": "registry",
+    "title": "Registry features",
+    "what": "Hashed links to accounts confirmed at other members, and same-owner (KYC entity) links across banks.",
+    "counts": {}
+   },
+   {
+    "k": "chains",
+    "title": "Chain test",
+    "what": "Real laundering chains that cross 3 or more banks: how many does each setup interrupt?",
+    "counts": {
+     "chains_total": 1843,
+     "spanning_3plus_banks": 281,
+     "evaluated": 202,
+     "interrupted": {
+      "each_bank_alone": 0.604,
+      "fedshield_registry": 0.8069
+     }
+    }
+   }
+  ]
+ },
+ "baf": {
+  "name": "BAF Base (NeurIPS 2022)",
+  "unit": "application",
+  "licence": "CC BY-NC-SA 4.0",
+  "steps": [
+   {
+    "k": "raw",
+    "title": "Raw file",
+    "what": "One row per bank-account application: 31 fields (income, address history, device, session, velocity counts\u2026) and a fraud label.",
+    "counts": {
+     "applications": 1000000,
+     "fraud": 11029
+    }
+   },
+   {
+    "k": "clean",
+    "title": "Clean",
+    "what": "BAF codes missing values as \u22121; the value is kept and a *_missing flag added. Categories one-hot encoded.",
+    "counts": {
+     "columns": 61
+    },
+    "code": "fedshield/ingest/baf.py"
+   },
+   {
+    "k": "banks",
+    "title": "Split into 3 members",
+    "what": "No institution field exists, so members are formed from payment_type (product mix differs by institution).",
+    "counts": {
+     "Bank-A": {
+      "applications": 258249,
+      "fraud": 1364
+     },
+     "Bank-B": {
+      "applications": 370554,
+      "fraud": 4169
+     },
+     "Bank-C": {
+      "applications": 371197,
+      "fraud": 5496
+     }
+    }
+   },
+   {
+    "k": "time",
+    "title": "Time split (BAF paper protocol)",
+    "what": "Train months 0\u20134, validate month 5, test months 6\u20137.",
+    "counts": {
+     "train": 675666,
+     "validate": 119323,
+     "test": 205011
+    }
+   },
+   {
+    "k": "train",
+    "title": "Federated training and fairness",
+    "what": "Recall at a 5% false-positive rate; false-positive ratio for applicants aged 50+.",
+    "counts": {
+     "fed_recall_5fpr": 0.5243224461431549
+    }
+   }
+  ]
+ }
+}

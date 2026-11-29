@@ -16,6 +16,8 @@ import Trust from "./pages/Trust";
 import Datasets from "./pages/Datasets";
 import Lab from "./pages/Lab";
 import Intel from "./pages/Intel";
+import FeatureStore from "./pages/FeatureStore";
+import Processing from "./pages/Processing";
 import { Fit } from "./components/layout";
 
 type Item = { to: string; label: string; icon: string; el: JSX.Element; hint: string; full?: boolean };
@@ -27,6 +29,8 @@ const UNDERSTAND: Item[] = [
   { to: "/scam-simulator", label: "Scam simulator", icon: "spark", el: <Simulator />, hint: "Follow a real scam across three banks: alone vs FedShield", full: true },
   { to: "/simulation-lab", label: "Simulation lab", icon: "flask", el: <Lab />, hint: "Replay attacks, scam waves and onboarding failures, step by step" },
   { to: "/how-it-works", label: "How it works", icon: "play", el: <Theatre />, hint: "Animated federated training, replayed from real runs", full: true },
+  { to: "/feature-store", label: "Feature store", icon: "layers", el: <FeatureStore />, hint: "Every feature: family, formula, per-bank statistics, and how it separates mules", full: true },
+  { to: "/data-processing", label: "Data processing", icon: "cpu", el: <Processing />, hint: "Step by step: how each dataset was turned into one row per account", full: true },
   { to: "/data-sources", label: "Data sources", icon: "layers", el: <Datasets />, hint: "How NFPC, AMLworld and BAF plug into the same federation", full: true },
   { to: "/evidence", label: "Evidence", icon: "chart", el: <Results />, hint: "Every experiment, metric and limitation", full: true },
   { to: "/trust", label: "Deployment & trust", icon: "lock", el: <Trust />, hint: "Architecture, stress tests, threat model, governance, cost", full: true },
