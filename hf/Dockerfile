@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl unzip && r
 RUN useradd -m -u 1000 user
 WORKDIR /app
 COPY --from=ui /src/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --retries 10 --timeout 120 -r requirements.txt
 COPY --from=ui /src/fedshield fedshield
 COPY --from=ui /src/results results
 COPY --from=ui /src/contracts contracts

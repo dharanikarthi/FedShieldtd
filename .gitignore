@@ -41,3 +41,8 @@ archive/
 # confidential reference material and raw NFPC drop: NEVER commit
 other docs/
 nfpc/
+
+# hackathon submission forms (personal contact details): keep local
+FinTech_Hackathon_*.pdf
+FinTech_Hackathon_*.pptx
+ui_test_shots/

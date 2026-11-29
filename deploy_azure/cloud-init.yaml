@@ -1,0 +1,22 @@
+#cloud-config
+# FedShield on an Ubuntu VM: installs Docker, builds the app from GitHub (code + v1.0.0 model bundle)
+# with hf/Dockerfile, and serves it on port 80. Restarts automatically after a reboot.
+package_update: true
+packages:
+  - docker.io
+  - git
+write_files:
+  - path: /opt/fedshield/run.sh
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      set -e
+      cd /opt/fedshield
+      rm -rf src && git clone --depth 1 https://github.com/dharanikarthi/FedShieldtd.git src
+      docker build -t fedshield -f src/hf/Dockerfile src/hf
+      SECRET=$(cat /opt/fedshield/secret 2>/dev/null || (head -c 48 /dev/urandom | base64 | tr -d '\n' | tee /opt/fedshield/secret))
+      docker rm -f fedshield 2>/dev/null || true
+      docker run -d --name fedshield --restart unless-stopped -p 80:7860 -e FEDSHIELD_SECRET="$SECRET" fedshield
+runcmd:
+  - systemctl enable --now docker
+  - /opt/fedshield/run.sh > /var/log/fedshield-deploy.log 2>&1
