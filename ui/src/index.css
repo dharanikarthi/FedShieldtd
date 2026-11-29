@@ -35,3 +35,6 @@ table.data td { @apply px-3 py-2 border-b border-line text-sm; }
 /* grid/flex children must be allowed to shrink, or charts force horizontal scroll on phones */
 .grid > * { min-width: 0; }
 html, body { overflow-x: hidden; }
+
+@keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

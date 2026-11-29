@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { ROLE_ACCENT, Session, get, session, setSession } from "./api";
+import { ROLE_ACCENT, Session, bn, get, session, setSession } from "./api";
 import { Icon, Logo } from "./components/icons";
 import Console from "./pages/Console";
 import Federation from "./pages/Federation";
@@ -13,6 +13,8 @@ import Supervisor from "./pages/Supervisor";
 import Theatre from "./pages/Theatre";
 import Simulator from "./pages/Simulator";
 import Trust from "./pages/Trust";
+import Datasets from "./pages/Datasets";
+import Lab from "./pages/Lab";
 
 type Item = { to: string; label: string; icon: string; el: JSX.Element; hint: string };
 type Group = { title: string; items: Item[] };
@@ -21,7 +23,9 @@ type Group = { title: string; items: Item[] };
 const OVERVIEW: Item = { to: "/", label: "Overview", icon: "home", el: <Overview />, hint: "What FedShield does and the headline results" };
 const UNDERSTAND: Item[] = [
   { to: "/scam-simulator", label: "Scam simulator", icon: "spark", el: <Simulator />, hint: "Follow a real scam across three banks: alone vs FedShield" },
+  { to: "/simulation-lab", label: "Simulation lab", icon: "flask", el: <Lab />, hint: "Replay attacks, scam waves and onboarding failures, step by step" },
   { to: "/how-it-works", label: "How it works", icon: "play", el: <Theatre />, hint: "Animated federated training, replayed from real runs" },
+  { to: "/data-sources", label: "Data sources", icon: "layers", el: <Datasets />, hint: "How NFPC, AMLworld and BAF plug into the same federation" },
   { to: "/evidence", label: "Evidence", icon: "chart", el: <Results />, hint: "Every experiment, metric and limitation" },
   { to: "/trust", label: "Deployment & trust", icon: "lock", el: <Trust />, hint: "Architecture, stress tests, threat model, governance, cost" },
 ];
@@ -44,6 +48,7 @@ const ROLE_NAME = { bank: "Bank fraud officer", admin: "Network operator", rbi: 
 const TOUR = [
   { to: "/", ms: 11000, cap: "The problem: mule money crosses banks, but each bank only sees its own accounts." },
   { to: "/scam-simulator?autoplay", ms: 11000, cap: "A real scam, two outcomes: each bank alone vs the same banks with FedShield." },
+  { to: "/simulation-lab", ms: 9000, cap: "Simulation lab: a member bank turns malicious, and the gates exclude it in the same round." },
   { to: "/how-it-works?autoplay", ms: 34000, cap: "How it works: banks train together and only masked summaries move. A small bank gets the network's model on day one." },
   { to: "/evidence", ms: 9000, cap: "Every number is reproducible, and the limitations are reported too." },
   { to: "/trust", ms: 10000, cap: "Deployment: who runs it, what it survives, what it does not protect, and what it costs." },
@@ -93,8 +98,8 @@ export default function App() {
   async function runProbe() {
     const t = me?.probe_target;
     if (!t) return;
-    try { await get(`/accounts/${t.account_id}`); setProbe(`Unexpected: ${t.bank} account was returned`); }
-    catch (e: any) { setProbe(`${e.status} Forbidden — ${s!.bank} asked for ${t.account_id} (${t.bank}) and the server refused.`); }
+    try { await get(`/accounts/${t.account_id}`); setProbe(`Unexpected: ${bn(t.bank)} account was returned`); }
+    catch (e: any) { setProbe(`${e.status} Forbidden — ${bn(s!.bank)} asked for ${t.account_id} (${bn(t.bank)}) and the server refused.`); }
     setTimeout(() => setProbe(undefined), 7000);
   }
 
@@ -148,7 +153,7 @@ export default function App() {
               {all.map((n) => <option key={n.to} value={n.to}>{n.label}</option>)}
             </select>
             <div className="ml-auto hidden md:flex items-center gap-2">
-              <span className="text-[11px] px-2 py-1 rounded-md border border-line text-ink-2">Demo · NFPC Phase-2 · 96,091 accounts</span>
+              <span className="text-[11px] px-2 py-1 rounded-md border border-line text-ink-2">NFPC Phase-2 · 96,091 accounts · fictional banks</span>
               {s.role === "bank" && (
                 <span className={`text-[11px] px-2 py-1 rounded-md border ${me?.deployed ? "border-good/50 text-good bg-good/5" : "border-line text-ink-2"}`}>
                   {me?.deployed ? "● Federated model live" : "○ Local model only"}

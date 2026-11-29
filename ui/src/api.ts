@@ -51,3 +51,15 @@ export const ROLE_ACCENT = (s: Session | null) =>
 // Resolve a theme variable to a concrete colour (for libraries that can't read CSS vars, e.g. cytoscape)
 export const cssColor = (v: string) =>
   v.replace(/var\((--[\w-]+)\)/g, (_, n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#888");
+
+// Fictional member banks (display only; internal ids stay "Bank-A" etc.). Not real institutions.
+export type BankProfile = { name: string; short: string; kind: string; city: string; tier: string; mono: string };
+export const BANKS: Record<string, BankProfile> = {
+  "Bank-A": { name: "Aster Bank", short: "Aster", kind: "Large private bank", city: "Delhi NCR", tier: "Tier 1 · 38k accounts", mono: "AS" },
+  "Bank-B": { name: "Banyan Bank", short: "Banyan", kind: "Public-sector bank", city: "Odisha", tier: "Tier 1 · 33k accounts", mono: "BN" },
+  "Bank-C": { name: "Cedar Co-operative Bank", short: "Cedar Co-op", kind: "Urban co-operative bank", city: "Karnataka", tier: "Small bank · few labelled mules", mono: "CD" },
+  "Bank-D": { name: "Deodar Bank", short: "Deodar", kind: "Regional bank", city: "simulated", tier: "", mono: "DD" },
+  "Bank-E": { name: "Elm Small Finance Bank", short: "Elm SFB", kind: "Small finance bank", city: "simulated", tier: "", mono: "EL" },
+};
+/** Display name for an internal bank id; passes anything else through. */
+export const bn = (id?: string | null, short = false) => (id && BANKS[id] ? (short ? BANKS[id].short : BANKS[id].name) : id ?? "");

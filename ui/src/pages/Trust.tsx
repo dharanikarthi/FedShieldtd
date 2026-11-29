@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { BANK_COLOR, get, pct } from "../api";
+import { BANK_COLOR, bn, get, pct } from "../api";
 import { Icon } from "../components/icons";
 import { Section } from "../components/ui";
 
@@ -67,11 +67,11 @@ export default function Trust() {
         <>
           <Section title="Stress test: banks are not identical" sub="Real NFPC features. AUC-PR on each bank's own held-out accounts; compact model.">
             <table className="data w-full">
-              <thead><tr><th>Scenario</th>{banks.map((b) => <th key={b} style={{ color: BANK_COLOR[b] }}>{b}: alone → FedShield</th>)}</tr></thead>
+              <thead><tr><th>Scenario</th>{banks.map((b) => <th key={b} style={{ color: BANK_COLOR[b] }}>{bn(b, true)}: alone → FedShield</th>)}</tr></thead>
               <tbody>
                 {[["Identical schemas (baseline)", g.baseline],
-                  [`${g.schema.missing_features.bank} lacks ${g.schema.missing_features.features_missing} of its features`, g.schema.missing_features.per_bank],
-                  [`${g.schema.noisy_measurement.bank} measures every value with ±25% error`, g.schema.noisy_measurement.per_bank]].map(([lab, pb]: any) => (
+                  [`${bn(g.schema.missing_features.bank, true)} lacks ${g.schema.missing_features.features_missing} of its features`, g.schema.missing_features.per_bank],
+                  [`${bn(g.schema.noisy_measurement.bank, true)} measures every value with ±25% error`, g.schema.noisy_measurement.per_bank]].map(([lab, pb]: any) => (
                   <tr key={lab}><td>{lab}</td>{banks.map((b) => (
                     <td key={b}>{pb[b].local.toFixed(3)} → <b>{pb[b].federated.toFixed(3)}</b> <span className="text-xs">(<Delta a={pb[b].local} b={pb[b].federated} />)</span></td>
                   ))}</tr>
@@ -82,16 +82,16 @@ export default function Trust() {
           </Section>
 
           <div className="grid lg:grid-cols-2 gap-5">
-            <Section title="in-bank model companion: does the network add lift?" sub="Input = the bank's own model score (cross-fitted). FedShield adds the network signal on top.">
+            <Section title="Companion mode: does the network add lift to a bank's own model?" sub="Input = the bank's own model score (cross-fitted). FedShield adds the network signal on top.">
               <table className="data w-full">
                 <thead><tr><th>Bank</th><th>Own model alone</th><th>Own model + FedShield</th><th>Lift</th></tr></thead>
                 <tbody>{banks.map((b) => (
-                  <tr key={b}><td style={{ color: BANK_COLOR[b] }}>{b}</td><td>{g.companion[b].own_model_alone.toFixed(3)}</td>
+                  <tr key={b}><td style={{ color: BANK_COLOR[b] }}>{bn(b, true)}</td><td>{g.companion[b].own_model_alone.toFixed(3)}</td>
                     <td className="font-medium">{g.companion[b].own_model_plus_fedshield.toFixed(3)}</td>
                     <td><Delta a={g.companion[b].own_model_alone} b={g.companion[b].own_model_plus_fedshield} /></td></tr>
                 ))}</tbody>
               </table>
-              <p className="text-xs text-ink-muted mt-2">Honest result: the lift is clear for the bank with the weakest own model and roughly neutral where the own model is already strong. The larger value of the network is the cross-bank signal (condition 2) and the cold start for small banks. In deployment the input is the bank's the in-bank model score; here a local model stands in for it.</p>
+              <p className="text-xs text-ink-muted mt-2">Honest result: the lift is clear for the bank with the weakest own model and roughly neutral where the own model is already strong. The larger value of the network is the cross-bank signal (condition 2) and the cold start for small banks. In deployment the input is the bank's existing mule-model score; here a local model stands in for it.</p>
             </Section>
 
             <Section title="Three-condition alert engine" sub={`Canonical model, held-out accounts. Base rate ${pct(g.alerts.base_rate)}. Condition 2 = rare counterparties shared with confirmed mules, top 3% of training accounts.`}>
@@ -112,7 +112,7 @@ export default function Trust() {
           <div className="grid lg:grid-cols-2 gap-5">
             <Section title="Privacy rule cost: min-cell (k-anonymity)" sub="No released histogram cell may describe fewer than k accounts.">
               <table className="data w-full">
-                <thead><tr><th>Rule</th>{banks.map((b) => <th key={b}>{b}</th>)}</tr></thead>
+                <thead><tr><th>Rule</th>{banks.map((b) => <th key={b}>{bn(b, true)}</th>)}</tr></thead>
                 <tbody>
                   <tr><td>Off</td>{banks.map((b) => <td key={b}>{g.baseline[b].federated.toFixed(3)}</td>)}</tr>
                   {Object.entries(g.min_cell).map(([k, pb]: any) => (
@@ -164,7 +164,7 @@ export default function Trust() {
             {[["Public good core", "The federation and registry are run as shared infrastructure, like other DPI."],
               ["Tiered membership", "Large banks pay a membership fee scaled by size; co-operative banks and RRBs join at low or no cost, because their data adds the most new patterns."],
               ["Contribution credits", "Banks whose data improves others (measured leave-one-out lift) earn fee credits."],
-              ["Integration partners", "Fraud-platform vendors integrate the bank-side node into existing EFRM and in-bank model stacks."]].map(([h, d]) => (
+              ["Integration partners", "Fraud-platform vendors integrate the bank-side node into existing EFRM and AML stacks."]].map(([h, d]) => (
               <li key={h} className="flex gap-2"><Icon name="check" size={14} className="text-good mt-1" /><span><b className="text-ink">{h}.</b> {d}</span></li>
             ))}
           </ul>
@@ -185,7 +185,7 @@ function ContractPanel({ c }: { c: any }) {
           {c.reports.map((r: any) => (
             <Fragment key={r.bank}>
               <tr>
-                <td>{r.bank}</td><td>{r.pass}</td><td className={r.fail ? "text-critical font-medium" : ""}>{r.fail}</td><td>{r.missing}</td>
+                <td>{bn(r.bank, true)}</td><td>{r.pass}</td><td className={r.fail ? "text-critical font-medium" : ""}>{r.fail}</td><td>{r.missing}</td>
                 <td>{r.ready_to_join ? <span className="text-good font-medium">Yes</span> : <span className="text-critical font-medium">Fix first</span>}</td>
                 <td>{r.checks.length > 0 && <button className="btn text-xs" onClick={() => setOpen(open === r.bank ? null : r.bank)}>{open === r.bank ? "Hide" : "Show issues"}</button>}</td>
               </tr>
@@ -214,7 +214,7 @@ function MonitorPanel({ m }: { m: any }) {
       <Section title="Can a bank rely on it? Release rule with rollback" sub={m.releases.rule}>
         <div className="flex flex-wrap gap-1.5">
           {m.releases.versions.map((v: any) => (
-            <span key={v.round} title={Object.entries(v.val).map(([b, x]: any) => `${b} ${x}`).join(" · ")}
+            <span key={v.round} title={Object.entries(v.val).map(([b, x]: any) => `${bn(b, true)} ${x}`).join(" · ")}
               className={`text-xs px-2 py-1 rounded border ${v.decision === "release" ? (v.round === m.releases.live_round ? "border-good bg-good/10 text-good font-medium" : "border-line") : "border-warn/50 text-warn"}`}>
               round {v.round}: {v.decision === "release" ? (v.round === m.releases.live_round ? "LIVE" : "released") : `held${Object.keys(v.regressions).length ? ` (${Object.keys(v.regressions).join(", ")} dropped)` : ""}`}
             </span>
@@ -222,7 +222,7 @@ function MonitorPanel({ m }: { m: any }) {
         </div>
         {keys.length === 2 && (
           <table className="data w-full mt-3">
-            <thead><tr><th>Held-out test</th><th>Overall</th>{banks.map((b) => <th key={b} style={{ color: BANK_COLOR[b] }}>{b}</th>)}</tr></thead>
+            <thead><tr><th>Held-out test</th><th>Overall</th>{banks.map((b) => <th key={b} style={{ color: BANK_COLOR[b] }}>{bn(b, true)}</th>)}</tr></thead>
             <tbody>{keys.map((k) => (
               <tr key={k}><td>Round {k}{+k === m.releases.live_round ? " (released)" : " (latest)"}</td><td>{tc[k].overall.toFixed(3)}</td>
                 {banks.map((b) => <td key={b}>{tc[k][b].toFixed(3)}</td>)}</tr>
@@ -237,7 +237,7 @@ function MonitorPanel({ m }: { m: any }) {
           <thead><tr><th>Bank</th><th>Score PSI</th><th>Worst top-feature PSI</th><th>Status</th></tr></thead>
           <tbody>{banks.map((b) => {
             const fv = Object.values(m.drift[b].features).filter((x) => x != null) as number[];
-            return <tr key={b}><td style={{ color: BANK_COLOR[b] }}>{b}</td><td>{m.drift[b].score_psi.toFixed(3)}</td><td>{Math.max(...fv).toFixed(3)}</td>
+            return <tr key={b}><td style={{ color: BANK_COLOR[b] }}>{bn(b, true)}</td><td>{m.drift[b].score_psi.toFixed(3)}</td><td>{Math.max(...fv).toFixed(3)}</td>
               <td className={m.drift[b].status === "stable" ? "text-good" : "text-warn"}>{m.drift[b].status}</td></tr>;
           })}</tbody>
         </table>
@@ -265,8 +265,8 @@ const LEVEL: Record<string, string> = { stable: "text-good", watch: "text-warn",
 
 function TrustChecksPanel({ t }: { t: any }) {
   const runs = ([
-    ["Bank C let in unchecked", t.miscoded_gates_off], ["Bank C excluded by the gates", t.miscoded_gates_on],
-    ["Bank C recovered after confirming the flip", t.recovered_after_flip],
+    ["Cedar Co-op let in unchecked", t.miscoded_gates_off], ["Cedar Co-op excluded by the gates", t.miscoded_gates_on],
+    ["Cedar Co-op recovered after confirming the flip", t.recovered_after_flip],
   ] as [string, any][]).filter(([, r]) => r);
   return (
     <div className="grid lg:grid-cols-2 gap-5">
@@ -298,7 +298,7 @@ function TrustChecksPanel({ t }: { t: any }) {
       <Section title="Labels coded the wrong way round" sub="Before joining, a bank's own labels are scored by the network model. Flips are proposed, never automatic.">
         {t.polarity_checks && (
           <table className="data w-full">
-            <thead><tr><th>Bank C's label file</th><th>AUC (95% CI)</th><th>Verdict</th></tr></thead>
+            <thead><tr><th>Cedar Co-op's label file</th><th>AUC (95% CI)</th><th>Verdict</th></tr></thead>
             <tbody>{Object.entries(t.polarity_checks).map(([k, v]: any) => (
               <tr key={k}><td>{k}</td><td>{f3(v.auc)} ({f3(v.ci?.[0])}–{f3(v.ci?.[1])})</td><td className={LEVEL[v.verdict]}>{v.verdict}</td></tr>
             ))}</tbody>
@@ -306,7 +306,7 @@ function TrustChecksPanel({ t }: { t: any }) {
         )}
         {runs.length > 0 && (
           <table className="data w-full mt-3">
-            <thead><tr><th>Mis-coded Bank C</th><th>AUC-PR overall</th><th>Bank C's own</th></tr></thead>
+            <thead><tr><th>Mis-coded Cedar Co-op</th><th>AUC-PR overall</th><th>Cedar Co-op's own</th></tr></thead>
             <tbody>{runs.map(([k, r]) => (
               <tr key={k}><td>{k}</td><td>{f3(r.overall_auprc)}</td><td>{f3(r.per_bank_auprc?.["Bank-C"])}</td></tr>
             ))}</tbody>
@@ -319,13 +319,13 @@ function TrustChecksPanel({ t }: { t: any }) {
           <table className="data w-full">
             <thead><tr><th>Bank</th><th>Checks passed</th><th>Failed</th><th>Admitted</th></tr></thead>
             <tbody>{Object.entries(t.quality_reports).map(([b, r]: any) => (
-              <tr key={b}><td style={{ color: BANK_COLOR[b] }}>{b}</td><td>{r.pass}</td><td title={r.failed?.join(", ")}>{r.fail}</td>
+              <tr key={b}><td style={{ color: BANK_COLOR[b] }}>{bn(b, true)}</td><td>{r.pass}</td><td title={r.failed?.join(", ")}>{r.fail}</td>
                 <td className={r.ready_to_join ? "text-good" : "text-critical"}>{r.ready_to_join ? "yes" : "held out"}</td></tr>
             ))}</tbody>
           </table>
         )}
         {t.broken_feed_gate_off && t.broken_feed_gate_on && (
-          <p className="text-sm mt-2">Bank C sends balances in paise and one corrupted column. Gate off: AUC-PR <b>{f3(t.broken_feed_gate_off.overall_auprc)}</b> · gate on: <b>{f3(t.broken_feed_gate_on.overall_auprc)}</b>.</p>
+          <p className="text-sm mt-2">Cedar Co-op sends balances in paise and one corrupted column. Gate off: AUC-PR <b>{f3(t.broken_feed_gate_off.overall_auprc)}</b> · gate on: <b>{f3(t.broken_feed_gate_on.overall_auprc)}</b>.</p>
         )}
       </Section>
       <Section title="Automatic leakage screen" sub={t.leakage?.rule}>
@@ -354,7 +354,7 @@ function BankOpsPanel({ o }: { o: any }) {
     <div className="grid lg:grid-cols-2 gap-5">
       <Section title="What a review team gets" sub="Precision and recall when a bank can review only its top k% of accounts (held-out).">
         <table className="data w-full">
-          <thead><tr><th>Reviewed</th>{Object.keys(o.budget).map((b) => <th key={b} style={{ color: BANK_COLOR[b] }}>{b}</th>)}</tr></thead>
+          <thead><tr><th>Reviewed</th>{Object.keys(o.budget).map((b) => <th key={b} style={{ color: BANK_COLOR[b] }}>{bn(b, true)}</th>)}</tr></thead>
           <tbody>{o.budget.Network.rows.map((r: any, i: number) => (
             <tr key={r.budget}><td>top {(r.budget * 100).toFixed(1)}%</td>
               {Object.keys(o.budget).map((b) => { const x = o.budget[b].rows[i]; return <td key={b}>{p1(x.precision)} <span className="text-ink-muted text-xs">/ {p1(x.recall)}</span></td>; })}</tr>
@@ -366,7 +366,7 @@ function BankOpsPanel({ o }: { o: any }) {
         <table className="data w-full">
           <thead><tr><th>Bank</th><th>Calibration error before</th><th>after</th><th>AUC-PR</th></tr></thead>
           <tbody>{banks.map((b) => (
-            <tr key={b}><td style={{ color: BANK_COLOR[b] }}>{b}</td><td>{f3(o.calibration[b].ece_before)}</td><td className="text-good">{f3(o.calibration[b].ece_after)}</td><td>{f3(o.calibration[b].auprc_after)}</td></tr>
+            <tr key={b}><td style={{ color: BANK_COLOR[b] }}>{bn(b, true)}</td><td>{f3(o.calibration[b].ece_before)}</td><td className="text-good">{f3(o.calibration[b].ece_after)}</td><td>{f3(o.calibration[b].auprc_after)}</td></tr>
           ))}</tbody>
         </table>
         {o.federated_calibration && (
@@ -378,7 +378,7 @@ function BankOpsPanel({ o }: { o: any }) {
           <thead><tr><th>Bank</th><th>Latest quarters</th><th>Now</th><th>If a scam wave tripled mules</th></tr></thead>
           <tbody>{banks.map((b) => {
             const rows = o.drift.banks[b] ?? [];
-            return <tr key={b}><td style={{ color: BANK_COLOR[b] }}>{b}</td>
+            return <tr key={b}><td style={{ color: BANK_COLOR[b] }}>{bn(b, true)}</td>
               <td><div className="flex gap-0.5">{rows.slice(-8).map((r: any) => <span key={r.quarter} title={`${r.quarter}: volume ${r.volume_psi}, count ${r.count_psi}, risk mix ${r.risk_mix_psi}`} className={`w-3 h-3 rounded-sm ${r.status === "stable" ? "bg-good/60" : r.status === "watch" ? "bg-warn" : "bg-critical"}`} />)}</div></td>
               <td className={LEVEL[o.ladder[b].level]}>{o.ladder[b].level}</td>
               <td className={LEVEL[o.ladder[b].if_scam_wave.level]}>{o.ladder[b].if_scam_wave.level} <span className="text-xs text-ink-muted">(est. {o.ladder[b].if_scam_wave.estimated_rate_vs_validation}× without labels)</span></td></tr>;

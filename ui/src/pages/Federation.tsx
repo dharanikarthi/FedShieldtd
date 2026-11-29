@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BANK_COLOR, get, num, pct } from "../api";
+import { BANK_COLOR, bn, get, num, pct } from "../api";
 import { axis, Legend, Section, Stat, tooltipStyle } from "../components/ui";
 
 export default function Federation() {
@@ -26,7 +26,7 @@ export default function Federation() {
           <div key={b} className="card p-4">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: BANK_COLOR[b] }} />
-              <h3 className="font-semibold">{b}</h3>
+              <h3 className="font-semibold">{bn(b)}</h3>
               <span className="ml-auto text-xs text-ink-2">
                 {g2[b]?.rejected ? <><span style={{ color: "#d03b3b" }}>✕</span> rejected</> : <><span style={{ color: "#12a150" }}>✓</span> accepted</>}
               </span>
@@ -43,7 +43,7 @@ export default function Federation() {
       </div>
 
       <Section title="Validation AUC-PR by round" sub="Each bank scores the shared model on its own validation accounts and reports only the metric"
-        right={<Legend items={banks.map((b) => ({ label: b, color: BANK_COLOR[b] }))} />}>
+        right={<Legend items={banks.map((b) => ({ label: bn(b, true), color: BANK_COLOR[b] }))} />}>
         <div className="h-60">
           <ResponsiveContainer>
             <LineChart data={rounds.filter((r: any) => banks.some((b: string) => r[`val_auprc_${b}`] != null))} margin={{ left: 0, right: 16, top: 6 }}>
@@ -51,14 +51,14 @@ export default function Federation() {
               <XAxis dataKey="round" {...axis} />
               <YAxis {...axis} domain={["auto", "auto"]} tickFormatter={(v) => v.toFixed(2)} width={40} />
               <Tooltip {...tooltipStyle} formatter={(v: number) => v.toFixed(4)} />
-              {banks.map((b) => <Line key={b} dataKey={`val_auprc_${b}`} name={b} stroke={BANK_COLOR[b]} strokeWidth={2} dot={{ r: 4 }} connectNulls isAnimationActive={false} />)}
+              {banks.map((b) => <Line key={b} dataKey={`val_auprc_${b}`} name={bn(b, true)} stroke={BANK_COLOR[b]} strokeWidth={2} dot={{ r: 4 }} connectNulls isAnimationActive={false} />)}
             </LineChart>
           </ResponsiveContainer>
         </div>
       </Section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Section title="Poisoning attack: Bank-C turns malicious" sub="Test AUC-PR of the shared model with the two-stage gates off vs on">
+        <Section title="Poisoning attack: Cedar Co-op turns malicious" sub="Test AUC-PR of the shared model with the two-stage gates off vs on">
           <table className="data w-full">
             <thead><tr><th>Attack</th><th>Gates</th><th>AUC-PR</th><th>Precision</th><th>Recall</th><th>Who was excluded</th></tr></thead>
             <tbody>

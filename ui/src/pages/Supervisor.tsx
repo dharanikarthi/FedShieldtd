@@ -1,7 +1,7 @@
 import cytoscape from "cytoscape";
 import { useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BANK_COLOR, cssColor, get, pct } from "../api";
+import { BANK_COLOR, bn, cssColor, get, pct } from "../api";
 import { Legend, Section, Stat, axis, tooltipStyle } from "../components/ui";
 
 const SRC_COLOR: Record<string, string> = { EFRM: "#3987e5", AML: "#d95926", I4C: "#199e70" };
@@ -48,7 +48,7 @@ export default function Supervisor() {
                     <span className="ml-auto text-xs text-ink-muted">{x.size} accounts</span>
                   </div>
                   <div className="flex items-center gap-1.5 mt-1">
-                    {x.banks.map((b: string) => <span key={b} className="text-[10px] px-1.5 rounded border" style={{ borderColor: BANK_COLOR[b] }}>{b}</span>)}
+                    {x.banks.map((b: string) => <span key={b} className="text-[10px] px-1.5 rounded border" style={{ borderColor: BANK_COLOR[b] }}>{bn(b, true)}</span>)}
                     <span className="ml-auto text-[11px] text-ink-2">{x.confirmed} confirmed</span>
                   </div>
                 </button>
@@ -59,7 +59,7 @@ export default function Supervisor() {
         </div>
         <div className="col-span-12 lg:col-span-8">
           <Section title={c ? `Cluster #${c.cluster}` : "Cluster"} sub="Nodes are keyed-hash pseudonyms. The supervisor sees the links, never the identities."
-            right={<Legend items={banks.map((b) => ({ label: b, color: BANK_COLOR[b] }))} />}>
+            right={<Legend items={banks.map((b) => ({ label: bn(b, true), color: BANK_COLOR[b] }))} />}>
             {c && <ClusterGraph c={c} />}
             {c && (
               <div className="grid grid-cols-3 gap-3 mt-3 text-sm">
@@ -109,7 +109,7 @@ export default function Supervisor() {
           <table className="data w-full">
             <thead><tr><th>Time</th><th>Bank</th><th>Account</th><th>Action</th><th>Officer</th></tr></thead>
             <tbody>{audit.slice(0, 50).map((a, i) => (
-              <tr key={i}><td className="text-ink-2">{a.ts.slice(0, 19).replace("T", " ")}</td><td>{a.bank ?? "—"}</td>
+              <tr key={i}><td className="text-ink-2">{a.ts.slice(0, 19).replace("T", " ")}</td><td>{a.bank ? bn(a.bank, true) : "—"}</td>
                 <td className="font-mono text-xs">{a.account_id}</td><td>{a.label}</td><td className="text-ink-2">{a.officer}</td></tr>))}
             </tbody>
           </table>
@@ -140,7 +140,7 @@ function ClusterGraph({ c }: { c: any }) {
     });
     cy.on("mouseover", "node", (e) => {
       const m = e.target.data();
-      e.target.style("label", `${m.id} · ${m.bank} · ${(m.score * 100).toFixed(0)}% · ${m.status}${m.sources.length ? ` · ${m.sources.join("+")}` : ""}`);
+      e.target.style("label", `${m.id} · ${bn(m.bank, true)} · ${(m.score * 100).toFixed(0)}% · ${m.status}${m.sources.length ? ` · ${m.sources.join("+")}` : ""}`);
     });
     cy.on("mouseout", "node", (e) => e.target.style("label", ""));
     return () => cy.destroy();

@@ -1,20 +1,26 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, XAxis, YAxis } from "recharts";
-import { session, get } from "../api";
+import { BANKS, BANK_COLOR, session, get } from "../api";
+import { BankMark, CountUp, GrowBar, Reveal } from "../components/motion";
 import { Icon } from "../components/icons";
-import { axis } from "../components/ui";
 
 const STEPS = [
   { icon: "bank", t: "Each bank trains on its own data", d: "Transactions, KYC and confirmed mule labels stay inside the bank." },
   { icon: "lock", t: "Only masked summaries leave", d: "Gradient histograms, masked so no single bank's numbers can be read." },
   { icon: "network", t: "Aggregator decodes the sum", d: "Builds one shared model, without seeing any bank's data." },
-  { icon: "shield", t: "Every bank gets the network model", d: "Plugs in beside the in-bank model; signals can feed DPIP." },
+  { icon: "shield", t: "Every bank gets the network model", d: "Plugs in beside the bank's existing mule model; signals can feed national fraud registries." },
 ];
 
-function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: string }) {
+// results/nfpc_full.json: accounts and mules per bank; own-test AUC-PR gain from joining (registry/fed, the deployed configuration)
+const MEMBERS = [
+  { id: "Bank-A", accounts: 38205, mules: 1036, gain: 0.018 },
+  { id: "Bank-B", accounts: 33399, mules: 1002, gain: 0.020 },
+  { id: "Bank-C", accounts: 24487, mules: 645, gain: 0.034 },
+];
+
+function Kpi({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub: string; tone?: string }) {
   return (
-    <div className="card p-5">
+    <div className="card p-5 transition-all hover:-translate-y-0.5 hover:shadow-md">
       <div className="label">{label}</div>
       <div className="text-3xl font-semibold mt-2 tracking-tight" style={tone ? { color: tone } : undefined}>{value}</div>
       <div className="text-xs text-ink-muted mt-1 leading-relaxed">{sub}</div>
@@ -27,9 +33,10 @@ export default function Overview() {
   const [t, setT] = useState<any>();
   const [sim, setSim] = useState<any>();
   useEffect(() => {
-    get("/simulator").then(setSim).catch(() => {});
-    get("/summary").then(setS).catch(() => {});
-    get("/theatre").then(setT).catch(() => {});
+    // retry: right after sign-in the server may still be loading the model
+    const load = (path: string, set: (v: any) => void, n = 4) =>
+      get(path).then(set).catch(() => { if (n > 0) window.setTimeout(() => load(path, set, n - 1), 1500); });
+    load("/simulator", setSim); load("/summary", setS); load("/theatre", setT);
   }, []);
   const role = session()?.role;
   const fed = s?.nfpc_registry?.fed;
@@ -56,7 +63,7 @@ export default function Overview() {
             <span className="text-brand"> FedShield lets banks learn together without sharing customer data.</span>
           </h2>
           <p className="text-ink-2 mt-3 text-[15px] leading-relaxed">
-            A federated learning layer for India's banks: each bank's model, the in-bank model included, learns from the whole network's
+            A federated learning layer for India's banks: each bank's existing model learns from the whole network's
             fraud patterns, while customer data never leaves the bank. Compliant by design with the DPDP Act 2023.
           </p>
           <div className="flex flex-wrap gap-2 mt-5">
@@ -69,11 +76,11 @@ export default function Overview() {
 
       {/* KPIs */}
       <section className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <Kpi label="More mules caught" value={sim?.summary ? `+${sim.summary.caught_by_fed_missed_by_local - sim.summary.caught_by_local_missed_by_fed}` : "—"} tone="#12a150"
+        <Kpi label="More mules caught" value={sim?.summary ? <CountUp prefix="+" to={sim.summary.caught_by_fed_missed_by_local - sim.summary.caught_by_local_missed_by_fed} /> : "—"} tone="#12a150"
           sub={sim?.summary ? `net, on held-out accounts: ${sim.summary.caught_by_fed_missed_by_local} found that each bank's own model missed, ${sim.summary.caught_by_local_missed_by_fed} lost` : ""} />
-        <Kpi label="Detection quality (AUC-PR)" value={fed ? fed.fed_own_auprc_mean.toFixed(3) : "—"}
+        <Kpi label="Detection quality (AUC-PR)" value={fed ? <CountUp to={fed.fed_own_auprc_mean} decimals={3} /> : "—"}
           sub={fed ? `vs ${fed.central_overall_auprc.toFixed(3)} if all data were pooled — ${(100 * fed.fed_own_auprc_mean / fed.central_overall_auprc).toFixed(1)}% of the ceiling` : ""} />
-        <Kpi label="Small bank, day one" value={cold ? `${cold.local.at(-1).toFixed(2)} → ${cold.federated.at(-1).toFixed(2)}` : "—"} tone="var(--c-brand)"
+        <Kpi label="Small bank, day one" value={cold ? <><CountUp to={cold.local.at(-1)} decimals={2} /> → <CountUp to={cold.federated.at(-1)} decimals={2} ms={1600} /></> : "—"} tone="var(--c-brand)"
           sub={cold ? `A co-op bank with only ${cold.labelled_mules} known mules, alone vs in the network` : ""} />
         <Kpi label="Customer records shared" value="0" sub={fm ? `Only masked summaries move. ${Math.round(fm.precision_at_1pct * 100)}% of the top 1% of alerts are confirmed mules.` : "Only masked summaries move."} />
       </section>
@@ -102,29 +109,56 @@ export default function Overview() {
         <section className="card p-6">
           <h3 className="font-semibold">Federated matches pooled — without pooling</h3>
           <p className="text-xs text-ink-muted mt-0.5">AUC-PR on each bank's held-out accounts · NFPC Phase-2</p>
-          <div className="h-52 mt-3">
-            <ResponsiveContainer>
-              <BarChart data={bars} margin={{ top: 20, left: -18, right: 8 }}>
-                <CartesianGrid stroke="var(--c-line)" vertical={false} />
-                <XAxis dataKey="k" {...axis} />
-                <YAxis {...axis} domain={[0.7, 0.8]} tickFormatter={(v) => v.toFixed(2)} />
-                <Bar dataKey="v" radius={[6, 6, 0, 0]} maxBarSize={64} isAnimationActive={false}>
-                  {bars.map((b) => <Cell key={b.k} fill={b.c} />)}
-                  <LabelList dataKey="v" position="top" formatter={(v: number) => v.toFixed(3)} fill="var(--c-ink-2)" fontSize={12} />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="mt-5 space-y-4">
+            {bars.map((x, i) => (
+              <div key={x.k} className="grid grid-cols-[7.5rem_1fr_3.5rem] items-center gap-3">
+                <span className={`text-sm ${x.k === "FedShield" ? "font-semibold" : "text-ink-2"}`}>{x.k}</span>
+                <GrowBar value={x.v} color={x.c} height={14} delay={i * 180} label={`${x.k} ${x.v.toFixed(3)}`} />
+                <span className="text-sm text-right font-medium"><CountUp to={x.v} decimals={3} /></span>
+              </div>
+            ))}
           </div>
+          <p className="text-xs text-ink-2 mt-4">Full scale from 0. {fed && `FedShield is ${Math.abs(fed.fed_own_auprc_mean - fed.central_overall_auprc).toFixed(3)} ${fed.fed_own_auprc_mean >= fed.central_overall_auprc ? "above" : "below"} pooling all three banks' data in one place.`}</p>
           <p className="text-[11px] text-ink-muted">*Pooling customer data across banks is not legally possible; shown as the ceiling.</p>
         </section>
       </div>
+
+      {/* Members */}
+      <section className="card p-6">
+        <div className="flex items-baseline justify-between flex-wrap gap-2">
+          <h3 className="font-semibold">The network in this demo</h3>
+          <Link to="/data-sources" className="text-sm text-brand inline-flex items-center gap-1">Data sources <Icon name="arrow" size={14} /></Link>
+        </div>
+        <p className="text-xs text-ink-muted mt-0.5">Three fictional member banks; their data is the NFPC Phase-2 dataset, split by customer state.</p>
+        <div className="grid md:grid-cols-3 gap-4 mt-4">
+          {MEMBERS.map((m, i) => {
+            const b = BANKS[m.id];
+            return (
+              <Reveal key={m.id} delay={i * 120}>
+                <div className="rounded-lg border border-line p-4 h-full">
+                  <div className="flex items-center gap-3">
+                    <BankMark mono={b.mono} color={BANK_COLOR[m.id]} />
+                    <div><div className="font-medium text-sm">{b.name}</div><div className="text-[11px] text-ink-muted">{b.kind} · {b.city}</div></div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 mt-4 text-center">
+                    <div><div className="text-lg font-semibold"><CountUp to={m.accounts} /></div><div className="text-[10px] text-ink-muted">accounts</div></div>
+                    <div><div className="text-lg font-semibold"><CountUp to={m.mules} /></div><div className="text-[10px] text-ink-muted">known mules</div></div>
+                    <div><div className={`text-lg font-semibold ${m.gain >= 0 ? "text-good" : "text-ink-2"}`}>{m.gain >= 0 ? "+" : "−"}<CountUp to={Math.abs(m.gain)} decimals={3} /></div><div className="text-[10px] text-ink-muted">AUC-PR from joining</div></div>
+                  </div>
+                </div>
+              </Reveal>
+            );
+          })}
+        </div>
+        <p className="text-[11px] text-ink-muted mt-3">Every member gains on its own held-out accounts; the smallest bank, Cedar Co-op, gains the most.</p>
+      </section>
 
       {/* Where it fits */}
       <section className="card p-6">
         <h3 className="font-semibold">Where it fits in India's fraud stack</h3>
         <div className="grid md:grid-cols-3 gap-4 mt-4 text-sm">
           {[
-            ["Complements the in-bank model", "in-bank model scores accounts inside each bank. FedShield adds the cross-bank learning layer on top, so every bank learns from the whole network."],
+            ["Complements existing models", "In-bank models score accounts inside each bank. FedShield adds the cross-bank learning layer on top, so every bank learns from the whole network."],
             ["Feeds DPIP", "The hashed suspect registry and pattern library are privacy-safe signals a national platform can use."],
             ["Brings in small banks", "Co-operative banks and RRBs get network-grade detection without building their own model or sharing their data."],
           ].map(([h, d]) => (

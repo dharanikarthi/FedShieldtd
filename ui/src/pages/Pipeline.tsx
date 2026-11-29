@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { get, num, post, wsUrl } from "../api";
+import { bn, get, num, post, wsUrl } from "../api";
 import { Legend, Section, Stat, axis, tooltipStyle } from "../components/ui";
 
 // categorical slots, dark, validated (5 slots pass all six checks on var(--c-surface))
@@ -187,7 +187,7 @@ export default function Pipeline() {
                 <g key={b} transform={`translate(${p.x - 70},${p.y - 30})`}>
                   <rect width={140} height={60} rx={10} fill="var(--c-raised)" stroke={rej2 || rej1 ? "#d03b3b" : color(b)} strokeWidth={2} />
                   <rect width={6} height={60} rx={3} fill={color(b)} />
-                  <text x={16} y={20} fill="var(--c-ink)" fontSize={13} fontWeight={600}>{b}</text>
+                  <text x={16} y={20} fill="var(--c-ink)" fontSize={13} fontWeight={600}>{bn(b, true)}</text>
                   <text x={16} y={36} fill="var(--c-muted)" fontSize={10.5}>{info ? `${info.rows.toLocaleString()} rows · ${info.positives} pos` : "…"}</text>
                   <text x={16} y={51} fill={rej2 || rej1 ? "#ec835a" : "var(--c-ink-2)"} fontSize={10.5}>
                     {rej2 ? "✕ excluded · Gate 2" : rej1 ? "✕ dropped this tree · Gate 1" :
@@ -242,7 +242,7 @@ export default function Pipeline() {
               <thead><tr className="text-ink-muted text-[11px] uppercase tracking-wider"><th className="text-left font-medium">Bank</th><th className="text-right font-medium">Masked histograms</th><th className="text-right font-medium">Rows shared</th></tr></thead>
               <tbody>
                 {banks.map((b) => (
-                  <tr key={b}><td className="py-0.5"><span className="inline-block w-2.5 h-2.5 rounded-sm mr-2" style={{ background: color(b) }} />{b}</td>
+                  <tr key={b}><td className="py-0.5"><span className="inline-block w-2.5 h-2.5 rounded-sm mr-2" style={{ background: color(b) }} />{bn(b, true)}</td>
                     <td className="text-right text-ink-2">{ledger[b] ? `${ledger[b].msgs} msgs · ${(ledger[b].bytes / 1048576).toFixed(1)} MB` : "—"}</td>
                     <td className="text-right font-semibold">0</td></tr>
                 ))}
@@ -264,7 +264,7 @@ export default function Pipeline() {
             {banks.map((b) => (
               <div key={b} className="flex items-center gap-2 py-1 text-sm">
                 <span className="w-2.5 h-2.5 rounded-sm" style={{ background: color(b) }} />
-                <span className="w-16">{b}</span>
+                <span className="w-24">{bn(b, true)}</span>
                 <span className={rejectedG2(b) ? "text-critical" : "text-ink-2"}>
                   {rejectedG2(b) ? "✕ Gate 2: excluded at start" : "✓ Gate 2"}
                 </span>
@@ -276,7 +276,7 @@ export default function Pipeline() {
 
         <div className="col-span-12 lg:col-span-7">
           <Section title="Learning curve" sub="AUPRC as trees are added: global test set and each bank's validation set">
-            {banks.length > 1 && <Legend items={[{ label: "Global (test)", color: "var(--c-ink)" }, ...banks.map((b) => ({ label: b, color: color(b), dash: true }))]} />}
+            {banks.length > 1 && <Legend items={[{ label: "Global (test)", color: "var(--c-ink)" }, ...banks.map((b) => ({ label: bn(b, true), color: color(b), dash: true }))]} />}
             <div className="h-56">
               <ResponsiveContainer>
                 <LineChart data={curve} margin={{ top: 8, right: 16, bottom: 0, left: -8 }}>

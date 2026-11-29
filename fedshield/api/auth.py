@@ -19,10 +19,10 @@ PASSWORD = os.environ.get("FEDSHIELD_DEMO_PASSWORD", "fedshield")
 TTL = 8 * 3600
 
 USERS = {
-    "bank_a": {"role": "bank", "bank": "Bank-A", "name": "Bank A · Fraud officer"},
-    "bank_b": {"role": "bank", "bank": "Bank-B", "name": "Bank B · Fraud officer"},
-    "bank_c": {"role": "bank", "bank": "Bank-C", "name": "Bank C · Fraud officer"},
-    "admin": {"role": "admin", "bank": None, "name": "FedShield aggregation server"},
+    "bank_a": {"role": "bank", "bank": "Bank-A", "name": "Aster Bank · Fraud risk officer"},
+    "bank_b": {"role": "bank", "bank": "Bank-B", "name": "Banyan Bank · Fraud risk officer"},
+    "bank_c": {"role": "bank", "bank": "Bank-C", "name": "Cedar Co-operative Bank · Fraud risk officer"},
+    "admin": {"role": "admin", "bank": None, "name": "Consortium network operator"},
     "rbi": {"role": "rbi", "bank": None, "name": "RBI supervisory desk"},
 }
 

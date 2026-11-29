@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Section, Stat, Tier, axis, tooltipStyle } from "../components/ui";
-import { wsUrl } from "../api";
+import { bn, wsUrl } from "../api";
 
 type Ev = { step: number; type: string; amount: number; sender: string; receiver: string; bank: string; score: number; decision: string; reasons: string[]; is_fraud: number; latency_ms: number; receiver_fanin_24h: number };
 
@@ -57,7 +57,7 @@ export default function Stream() {
                   {events.map((e, i) => (
                     <tr key={i} className={e.decision !== "ALLOW" ? "bg-critical/5" : ""}>
                       <td className="text-ink-muted">{e.step}</td>
-                      <td>{e.bank}</td>
+                      <td>{bn(e.bank, true)}</td>
                       <td>{e.type}<div className="text-[11px] text-ink-muted">…{e.sender} → …{e.receiver}</div></td>
                       <td className="text-right">{e.amount.toLocaleString(undefined, { maximumFractionDigits: 0 })}</td>
                       <td>{e.receiver_fanin_24h}</td>

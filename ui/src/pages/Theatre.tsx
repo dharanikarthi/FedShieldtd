@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BANK_COLOR, get, pct } from "../api";
+import { BANKS, BANK_COLOR, bn, get, pct } from "../api";
 import { Legend, Section, Stat, axis, tooltipStyle } from "../components/ui";
 
 const LOCAL = "#d95926", FED = "#3987e5", POOL = "var(--c-muted)";
 const BANK_LABEL: Record<string, string> = {
-  "Bank-A": "Bank A · large private bank",
-  "Bank-B": "Bank B · PSU bank",
-  "Bank-C": "Bank C · co-operative bank",
+  "Bank-A": `${BANKS["Bank-A"].name} · large private bank`,
+  "Bank-B": `${BANKS["Bank-B"].name} · public-sector bank`,
+  "Bank-C": `${BANKS["Bank-C"].name}`,
 };
 const hex = () => Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0");
 
@@ -53,7 +53,7 @@ function FlowDiagram({ banks, phase, round }: { banks: string[]; phase: number; 
         <g key={banks[i]}>
           <rect x={p.x - 92} y={p.y - 30} width={184} height={60} rx={12} fill="var(--c-surface)"
             stroke={BANK_COLOR[banks[i]]} strokeWidth={phase === 1 ? 2.5 : 1.5} />
-          <text x={p.x} y={p.y - 6} textAnchor="middle" fill="var(--c-ink)" fontSize={16} fontWeight={600}>{banks[i]}</text>
+          <text x={p.x} y={p.y - 6} textAnchor="middle" fill="var(--c-ink)" fontSize={16} fontWeight={600}>{bn(banks[i], true)}</text>
           <text x={p.x} y={p.y + 14} textAnchor="middle" fill="var(--c-muted)" fontSize={12}>
             {phase === 1 ? "computing gradients on own data…" : "🔒 raw data stays here"}
           </text>
@@ -182,7 +182,7 @@ export default function Theatre() {
           {banks.map((b) => (
             <div key={b} className="rounded-lg bg-page/40 p-2">
               <div className="flex items-baseline justify-between px-1">
-                <span className="text-sm font-medium" style={{ color: BANK_COLOR[b] }}>{b}</span>
+                <span className="text-sm font-medium" style={{ color: BANK_COLOR[b] }}>{bn(b, true)}</span>
                 {idx > 0 && (
                   <span className="text-xs text-ink-2">
                     alone {last(b, "local").toFixed(3)} → <span style={{ color: FED }} className="font-semibold">{last(b, "federated").toFixed(3)}</span>
@@ -214,7 +214,7 @@ export default function Theatre() {
                 const loc = d.race[b].local.at(-1), fedv = d.race[b].federated.at(-1), per = d.race[b].personalised;
                 return (
                   <div key={b} className="flex items-baseline justify-between rounded-md bg-raised px-3 py-2">
-                    <span style={{ color: BANK_COLOR[b] }} className="font-medium">{b}</span>
+                    <span style={{ color: BANK_COLOR[b] }} className="font-medium">{bn(b, true)}</span>
                     <span className="text-xs text-ink-2">alone {loc.toFixed(3)} · shared {fedv.toFixed(3)} · <b className={per >= loc ? "text-good" : "text-critical"}>final {per.toFixed(3)}</b> <span className="text-ink-muted">({d.race[b].personalised_choice})</span></span>
                   </div>
                 );
@@ -228,7 +228,7 @@ export default function Theatre() {
       {/* Act 3 */}
       <div id="act3" />
       <Section title="3 · A small bank joins with almost no fraud history"
-        sub={`${C.bank} (co-operative bank) keeps only a few labelled mules. How well can it detect mules on day one? Scored on its ${C.test_accounts.toLocaleString("en-IN")} held-out accounts.`}
+        sub={`${bn(C.bank)} keeps only a few labelled mules. How well can it detect mules on day one? Scored on its ${C.test_accounts.toLocaleString("en-IN")} held-out accounts.`}
         right={
           <div className="flex items-center gap-2">
             <select className="btn text-xs" value={frac} onChange={(e) => { setFrac(e.target.value); setScamIdx(0); }} aria-label="labelled mules">
@@ -239,7 +239,7 @@ export default function Theatre() {
         }>
         <JoinDiagram joined={scamIdx > 0} progress={scamIdx / R.length} />
         <div className="grid md:grid-cols-[1fr_1fr_1.2fr] gap-4 items-center mt-3">
-          {[["local", `${C.bank} alone`, LOCAL], ["federated", `${C.bank} in FedShield`, FED]].map(([k, label, c]) => {
+          {[["local", `${bn(C.bank, true)} alone`, LOCAL], ["federated", `${bn(C.bank, true)} in FedShield`, FED]].map(([k, label, c]) => {
             const v = scamIdx ? CR[k as string][si] : C.random_auprc;
             return (
               <div key={k as string} className="card p-4">
@@ -251,7 +251,7 @@ export default function Theatre() {
             );
           })}
           <div className="text-sm text-ink-2 space-y-2">
-            <p>With <b className="text-ink">{CR.labelled_mules}</b> labelled mules, {C.bank} alone reaches <b className="text-ink">{CR.local[CR.local.length - 1].toFixed(3)}</b>.
+            <p>With <b className="text-ink">{CR.labelled_mules}</b> labelled mules, {bn(C.bank, true)} alone reaches <b className="text-ink">{CR.local[CR.local.length - 1].toFixed(3)}</b>.
               In the federation it gets <b style={{ color: FED }}>{CR.federated[CR.federated.length - 1].toFixed(3)}</b> on day one, close to what it would reach with its full history.</p>
             <p className="text-xs text-ink-muted">India has 1,400+ urban co-operative banks and dozens of RRBs. Most can't build a mule model alone; this is how they get one.</p>
           </div>
@@ -277,7 +277,7 @@ export default function Theatre() {
             </div>
           ))}
         </div>
-        <p className="text-xs text-ink-muted mt-3">Designed to sit beside the in-bank model at each bank, as its cross-bank learning layer, and to feed privacy-safe signals to DPIP.</p>
+        <p className="text-xs text-ink-muted mt-3">Designed to sit beside the existing mule model at each bank, as its cross-bank learning layer, and to feed privacy-safe signals to DPIP.</p>
       </Section>
     </div>
   );
@@ -299,7 +299,7 @@ function JoinDiagram({ joined, progress }: { joined: boolean; progress: number }
       {members.map((m) => (
         <g key={m.n}>
           <circle cx={m.x} cy={m.y} r={18} fill="var(--c-surface)" stroke={BANK_COLOR[m.n]} strokeWidth={2} />
-          <text x={m.x} y={m.y + 4} textAnchor="middle" fontSize={10} fill="var(--c-ink)">{m.n.slice(-1)}</text>
+          <text x={m.x} y={m.y + 4} textAnchor="middle" fontSize={10} fill="var(--c-ink)">{BANKS[m.n].mono}</text>
         </g>
       ))}
       <g style={{ transform: `translate(${nx}px, ${ny}px)`, transition: "transform 0.9s cubic-bezier(.2,.8,.2,1)" }}>

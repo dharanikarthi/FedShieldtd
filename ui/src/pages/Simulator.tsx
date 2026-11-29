@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BANK_COLOR, get, inr } from "../api";
+import { BANKS, BANK_COLOR, bn, get, inr } from "../api";
 import { Icon } from "../components/icons";
 
 type Hop = { bank: string; account: string; local_score: number; local_threshold: number; fed_score: number; fed_threshold: number; typology?: string };
@@ -9,7 +9,7 @@ const HOP_MIN = [6, 19, 34];     // minutes after the victim pays when money lan
 const CASHOUT_MIN = 47;
 const GOLDEN = 60;
 
-const BANK_KIND: Record<string, string> = { "Bank-A": "Private bank · Delhi", "Bank-B": "PSU bank · Odisha", "Bank-C": "Co-op bank · Karnataka" };
+const BANK_KIND: Record<string, string> = Object.fromEntries(Object.entries(BANKS).map(([k, v]) => [k, `${v.kind} · ${v.city}`]));
 
 function Lane({ title, sub, hops, mode, step }: { title: string; sub: string; hops: Hop[]; mode: "local" | "fed"; step: number }) {
   // which hop (if any) stops the money in this lane
@@ -56,7 +56,7 @@ function Lane({ title, sub, hops, mode, step }: { title: string; sub: string; ho
                 {n === "atm" && (<><div className="text-xs font-medium flex items-center gap-1"><Icon name="arrow" size={13} />ATM cash-out</div><div className="text-[11px] text-ink-muted mt-1">money untraceable</div></>)}
                 {h && (
                   <>
-                    <div className="text-xs font-medium" style={{ color: BANK_COLOR[h.bank] }}>{h.bank}</div>
+                    <div className="text-xs font-medium" style={{ color: BANK_COLOR[h.bank] }}>{bn(h.bank)}</div>
                     <div className="text-[10px] text-ink-muted font-mono">{h.account}</div>
                     <div className="mt-1.5 h-1.5 rounded-full bg-raised relative">
                       <div className="absolute h-1.5 rounded-full transition-all duration-700" style={{ width: reached ? `${Math.max(3, score * 100)}%` : "0%", background: flagged ? "#d03b3b" : "var(--c-muted)" }} />
@@ -207,7 +207,7 @@ function RealChain() {
               {lanes.map((b: string) => (
                 <g key={b}>
                   <line x1={60} y1={laneY(b)} x2={W - 20} y2={laneY(b)} stroke="var(--c-line)" />
-                  <text x={8} y={laneY(b) + 4} fontSize={12} fill={C5[b] ?? "var(--c-ink)"} fontWeight={600}>{b}</text>
+                  <text x={8} y={laneY(b) + 4} fontSize={12} fill={C5[b] ?? "var(--c-ink)"} fontWeight={600}>{bn(b, true)}</text>
                 </g>
               ))}
               {sc.edges.map((e: any, i: number) => byId[e.src] && byId[e.dst] && (
@@ -219,13 +219,13 @@ function RealChain() {
                 const f = flagged(n);
                 if (!n.held_out) return (
                   <g key={n.id} transform={`translate(${x(n.id)},${laneY(n.bank)})`}>
-                    <circle r={4} fill="var(--c-axis)"><title>{n.id} · {n.bank} · training account (label used in training; not scored)</title></circle>
+                    <circle r={4} fill="var(--c-axis)"><title>{n.id} · {bn(n.bank)} · training account (label used in training; not scored)</title></circle>
                   </g>
                 );
                 return (
                   <g key={n.id} transform={`translate(${x(n.id)},${laneY(n.bank)})`}>
                     <circle r={f ? 11 : 8} fill={f ? "#d03b3b" : "var(--c-surface)"} stroke={f ? "#d03b3b" : C5[n.bank]} strokeWidth={2} style={{ transition: "all .4s" }}>
-                      <title>{n.id} · {n.bank} · own model {pct1(n.local_score)} (thr {pct1(n.local_thr)}) · FedShield {pct1(n.fed_score)} (thr {pct1(n.fed_thr)}){n.held_out ? " · held-out" : ""}</title>
+                      <title>{n.id} · {bn(n.bank)} · own model {pct1(n.local_score)} (thr {pct1(n.local_thr)}) · FedShield {pct1(n.fed_score)} (thr {pct1(n.fed_thr)}){n.held_out ? " · held-out" : ""}</title>
                     </circle>
                   </g>
                 );

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Area, Bar, ComposedChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { get, inr, pct, post, session } from "../api";
+import { bn, get, inr, pct, post, session } from "../api";
 import FlowGraph from "../components/FlowGraph";
+import { Reveal } from "../components/motion";
 import { axis, Legend, ScoreBar, Section, Tier, tooltipStyle } from "../components/ui";
 
 type Alert = { account_id: string; score: number; threshold: number; model: string; tier: string; bank: string; state: string; window: [string, string] | null; status?: string; ground_truth: number; conditions?: string[]; at_risk?: number };
@@ -33,7 +34,7 @@ export default function Console() {
           <div className="flex items-center gap-2">
             <span className="label">Scoring model</span>
             <span className={`ml-auto text-xs px-2 py-0.5 rounded border ${model === "federated" ? "border-good" : "border-axis text-ink-2"}`}>
-              {model === "federated" ? "Federated global model" : `${bank} local model`}
+              {model === "federated" ? "Federated global model" : `${bn(bank, true)} local model`}
             </span>
           </div>
           <div className="text-xs text-ink-muted mt-1.5">
@@ -115,8 +116,8 @@ function AccountView({ id, onAction }: { id: string; onAction: () => void }) {
       {str && <StrDraft d={d} onClose={() => setStr(false)} />}
       {d.model === "federated" && d.local_score != null && (
         <div className={`card p-4 flex flex-wrap items-center gap-6 ${d.local_score < d.local_threshold && d.score >= d.threshold ? "border-critical" : ""}`}>
-          <div className="label w-full -mb-3">in-bank model companion · bank's own model + FedShield network signal</div>
-          <div><div className="text-xs text-ink-muted">{d.bank}'s own model (in-bank model-style, local data only)</div>
+          <div className="label w-full -mb-3">Bank's own model + FedShield network signal</div>
+          <div><div className="text-xs text-ink-muted">{bn(d.bank)}'s own model (local data only)</div>
             <div className="text-2xl font-semibold text-ink-2">{(d.local_score * 100).toFixed(1)}%</div>
             <div className="text-[11px] text-ink-muted">{d.local_score >= d.local_threshold ? "flagged" : "not flagged"} · threshold {(d.local_threshold * 100).toFixed(0)}%</div></div>
           <div className="text-2xl text-ink-muted" aria-hidden>→</div>
@@ -132,7 +133,7 @@ function AccountView({ id, onAction }: { id: string; onAction: () => void }) {
         <div>
           <div className="label">Account</div>
           <div className="text-xl font-semibold">{d.account_id}</div>
-          <div className="text-xs text-ink-muted">{d.bank} · {d.state}</div>
+          <div className="text-xs text-ink-muted">{bn(d.bank)} · {d.state}</div>
         </div>
         <div><div className="label">Mule risk · {d.model === "federated" ? "federated" : "local"} model</div><div className="text-3xl font-semibold">{(d.score * 100).toFixed(1)}%</div>
           {d.probability != null && <div className="text-xs text-ink-2" title="Recalibrated on this bank's own validation accounts: the share of accounts with this score that turn out to be mules">≈ {(d.probability * 100).toFixed(0)}% likely a mule (calibrated)</div>}</div>
@@ -158,22 +159,7 @@ function AccountView({ id, onAction }: { id: string; onAction: () => void }) {
                 ))}
               </div>
             }>
-            <ol className="space-y-2.5">
-              {d.reasons.map((r: any, i: number) => (
-                <li key={r.feature} className="flex gap-3">
-                  <span className="text-ink-muted text-xs w-4 pt-0.5">{i + 1}</span>
-                  <div className="flex-1">
-                    <div className="text-sm">{r.text}</div>
-                    {r.indicator_label && <div className="text-[11px] text-ink-muted mt-0.5">Indicator: {r.indicator_label}</div>}
-                    <div className="mt-1 h-1 rounded-full bg-raised">
-                      <div className="h-1 rounded-full bg-critical" style={{ width: `${Math.min(100, (r.impact / d.reasons[0].impact) * 100)}%` }} />
-                    </div>
-                  </div>
-                </li>
-              ))}
-              {!d.reasons.length && <li className="text-sm text-ink-muted">No risk-raising factors.</li>}
-              {d.mitigating && <li className="text-sm text-ink-2 pl-7">↓ {d.mitigating.text}</li>}
-            </ol>
+            <WhyPanel d={d} />
           </Section>
         </div>
         <div className="col-span-12 lg:col-span-6">
@@ -240,7 +226,7 @@ function StrDraft({ d, onClose }: { d: any; onClose: () => void }) {
   const text = [
     `SUSPICIOUS TRANSACTION REPORT: DRAFT (for FIU-IND FINnet submission; review before filing)`,
     ``,
-    `Reporting entity : ${d.bank}`,
+    `Reporting entity : ${bn(d.bank)}`,
     `Date of draft    : ${today}`,
     `Account          : ${d.account_id} (${d.state})`,
     `Suspicion window : ${d.window?.[0] ? `${d.window[0]} to ${d.window[1]}` : "not determined"}`,
@@ -271,6 +257,72 @@ function StrDraft({ d, onClose }: { d: any; onClose: () => void }) {
           <button className="btn" onClick={() => { const w = window.open("", "_blank"); if (w) { w.document.write(`<pre style="font:13px/1.5 monospace;white-space:pre-wrap">${text.replace(/</g, "&lt;")}</pre>`); w.print(); } }}>Print</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+const ratio = (v: any, m: any) => (typeof v === "number" && typeof m === "number" && Math.abs(m) > 1e-9 ? v / m : null);
+
+/** Explainability: verdict in one sentence, animated driver bars with each factor's share, value vs typical, next step. */
+function WhyPanel({ d }: { d: any }) {
+  const [go, setGo] = useState(false);
+  useEffect(() => { setGo(false); const h = requestAnimationFrame(() => setGo(true)); return () => cancelAnimationFrame(h); }, [d.account_id, d.reasons?.length]);
+  const rs: any[] = d.reasons ?? [];
+  const total = rs.reduce((s, r) => s + Math.max(0, r.impact), 0) || 1;
+  const inds = Array.from(new Set(rs.map((r) => r.indicator_label).filter(Boolean)));
+  const flagged = d.score >= d.threshold;
+  const crossBank = d.registry?.strong_link;
+  const next = !flagged ? "Keep under routine monitoring; no action needed now."
+    : crossBank ? "Escalate: place a debit hold and start enhanced due diligence. The cross-bank link means the funds may already be moving."
+    : d.probability != null && d.probability >= 0.6 ? "Review today: call the customer, check recent credits, and consider a debit hold."
+    : "Review within the week: verify the source of recent credits.";
+  if (!rs.length) return <p className="text-sm text-ink-muted">No risk-raising factors.</p>;
+  return (
+    <div className="space-y-4">
+      <div className={`rounded-lg p-3 border ${flagged ? "border-critical/40 bg-critical/5" : "border-line bg-raised/50"}`}>
+        <div className="text-sm leading-relaxed">
+          <b>{flagged ? "Flagged" : "Below the alert line"}</b>{" "}
+          {d.probability != null && <>— about <b>{Math.round(d.probability * 100)} in 100</b> accounts scoring like this are confirmed mules. </>}
+          The biggest driver is <b>{rs[0].label?.toLowerCase?.() ?? rs[0].feature}</b>, which accounts for <b>{Math.round((Math.max(0, rs[0].impact) / total) * 100)}%</b> of the risk shown below.
+        </div>
+        {inds.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mt-2" aria-label="Mule indicators matched">
+            {inds.map((x) => <span key={x as string} className="text-[11px] px-2 py-0.5 rounded-full bg-critical/10 text-critical">{x as string}</span>)}
+            {crossBank && !inds.some((x: any) => /registry/i.test(String(x))) && <span className="text-[11px] px-2 py-0.5 rounded-full bg-brand/10 text-brand">Cross-bank registry link</span>}
+          </div>
+        )}
+      </div>
+      <ol className="space-y-3">
+        {rs.map((r, i) => {
+          const share = Math.max(0, r.impact) / total;
+          const k = ratio(r.value, r.typical);
+          return (
+            <li key={r.feature} className="grid grid-cols-[1.25rem_1fr_3rem] gap-x-2 items-start">
+              <span className="text-ink-muted text-xs pt-0.5 tabular-nums">{i + 1}</span>
+              <div className="min-w-0">
+                <div className="text-sm">{r.text}</div>
+                <div className="flex items-center gap-2 mt-1 text-[11px] text-ink-muted">
+                  {r.indicator_label && <span>{r.indicator_label}</span>}
+                  {k != null && isFinite(k) && k > 0 && (k >= 1.5 || k <= 0.67) && (
+                    <span className="px-1.5 rounded bg-raised text-ink-2">{k >= 1 ? `${k >= 10 ? Math.round(k) : k.toFixed(1)}× typical` : `${(1 / k).toFixed(1)}× below typical`}</span>
+                  )}
+                </div>
+                <div className="mt-1.5 h-1.5 rounded-full bg-raised overflow-hidden">
+                  <div className="h-full rounded-full bg-critical" style={{ width: go ? `${share * 100}%` : "0%", transition: `width .9s cubic-bezier(.2,.7,.2,1) ${i * 120}ms` }} />
+                </div>
+              </div>
+              <span className="text-xs text-right tabular-nums text-ink-2 pt-0.5">{Math.round(share * 100)}%</span>
+            </li>
+          );
+        })}
+        {d.mitigating && <li className="text-sm text-good pl-7">↓ {d.mitigating.text}</li>}
+      </ol>
+      <Reveal>
+        <div className="rounded-lg border border-line p-3 text-sm flex gap-2">
+          <span className="label shrink-0 pt-0.5">Next step</span><span className="text-ink-2">{next}</span>
+        </div>
+      </Reveal>
+      <p className="text-[11px] text-ink-muted">Shares are each factor's part of the score's tree-path attribution for this account. Typical = the median account in the network (about 97% of accounts are legitimate).</p>
     </div>
   );
 }

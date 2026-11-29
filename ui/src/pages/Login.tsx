@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { BANK_COLOR, get, post, setSession } from "../api";
+import { BANKS, BANK_COLOR, get, post, setSession } from "../api";
+import { BankMark } from "../components/motion";
 import { Icon, Logo } from "../components/icons";
 
 type Persona = { user: string; role: string; bank: string | null; name: string; scope: { can: string[]; cannot: string[] } };
@@ -38,7 +39,7 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
         </div>
         <div className="relative max-w-md">
           <h1 className="text-3xl font-semibold leading-tight tracking-tight">Banks learn together.<br />Customer data stays home.</h1>
-          <p className="text-white/70 mt-4 leading-relaxed">Federated mule-account intelligence for India's banking network, built to work alongside the in-bank model and DPIP.</p>
+          <p className="text-white/70 mt-4 leading-relaxed">Federated mule-account intelligence for India's banking network, designed to sit beside each bank's existing fraud and AML stack.</p>
           <ul className="mt-8 space-y-3 text-sm">
             {[
               ["0 customer records shared", "only masked model updates leave a bank"],
@@ -50,7 +51,7 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
             ))}
           </ul>
         </div>
-        <div className="relative text-xs text-white/50">Demo on RBIH NFPC Phase-2 · 96,091 accounts · 3 simulated banks</div>
+        <div className="relative text-xs text-white/50">Demo on the NFPC Phase-2 dataset (CC BY-NC-SA 4.0) · 96,091 accounts · 3 fictional member banks</div>
       </aside>
 
       {/* Sign-in panel */}
@@ -62,6 +63,10 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
         <div className="flex-1 flex flex-col justify-center max-w-2xl w-full mx-auto py-8">
           <h2 className="text-2xl font-semibold tracking-tight">Choose a role</h2>
           <p className="text-ink-2 text-sm mt-1">Each role sees a different, server-enforced slice of the system.</p>
+          <details className="mt-3 text-xs text-ink-2">
+            <summary className="cursor-pointer text-ink-muted hover:text-ink">Why three member banks?</summary>
+            <p className="mt-1.5 leading-relaxed">Three is the smallest network where secure aggregation protects each bank: with two, either bank could subtract its own update from the sum and recover the other's. Each bank login shows that only its own accounts are visible. The banks are fictional; their data is the public NFPC Phase-2 dataset, split by state.</p>
+          </details>
           {err && !ps.length && <div className="card p-3 mt-4 text-sm text-critical">API unreachable: {err}</div>}
 
           <div className="mt-6 space-y-5">
@@ -75,17 +80,32 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
                     <span className="text-sm font-medium">{g.title}</span>
                     <span className="text-xs text-ink-muted">· {g.d}</span>
                   </div>
-                  <div className="grid sm:grid-cols-3 gap-2">
+                  <div className={`grid gap-2 ${g.role === "bank" ? "sm:grid-cols-3" : "sm:grid-cols-1"}`}>
                     {items.map((p) => {
                       const on = sel?.user === p.user;
+                      const b = p.bank ? BANKS[p.bank] : null;
                       return (
-                        <button key={p.user} onClick={() => setSel(p)}
-                          className={`card text-left px-4 py-3 transition-all hover:border-axis ${on ? "ring-2 ring-brand border-brand" : ""}`}>
-                          <div className="flex items-center gap-2">
-                            <span className="w-2.5 h-2.5 rounded-full" style={{ background: accent(p) }} />
-                            <span className="font-medium text-sm">{p.name}</span>
-                          </div>
-                          <div className="text-[11px] text-ink-muted mt-1 font-mono">{p.user}</div>
+                        <button key={p.user} onClick={() => setSel(p)} aria-pressed={on}
+                          className={`card text-left px-4 py-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-axis ${on ? "ring-2 ring-brand border-brand" : ""}`}>
+                          {b ? (
+                            <>
+                              <div className="flex items-center gap-2.5">
+                                <BankMark mono={b.mono} color={accent(p)} />
+                                <div className="min-w-0">
+                                  <div className="font-semibold text-sm leading-tight">{b.name}</div>
+                                  <div className="text-[11px] text-ink-muted">{b.kind}</div>
+                                </div>
+                              </div>
+                              <div className="text-[11px] text-ink-2 mt-2">{b.city} · {b.tier}</div>
+                              <div className="text-[11px] text-ink-muted mt-0.5">Fraud risk officer · <span className="font-mono">{p.user}</span></div>
+                            </>
+                          ) : (
+                            <div className="flex items-center gap-2.5">
+                              <span className="w-2.5 h-2.5 rounded-full" style={{ background: accent(p) }} />
+                              <span className="font-medium text-sm">{p.name}</span>
+                              <span className="text-[11px] text-ink-muted font-mono ml-auto">{p.user}</span>
+                            </div>
+                          )}
                         </button>
                       );
                     })}

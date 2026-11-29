@@ -1,6 +1,6 @@
 import cytoscape from "cytoscape";
 import { useEffect, useRef } from "react";
-import { cssColor } from "../api";
+import { bn, cssColor } from "../api";
 
 type G = { nodes: any[]; edges: any[] };
 
@@ -31,7 +31,7 @@ export default function FlowGraph({ data }: { data: G | null }) {
     cy.on("mouseover", "node", (e) => {
       const d = e.target.data();
       const s = d.score != null ? ` · ${(d.score * 100).toFixed(0)}%` : "";
-      e.target.style("label", d.type === "counterparty" ? `${d.id} · ${d.degree} accounts` : `${d.id}${s}${d.bank ? ` · ${d.bank}` : ""}`);
+      e.target.style("label", d.type === "counterparty" ? `${d.id} · ${d.degree} accounts` : `${d.id}${s}${d.bank ? ` · ${bn(d.bank, true)}` : ""}`);
     });
     cy.on("mouseout", "node", (e) => { e.target.style("label", e.target.data("label")); });
     return () => cy.destroy();
