@@ -733,6 +733,17 @@ class RunReq(BaseModel):
     secure_agg: bool = True
 
 
+@app.get("/api/fraud-map")
+def fraud_map():
+    """Pins + density grid built offline by scripts/build_fraud_map.py from NFPC transaction GPS."""
+    p = WORK / "fraud_map.json"
+    if not p.exists():
+        raise HTTPException(404, "run scripts/build_fraud_map.py first")
+    if S.get("_fmap_mtime") != p.stat().st_mtime:
+        S["_fmap"], S["_fmap_mtime"] = json.loads(p.read_text()), p.stat().st_mtime
+    return S["_fmap"]
+
+
 @app.get("/api/datasets")
 def datasets():
     from fedshield.adapters import REGISTRY, available

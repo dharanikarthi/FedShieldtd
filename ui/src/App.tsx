@@ -21,6 +21,7 @@ import Processing from "./pages/Processing";
 import Impact from "./pages/Impact";
 import Onboarding from "./pages/Onboarding";
 import Roi from "./pages/Roi";
+import FraudMap from "./pages/FraudMap";
 import { Fit } from "./components/layout";
 
 type Item = { to: string; label: string; icon: string; el: JSX.Element; hint: string; full?: boolean };
@@ -29,6 +30,7 @@ type Group = { title: string; items: Item[] };
 // Information architecture: Overview (why) → Operate (the role's daily work) → Understand (how + proof)
 const OVERVIEW: Item = { to: "/", label: "Overview", icon: "home", el: <Overview />, hint: "What FedShield does and the headline results", full: true };
 const UNDERSTAND: Item[] = [
+  { to: "/fraud-map", label: "Fraud map", icon: "network", el: <FraudMap />, hint: "Where mule accounts operate across India, pinned from NFPC transaction GPS", full: true },
   { to: "/scam-simulator", label: "Scam simulator", icon: "spark", el: <Simulator />, hint: "Follow a real scam across three banks: alone vs FedShield", full: true },
   { to: "/simulation-lab", label: "Simulation lab", icon: "flask", el: <Lab />, hint: "Replay attacks, scam waves and onboarding failures, step by step" },
   { to: "/how-it-works", label: "How it works", icon: "play", el: <Theatre />, hint: "Animated federated training, replayed from real runs", full: true },
@@ -106,7 +108,7 @@ export default function App() {
   const groups: Group[] = [
     { title: "", items: [OVERVIEW] },
     { title: "Operate", items: OPERATE[s.role] },
-    { title: "Prove it", items: pick(["/impact", "/scam-simulator", "/simulation-lab", "/evidence"]) },
+    { title: "Prove it", items: pick(["/impact", "/fraud-map", "/scam-simulator", "/simulation-lab", "/evidence"]) },
     { title: "How it works", items: pick(["/how-it-works", "/feature-store", "/data-processing", "/data-sources"]) },
     { title: "Adopt", items: pick(["/onboarding", "/roi", "/trust"]) },
   ];
