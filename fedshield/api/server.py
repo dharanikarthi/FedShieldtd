@@ -101,7 +101,7 @@ def _build():
     trn = S["scores"].loc[S["scores"]["split"] != "test", "acct"]
     S["link_thr"] = float(feats.set_index("acct").loc[trn, "reg_cp_rare"].quantile(0.97))
     S["links"] = dict(zip(feats["acct"].astype(int), feats["reg_cp_rare"].fillna(0).astype(float)))
-    S["results"] = {p.stem: json.loads(p.read_text()) for p in RESULTS.glob("*.json")}
+    S["results"] = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in RESULTS.glob("*.json")}
     # per-bank recalibration (eval/calibration.py): fitted on each bank's own validation rows, so the
     # officer sees "about 80% likely" rather than a raw ranking score. Ranking is unchanged.
     from fedshield.eval.calibration import isotonic_fit
@@ -149,7 +149,7 @@ DEMO_STATE = WORK / "demo_state.json"
 def deployed():
     """False until the aggregator deploys a federated model: bank officers then see
     their local-only model; afterwards the federated global model."""
-    return json.loads(DEMO_STATE.read_text()).get("deployed", False) if DEMO_STATE.exists() else False
+    return json.loads(DEMO_STATE.read_text(encoding="utf-8")).get("deployed", False) if DEMO_STATE.exists() else False
 
 
 def set_deployed(v, by="admin"):
@@ -275,7 +275,7 @@ def alerts(limit: int = 200, include_clear: bool = False, sess=Depends(session))
 def demo_cases(sess=Depends(session)):
     """Real test mules the bank's local model missed and the federated model caught."""
     p = WORK / "demo_cases.json"
-    d = json.loads(p.read_text()) if p.exists() else {"summary": {}, "cases": []}
+    d = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"summary": {}, "cases": []}
     if sess["role"] == "bank":
         d["cases"] = [c for c in d["cases"] if c["bank"] == sess["bank"]]
         if not deployed():
@@ -441,7 +441,7 @@ def feedback(sess=Depends(session)):
         d["confirmed" if r["feedback_label"] == 1 else "dismissed"] += 1
     p = RESULTS / "feedback.json"
     return {"queued": by, "rule": "confirmed -> mule (confidence 1); dismissed -> legitimate, weight x2",
-            "simulation": json.loads(p.read_text()) if p.exists() else None}
+            "simulation": json.loads(p.read_text(encoding="utf-8")) if p.exists() else None}
 
 
 def _decisions(bank=None):
@@ -464,7 +464,7 @@ def intel_feeds(sess=Depends(session)):
     sc["bank_name"] = sc["bank"].map(lambda b: names[int(b)])
     bank = sess["bank"] if sess["role"] == "bank" else None
     p = RESULTS / "baf.json"
-    baf = json.loads(p.read_text()) if p.exists() else None
+    baf = json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
     return {"feeds": intel.summary(sc, _decisions(bank), bank), "scope": bank or "network",
             "record": ["identifier kind", "keyed digest (HMAC-SHA256)", "source", "confidence", "observed date"],
             "baf_experiment": baf and {"base": baf["base"]["fed"]["overall"], "with_feed": baf["external_feed"]["results"]["fed"]["overall"],
@@ -537,7 +537,7 @@ def federation():
 
 def _patterns():
     p = WORK / "patterns.json"
-    return json.loads(p.read_text()) if p.exists() else []
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
 
 
 SCENARIOS = [
@@ -605,7 +605,7 @@ def aml_chains():
     p = RESULTS / "aml_chains.json"
     if not p.exists():
         raise HTTPException(404, "run: python -m fedshield.experiments.aml_chains")
-    return json.loads(p.read_text())
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 @app.get("/api/ops")
@@ -615,7 +615,7 @@ def ops():
     out = {}
     for k in ("contract", "monitor", "trust", "bankops"):
         p = RESULTS / f"{k}.json"
-        out[k] = json.loads(p.read_text()) if p.exists() else None
+        out[k] = json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
     return out
 
 
@@ -625,7 +625,7 @@ def gaps():
     p = RESULTS / "gaps.json"
     if not p.exists():
         raise HTTPException(404, "run: python -m fedshield.experiments.gaps")
-    return json.loads(p.read_text())
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 @app.get("/api/theatre")
@@ -634,7 +634,7 @@ def theatre():
     p = RESULTS / "theatre.json"
     if not p.exists():
         raise HTTPException(404, "run: python -m fedshield.experiments.theatre")
-    return json.loads(p.read_text())
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 @app.get("/api/experiments")
@@ -707,7 +707,7 @@ def rbi_overview(sess=Depends(session)):
     if "clusters" not in s:
         cached = WORK / "rbi_clusters.json"           # precomputed by scripts/make_deploy_bundle.py
         if cached.exists():
-            s["clusters"] = json.loads(cached.read_text())
+            s["clusters"] = json.loads(cached.read_text(encoding="utf-8"))
         else:
             from fedshield.api.supervisor import clusters
             s["clusters"] = clusters(s["scores"], s["art"]["bank_names"], s["art"]["threshold"])
@@ -716,7 +716,7 @@ def rbi_overview(sess=Depends(session)):
     per_bank = {n: {"accounts": int((te["bank"] == i).sum()), "alerts": int(((te["bank"] == i) & (te["score"] >= thr)).sum())}
                 for i, n in enumerate(names)}
     nf = s["results"].get(f"nfpc_{MODE}", {})
-    demo = json.loads((WORK / "demo_cases.json").read_text())["summary"] if (WORK / "demo_cases.json").exists() else {}
+    demo = json.loads((WORK / "demo_cases.json").read_text(encoding="utf-8"))["summary"] if (WORK / "demo_cases.json").exists() else {}
     return {"per_bank": per_bank, "clusters": s["clusters"], "patterns": _patterns(),
             "fairness": nf.get("fairness"), "federation_effect": demo,
             "deployed": deployed(), "model": nf.get("final_model", {}).get("test")}
@@ -740,7 +740,7 @@ def fraud_map():
     if not p.exists():
         raise HTTPException(404, "run scripts/build_fraud_map.py first")
     if S.get("_fmap_mtime") != p.stat().st_mtime:
-        S["_fmap"], S["_fmap_mtime"] = json.loads(p.read_text()), p.stat().st_mtime
+        S["_fmap"], S["_fmap_mtime"] = json.loads(p.read_text(encoding="utf-8")), p.stat().st_mtime
     return S["_fmap"]
 
 

@@ -146,7 +146,7 @@ def main(limit=None, part=0, nparts=1):
     con = connect()
     shards = sorted(glob.glob(str(NFPC_SHARDS / "shard=*")), key=lambda p: int(p.split("=")[-1]))
     done_file = OUT / "_done.txt"
-    done = set(done_file.read_text().split()) if done_file.exists() else set()
+    done = set(done_file.read_text(encoding="utf-8").split()) if done_file.exists() else set()
     t0, n_run = time.time(), 0
     for s in shards:
         k = int(s.split("=")[-1])

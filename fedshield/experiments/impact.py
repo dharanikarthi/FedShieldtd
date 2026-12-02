@@ -212,7 +212,7 @@ def contribution(m, feats):
 def main(argv):
     t0 = time.time()
     p = RESULTS / "impact.json"
-    R = json.loads(p.read_text()) if p.exists() else {}
+    R = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
     m, feats = load()
     todo = argv or ["scarcity", "splits", "early"]
     for s in todo:

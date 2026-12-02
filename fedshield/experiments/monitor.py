@@ -72,7 +72,7 @@ def main():
     out["drift"] = drift
 
     # releases with rollback rule, from the canonical run's round log
-    res = json.loads((RESULTS / "nfpc_full.json").read_text())
+    res = json.loads((RESULTS / "nfpc_full.json").read_text(encoding="utf-8"))
     log = (res.get("registry", {}).get("fed") or res.get("main", {})).get("fed_log", {})
     rounds = [r for r in log.get("rounds", []) if any(k.startswith("val_auprc_") for k in r)]
     best, rel, current = {}, [], None

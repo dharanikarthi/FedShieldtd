@@ -84,7 +84,7 @@ def events_from_csv(path, mapping):
 def run(transactions, mapping, out, as_of=None):
     t0 = time.time()
     blob = pickle.loads(MODEL.read_bytes())
-    mp = json.loads(Path(mapping).read_text())
+    mp = json.loads(Path(mapping).read_text(encoding="utf-8"))
     fs = [specs.BY_NAME[n] for n in blob["features"]]
     con = duckdb.connect()
     F = con.execute(compiler.compile_sql(fs, events_from_csv(transactions, mp), as_of=as_of)).df()

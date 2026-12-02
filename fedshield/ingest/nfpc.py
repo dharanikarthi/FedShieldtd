@@ -35,7 +35,7 @@ def main():
     add_ranges = _file_ranges(con, add)
     NFPC_SHARDS.mkdir(parents=True, exist_ok=True)
     done_marker = NFPC_SHARDS / "_done.txt"
-    done = set(done_marker.read_text().split()) if done_marker.exists() else set()
+    done = set(done_marker.read_text(encoding="utf-8").split()) if done_marker.exists() else set()
 
     t0 = time.time()
     for i, f in enumerate(txn):

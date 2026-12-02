@@ -103,7 +103,7 @@ def nfpc(shards):
     con.execute("SET memory_limit='6GB'")
     sc = pd.read_parquet(WORK / "models" / "nfpc_full_scores.parquet", columns=["acct", "bank", "is_mule"])
     feats = specs.for_dataset("nfpc")
-    contract = json.loads((ROOT / "contracts" / "nfpc_v1.json").read_text())
+    contract = json.loads((ROOT / "contracts" / "nfpc_v1.json").read_text(encoding="utf-8"))
     mans, parts = [], []
     t0 = time.time()
     for s in shards:
@@ -172,7 +172,7 @@ def catalogue(nf, am):
     samp = F.sample(4000, random_state=1)
     con = np.abs(art["model"].contributions(samp[art["features"]].astype("float32").to_numpy())).mean(0)
     imp = dict(zip(art["features"], con / con.sum()))
-    contract = {c["name"]: c for c in json.loads((ROOT / "contracts" / "nfpc_v1.json").read_text())["features"]}
+    contract = {c["name"]: c for c in json.loads((ROOT / "contracts" / "nfpc_v1.json").read_text(encoding="utf-8"))["features"]}
     rows = []
     for n in art["features"]:
         s = specs.BY_NAME.get(n)
@@ -245,7 +245,7 @@ def lineage():
     sc = pd.read_parquet(WORK / "models" / "nfpc_full_scores.parquet", columns=["bank", "is_mule", "split", "branch_state"])
     feats = pq.read_schema(WORK / "models" / "nfpc_full_features.parquet").names
     fam = pd.Series([family_of(f) for f in feats if f != "acct"]).value_counts().to_dict()
-    res = json.loads((RESULTS / "nfpc_full.json").read_text())
+    res = json.loads((RESULTS / "nfpc_full.json").read_text(encoding="utf-8"))
     nf = {
         "name": "NFPC Phase-2", "unit": "account", "licence": "CC BY-NC-SA 4.0",
         "steps": [
@@ -277,7 +277,7 @@ def lineage():
     if ap.exists():
         acc = pd.read_parquet(ap / "accounts.parquet", columns=["bank", "inst", "y", "entity_id"])
         tx2 = pq.read_metadata(ap / "txns.parquet").num_rows
-        ach = json.loads((RESULTS / "aml_chains.json").read_text()) if (RESULTS / "aml_chains.json").exists() else {}
+        ach = json.loads((RESULTS / "aml_chains.json").read_text(encoding="utf-8")) if (RESULTS / "aml_chains.json").exists() else {}
         am = {"name": "IBM AMLworld HI-Small", "unit": "account", "licence": "CDLA-Sharing 1.0", "steps": [
             {"k": "raw", "title": "Raw files", "what": "One transaction CSV (time, from bank/account, to bank/account, amounts, currencies, payment format, is-laundering) and an accounts file.",
              "counts": {"transactions": tx2, "accounts": int(len(acc))}},
@@ -298,7 +298,7 @@ def lineage():
     bp = WORK / "baf" / "Base.parquet"
     if bp.exists():
         b = pd.read_parquet(bp, columns=["y", "bank", "split", "month"])
-        r = json.loads((RESULTS / "baf.json").read_text()) if (RESULTS / "baf.json").exists() else {}
+        r = json.loads((RESULTS / "baf.json").read_text(encoding="utf-8")) if (RESULTS / "baf.json").exists() else {}
         bf = {"name": "BAF Base (NeurIPS 2022)", "unit": "application", "licence": "CC BY-NC-SA 4.0", "steps": [
             {"k": "raw", "title": "Raw file", "what": "One row per bank-account application: 31 fields (income, address history, device, session, velocity counts…) and a fraud label.",
              "counts": {"applications": int(len(b)), "fraud": int(b.y.sum())}},

@@ -176,7 +176,7 @@ def main():
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["alerts"]:                         # refresh only the alert block
-        g = json.loads((RESULTS / "gaps.json").read_text())
+        g = json.loads((RESULTS / "gaps.json").read_text(encoding="utf-8"))
         g["alerts"] = three_conditions()
         (RESULTS / "gaps.json").write_text(json.dumps(g, indent=1))
         print(json.dumps(g["alerts"], indent=1))

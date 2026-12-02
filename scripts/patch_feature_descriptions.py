@@ -14,4 +14,4 @@ for k, d in c["datasets"].items():
     miss = [r["name"] for r in rows if not r.get("about")]
     nof = [r["name"] for r in rows if not r.get("formula")]
     print(f"{k}: {len(rows)} features, {n} described, missing about: {miss}, missing formula: {nof}")
-p.write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8")
+p.write_text(json.dumps(c), encoding="utf-8")

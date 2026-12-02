@@ -66,7 +66,7 @@ def build():
 
 def validate(df, bank="bank", spec=None):
     """Check one bank's feature table against the contract. Returns a report with no data in it."""
-    spec = spec or json.loads(SPEC.read_text())
+    spec = spec or json.loads(SPEC.read_text(encoding="utf-8"))
     rows, n = [], len(df)
     for f in spec["features"]:
         name = f["name"]
@@ -110,8 +110,8 @@ def demo():
         bad[c] = bad[c] * 100
     bad = bad.drop(columns=[c for c in bad.columns if c.startswith("reg_")])
     reports.append(validate(bad, "New co-op bank (balances in paise, no registry)"))
-    out = {"contract": json.loads(SPEC.read_text())["name"], "version": VERSION,
-           "n_features": len(json.loads(SPEC.read_text())["features"]), "reports": reports}
+    out = {"contract": json.loads(SPEC.read_text(encoding="utf-8"))["name"], "version": VERSION,
+           "n_features": len(json.loads(SPEC.read_text(encoding="utf-8"))["features"]), "reports": reports}
     (RESULTS / "contract.json").write_text(json.dumps(out, indent=1))
     for r in reports:
         print(f"{r['bank']:48s} pass {r['pass']:3d}  fail {r['fail']:2d}  missing {r['missing']:2d}  ready={r['ready_to_join']}")
