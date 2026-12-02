@@ -4,7 +4,8 @@ import { Tabs } from "../components/layout";
 import { GrowBar } from "../components/motion";
 
 type F = any;
-const DS: Record<string, string> = { nfpc: "NFPC", aml: "AMLworld", baf: "BAF" };
+const DS: Record<string, string> = { overview: "All datasets", nfpc: "NFPC", aml: "AMLworld", baf: "BAF" };
+const POS: Record<string, string> = { nfpc: "mules", aml: "launderers", baf: "fraud" };
 const FAM_COLOR: Record<string, string> = {
   volume: "#3987e5", velocity: "#d03b3b", counterparty: "#8b5cf6", flow: "#d95926", channel: "#199e70", timing: "#e0a10b",
   amount: "#0ea5a4", balance: "#64748b", device: "#a855f7", kyc: "#475569", network: "#1e40af", lifecycle: "#b45309",
@@ -14,13 +15,18 @@ const fmt = (v: any) => v == null ? "—" : Math.abs(v) >= 1e5 ? Intl.NumberForm
 export default function FeatureStore() {
   const [ds, setDs] = useState("nfpc");
   const [d, setD] = useState<any>(null);
+  const [dsList, setDsList] = useState<string[]>(["nfpc", "aml", "baf"]);
   const [fam, setFam] = useState<string>("all");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<"importance" | "separation" | "name">("importance");
   const [sel, setSel] = useState<string>();
   const [tab, setTab] = useState("feature");
-  useEffect(() => { setD(null); get(`/fstore?dataset=${ds}`).then((x) => { setD(x); setFam("all"); setSel(undefined); }).catch(() => setD({ error: true })); }, [ds]);
-  const feats: F[] = d?.features ?? [];
+  useEffect(() => {
+    setD(null);
+    if (ds === "overview") { get("/fstore/overview").then((x) => { setD(x); setDsList(x.datasets.map((k: any) => k.key)); }).catch(() => setD({ error: true })); return; }
+    get(`/fstore?dataset=${ds}`).then((x) => { setD(x); setDsList(x.datasets); setFam("all"); setSel(undefined); }).catch(() => setD({ error: true }));
+  }, [ds]);
+  const feats: F[] = ds === "overview" || !Array.isArray(d?.features) ? [] : d.features;
   const fams = useMemo(() => {
     const m: Record<string, number> = {};
     feats.forEach((f) => (m[f.family] = (m[f.family] ?? 0) + 1));
@@ -40,25 +46,26 @@ export default function FeatureStore() {
   return (
     <div className="h-full flex flex-col gap-3 min-h-0">
       {/* header strip */}
-      <div className="card px-4 py-2.5 flex items-center gap-4 whitespace-nowrap overflow-hidden">
-        <div className="inline-flex rounded-lg border border-line overflow-hidden" role="tablist" aria-label="Dataset">
-          {(d?.datasets ?? ["nfpc"]).map((k: string) => (
+      <div className="card px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="inline-flex shrink-0 rounded-lg border border-line overflow-hidden" role="tablist" aria-label="Dataset">
+          {["overview", ...dsList].map((k: string) => (
             <button key={k} onClick={() => setDs(k)} className={`px-3 py-1.5 text-sm ${ds === k ? "bg-brand text-white" : "hover:bg-raised"}`}>{DS[k] ?? k}</button>
           ))}
         </div>
+        {ds === "overview" ? <span className="text-xs text-ink-2">Every dataset in the store, side by side: what one row is, how many features, which families, and where it is used.</span> : <>
         <Chip n={feats.length} l={`features · one row per ${d?.unit ?? "…"}`} />
-        <Chip n={feats.length} l="with formula and description" />
         <Chip n={defined} l="compiled from store definitions" />
         {par.length > 0 && <Chip n={`${parOk}/${par.length}`} l="match production exactly" good />}
-        {d?.version && <span className="text-[11px] font-mono text-ink-muted">definitions v{d.version}</span>}
-        <div className="ml-auto flex items-center gap-2">
+        {d?.version && <span className="text-[11px] font-mono text-ink-muted">definitions v{d.version}</span>}</>}
+        {ds !== "overview" && <div className="ml-auto flex shrink-0 items-center gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search features…" className="sel w-40" aria-label="Search features" />
           <select className="sel" value={sort} onChange={(e) => setSort(e.target.value as any)} aria-label="Sort">
             <option value="importance">By importance</option><option value="separation">By separation</option><option value="name">By name</option>
           </select>
-        </div>
+        </div>}
       </div>
 
+      {ds === "overview" ? <Overview d={d} open={(k) => setDs(k)} /> :
       <div className="flex-1 min-h-0 grid grid-cols-[210px_minmax(260px,330px)_1fr] gap-3">
         {/* families */}
         <div className="card p-2 overflow-y-auto min-h-0">
@@ -110,11 +117,11 @@ export default function FeatureStore() {
           <div className="px-4"><Tabs value={tab} onChange={setTab} tabs={[{ key: "feature", label: "Feature" }, { key: "health", label: "Store health" }, { key: "how", label: "How the store works" }]} /></div>
           <div className="flex-1 min-h-0 overflow-y-auto p-4">
             {tab === "feature" && cur && <Detail f={cur} fams={d.families} ds={ds} />}
-            {tab === "health" && <Health m={d?.materialised} feats={feats} />}
+            {tab === "health" && <Health m={d?.materialised} feats={feats} ds={ds} src={d?.source} />}
             {tab === "how" && <How />}
           </div>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -137,6 +144,7 @@ function Detail({ f, fams, ds }: { f: F; fams: any; ds: string }) {
         <div className="ml-auto flex gap-1.5 flex-wrap justify-end">
           {f.defined ? <Badge c="good">Store definition</Badge> : <Badge>{f.code ? "Production code" : "Dataset field"}</Badge>}
           {f.in_model && <Badge c="brand">Used by the model</Badge>}
+          {f.online && <Badge c="warn">Online store · {f.window} window</Badge>}
           {f.production_parity != null && <Badge c={f.production_parity >= 0.99 ? "good" : "warn"}>Matches production {(f.production_parity * 100).toFixed(0)}%</Badge>}
           {f.online_parity != null && <Badge c={f.online_parity >= 0.99 ? "good" : "warn"}>Online = offline {(f.online_parity * 100).toFixed(0)}%</Badge>}
         </div>
@@ -159,11 +167,11 @@ function Detail({ f, fams, ds }: { f: F; fams: any; ds: string }) {
           {f.code && <pre className="mt-2 text-[10.5px] bg-raised rounded-md p-2 overflow-x-auto whitespace-pre-wrap">{f.code.code}<span className="block text-ink-muted mt-1">{f.code.file}:{f.code.line}</span></pre>}
         </div>
         <div className="rounded-lg border border-line p-3">
-          <div className="flex items-center mb-1.5"><span className="label">Mules vs legitimate</span>
+          <div className="flex items-center mb-1.5"><span className="label">{POS[ds] === "mules" ? "Mules" : POS[ds] === "launderers" ? "Launderers" : "Fraud"} vs legitimate</span>
             <span className="ml-auto text-[11px] text-ink-2">{s.separation != null ? <>separation <b>{(s.separation * 100).toFixed(0)}%</b> (AUC {s.auc?.toFixed(2)})</> : "—"}</span></div>
-          {s.hist && <Hist h={s.hist} />}
+          {s.hist && <Hist h={s.hist} pos={POS[ds] ?? "mules"} />}
           <div className="grid grid-cols-2 gap-2 mt-2 text-xs">
-            <div><span className="inline-block w-2 h-2 rounded-sm bg-critical mr-1" />median, {ds === "baf" ? "fraud" : "mules"}: <b>{fmt(s.median_pos)}</b></div>
+            <div><span className="inline-block w-2 h-2 rounded-sm bg-critical mr-1" />median, {POS[ds] ?? "mules"}: <b>{fmt(s.median_pos)}</b></div>
             <div><span className="inline-block w-2 h-2 rounded-sm bg-[#3987e5] mr-1" />median, legitimate: <b>{fmt(s.median_neg)}</b></div>
           </div>
         </div>
@@ -190,19 +198,19 @@ function Detail({ f, fams, ds }: { f: F; fams: any; ds: string }) {
   );
 }
 
-function Row({ k, v }: { k: string; v: any }) { return <div className="flex text-xs"><span className="text-ink-muted">{k}</span><span className="ml-auto">{v}</span></div>; }
+function Row({ k, v }: { k: string; v: any }) { return <div className="flex gap-3 text-xs"><span className="text-ink-muted shrink-0">{k}</span><span className="ml-auto text-right">{v}</span></div>; }
 function Badge({ children, c }: { children: any; c?: string }) {
   const cls = c === "good" ? "bg-good/10 text-good" : c === "warn" ? "bg-warn/15 text-warn" : c === "brand" ? "bg-brand/10 text-brand" : "bg-raised text-ink-2";
   return <span className={`text-[10px] px-1.5 py-0.5 rounded ${cls}`}>{children}</span>;
 }
 
-function Hist({ h }: { h: any }) {
+function Hist({ h, pos }: { h: any; pos: string }) {
   const W = 420, H = 110, n = h.pos.length, bw = W / n;
   const m = Math.max(...h.pos, ...h.neg, 0.001);
   return (
-    <svg viewBox={`0 0 ${W} ${H + 16}`} className="w-full h-auto" role="img" aria-label="Distribution for mules and legitimate accounts">
+    <svg viewBox={`0 0 ${W} ${H + 16}`} className="w-full h-auto" role="img" aria-label={`Distribution for ${pos} and legitimate`}>
       {h.neg.map((v: number, i: number) => <rect key={`n${i}`} x={i * bw + 1} width={bw / 2 - 1} y={H - (v / m) * H} height={(v / m) * H} fill="#3987e5" opacity={0.8} className="hover:opacity-100" style={{ transition: "all .5s" }}><title>{`${fmt(h.edges[i])}–${fmt(h.edges[i + 1])}: ${(v * 100).toFixed(1)}% of legitimate accounts`}</title></rect>)}
-      {h.pos.map((v: number, i: number) => <rect key={`p${i}`} x={i * bw + bw / 2} width={bw / 2 - 1} y={H - (v / m) * H} height={(v / m) * H} fill="#d03b3b" opacity={0.85} className="hover:opacity-100" style={{ transition: "all .5s" }}><title>{`${fmt(h.edges[i])}–${fmt(h.edges[i + 1])}: ${(h.pos[i] * 100).toFixed(1)}% of mules`}</title></rect>)}
+      {h.pos.map((v: number, i: number) => <rect key={`p${i}`} x={i * bw + bw / 2} width={bw / 2 - 1} y={H - (v / m) * H} height={(v / m) * H} fill="#d03b3b" opacity={0.85} className="hover:opacity-100" style={{ transition: "all .5s" }}><title>{`${fmt(h.edges[i])}–${fmt(h.edges[i + 1])}: ${(h.pos[i] * 100).toFixed(1)}% of ${pos}`}</title></rect>)}
       <line x1={0} x2={W} y1={H} y2={H} stroke="var(--c-axis)" />
       <text x={0} y={H + 12} fontSize={10} fill="var(--c-muted)">{fmt(h.edges[0])}</text>
       <text x={W} y={H + 12} fontSize={10} fill="var(--c-muted)" textAnchor="end">{fmt(h.edges[h.edges.length - 1])}</text>
@@ -210,7 +218,7 @@ function Hist({ h }: { h: any }) {
   );
 }
 
-function Health({ m, feats }: { m: any; feats: F[] }) {
+function Health({ m, feats, ds, src }: { m: any; feats: F[]; ds: string; src?: any }) {
   if (!m) return <p className="text-sm text-ink-muted">This dataset's fields are catalogued as-is (one row per application); nothing to materialise from events.</p>;
   const mans: any[] = m.manifests ?? [];
   const par = feats.filter((f) => f.production_parity != null);
@@ -273,6 +281,82 @@ function How() {
       <div className="rounded-lg bg-raised p-3 text-xs text-ink-2">
         <b className="text-ink">Where it runs.</b> One store per member bank, on the bank's own infrastructure. Feature values never leave the bank: the network sees only masked training summaries, and this page shows only aggregate statistics.
         Feature definitions live in <code>fedshield/fstore/specs.py</code>; build with <code>python -m fedshield.fstore.build</code>.
+      </div>
+    </div>
+  );
+}
+
+function Overview({ d, open }: { d: any; open: (k: string) => void }) {
+  const [q, setQ] = useState("");
+  if (!d || typeof d.datasets?.[0] !== "object") return <div className="card p-6 text-sm text-ink-muted text-center">Loading…</div>;
+  const sets: any[] = d.datasets ?? [];
+  const famKeys = Object.keys(d.families ?? {}).filter((k) => sets.some((x) => x.families[k]));
+  const hits = q.length < 2 ? [] : Array.from(new Set(sets.flatMap((x) => x.names as string[]).filter((n) => n.toLowerCase().includes(q.toLowerCase())))).sort().slice(0, 40);
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1">
+      <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-4 gap-3">
+        {sets.map((x, i) => (
+          <div key={x.key} className="card p-4 flex flex-col" style={{ animation: `fadein .35s ease ${i * 70}ms both` }}>
+            <div className="flex items-start gap-2">
+              <div className="min-w-0"><div className="font-semibold text-base">{x.name}</div><div className="text-[11px] text-ink-muted">{x.kind}</div></div>
+              <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-brand/10 text-brand whitespace-nowrap">{DS[x.key] ?? x.key}</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 mt-3 text-center">
+              <div className="rounded-md bg-raised py-1.5"><div className="text-lg font-semibold leading-none tabular-nums">{x.n_features}</div><div className="text-[10px] text-ink-muted mt-1">features</div></div>
+              <div className="rounded-md bg-raised py-1.5"><div className="text-lg font-semibold leading-none tabular-nums">{fmt(x.rows)}</div><div className="text-[10px] text-ink-muted mt-1">rows</div></div>
+              <div className="rounded-md bg-raised py-1.5"><div className="text-lg font-semibold leading-none tabular-nums">{x.banks}</div><div className="text-[10px] text-ink-muted mt-1">banks</div></div>
+            </div>
+            <div className="mt-3 space-y-1">
+              <Row k="One row is" v={x.row} />
+              <Row k="Label" v={x.label} />
+              <Row k="Model" v={x.model} />
+              <Row k="Used on" v={x.used_by} />
+              <Row k="Store definitions" v={`${x.defined} of ${x.n_features}`} />
+              {x.online > 0 && <Row k="Online (24h window)" v={x.online} />}
+            </div>
+            <div className="label mt-3 mb-1">Families</div>
+            <div className="flex h-2.5 rounded-full overflow-hidden bg-raised">
+              {Object.entries(x.families).sort((a: any, b: any) => b[1] - a[1]).map(([k, n]: any) => (
+                <div key={k} title={`${d.families?.[k]?.title ?? k}: ${n}`} style={{ width: `${(n / x.n_features) * 100}%`, background: FAM_COLOR[k] ?? "#999" }} />))}
+            </div>
+            <div className="label mt-3 mb-1">Strongest features</div>
+            <ol className="text-xs space-y-0.5 flex-1">
+              {x.top.map((t: any) => <li key={t.name} className="flex gap-2"><span className="truncate">{t.title}</span><span className="ml-auto font-mono text-ink-muted shrink-0">{t.importance != null ? `${(t.importance * 100).toFixed(1)}%` : t.separation != null ? `sep ${(t.separation * 100).toFixed(0)}%` : ""}</span></li>)}
+            </ol>
+            <button className="btn mt-3 text-sm" onClick={() => open(x.key)}>Open {DS[x.key] ?? x.key} features →</button>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-3">
+        <div className="card p-4">
+          <div className="label mb-2">Feature families by dataset (number of features)</div>
+          <table className="data w-full">
+            <thead><tr><th>Family</th>{sets.map((x) => <th key={x.key} className="text-right">{DS[x.key] ?? x.key}</th>)}</tr></thead>
+            <tbody>{famKeys.map((k) => (
+              <tr key={k} title={d.families[k]?.about}>
+                <td><span className="inline-block w-2 h-2 rounded-full mr-2" style={{ background: FAM_COLOR[k] ?? "#999" }} />{d.families[k]?.title ?? k}</td>
+                {sets.map((x) => { const n = x.families[k] ?? 0; return (
+                  <td key={x.key} className="text-right tabular-nums">{n ? <span className="inline-block min-w-[2.2rem] px-1.5 rounded" style={{ background: `${FAM_COLOR[k] ?? "#999999"}${Math.round(Math.min(1, 0.12 + n / 40) * 255).toString(16).padStart(2, "0")}`, color: n > 18 ? "white" : undefined }}>{n}</span> : <span className="text-ink-muted">·</span>}</td>); })}
+              </tr>))}
+              <tr className="font-semibold"><td>Total</td>{sets.map((x) => <td key={x.key} className="text-right tabular-nums">{x.n_features}</td>)}</tr>
+            </tbody>
+          </table>
+        </div>
+        <div className="card p-4 flex flex-col min-h-0">
+          <div className="label mb-2">Which dataset has a feature?</div>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type part of a name, e.g. amount, night, fan" className="sel w-full" aria-label="Search all datasets" />
+          <ul className="mt-2 text-xs space-y-1 max-h-80 overflow-y-auto">
+            {q.length >= 2 && hits.length === 0 && <li className="text-ink-muted">No feature matches.</li>}
+            {hits.map((n) => (
+              <li key={n} className="flex items-center gap-2 border-b border-line pb-1">
+                <span className="font-mono truncate">{n}</span>
+                <span className="ml-auto flex gap-1 shrink-0">{sets.filter((x) => x.names.includes(n)).map((x) => (
+                  <button key={x.key} onClick={() => open(x.key)} className="text-[10px] px-1.5 py-0.5 rounded bg-brand/10 text-brand hover:bg-brand/20">{DS[x.key] ?? x.key}</button>))}</span>
+              </li>))}
+          </ul>
+          {q.length < 2 && <p className="text-[11px] text-ink-muted mt-2">Search across all four datasets at once. Click a dataset tag to open its features.</p>}
+        </div>
       </div>
     </div>
   );

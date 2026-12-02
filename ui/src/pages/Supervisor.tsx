@@ -1,160 +1,151 @@
-import { Chapters } from "../components/layout";
-import cytoscape from "cytoscape";
-import { useEffect, useRef, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BANK_COLOR, bn, cssColor, get, pct } from "../api";
-import { Legend, Section, Stat, axis, tooltipStyle } from "../components/ui";
+import { useEffect, useMemo, useState } from "react";
+import { BANK_COLOR, bn, get, post } from "../api";
 
-const SRC_COLOR: Record<string, string> = { EFRM: "#3987e5", AML: "#d95926", I4C: "#199e70" };
-const STATE_STYLE: Record<string, string> = { confirmed: "border-good text-ink", emerging: "border-warn text-ink", dormant: "border-axis text-ink-2", retired: "border-line text-ink-muted" };
+type Member = { id: string; bank: string; score: number; status: string; sources: string[] };
+type Cluster = { cluster: string; size: number; banks: string[]; links: { a: string; b: string; via: string }[]; shared_counterparties?: number; confirmed?: number; max_score?: number; members: Member[] };
+type Adv = { cluster: string; action: string; note: string; per_bank: Record<string, number>; size: number; ts: string };
 
-export default function Supervisor() {
-  const [d, setD] = useState<any>(null);
-  const [audit, setAudit] = useState<any[]>([]);
-  const [sel, setSel] = useState(0);
-  const [err, setErr] = useState<string>();
-  useEffect(() => {
-    get("/rbi/overview").then(setD).catch((e) => setErr(e.message));
-    get("/audit").then(setAudit).catch(() => {});
-  }, []);
-  if (err) return <div className="card p-6 text-critical">⚠ {err}</div>;
-  if (!d) return <div className="card p-10 text-center text-ink-muted">Building cross-bank view (first load takes a few seconds)…</div>;
+const ACTIONS: Record<string, { l: string; d: string }> = {
+  review: { l: "Review and freeze if confirmed", d: "Banks review every listed account within 24 hours" },
+  monitor: { l: "Enhanced monitoring", d: "Banks watch these accounts closely for 30 days" },
+  info: { l: "For information", d: "Banks are told; no action required" },
+};
 
-  const cl = d.clusters ?? [];
-  const c = cl[sel];
-  const banks = Object.keys(d.per_bank);
-  const fe = d.federation_effect ?? {};
-  const multi = cl.filter((x: any) => x.banks.length >= 3).length;
-
+/** Ring diagram: members grouped by bank around a circle, links drawn through shared counterparties. */
+function Ring({ c, hover, setHover }: { c: Cluster; hover: string | null; setHover: (s: string | null) => void }) {
+  const W = 520, H = 420, cx = W / 2, cy = H / 2 + 6, R = 165;
+  const mem = c.members.slice(0, 60);
+  const order = [...mem].sort((a, b) => a.bank.localeCompare(b.bank));
+  const pos = new Map(order.map((m, i) => { const a = (i / order.length) * 2 * Math.PI - Math.PI / 2; return [m.id, [cx + R * Math.cos(a), cy + R * Math.sin(a)]] as const; }));
+  const banks = [...new Set(order.map((m) => m.bank))];
+  const links = c.links.filter((l) => pos.has(l.a) && pos.has(l.b));
+  const lit = (id: string) => !hover || hover === id || links.some((l) => (l.a === hover && l.b === id) || (l.b === hover && l.a === id));
   return (
-    <Chapters chapters={[
-      { key: "clusters", title: "Cross-bank clusters", sub: "Mule rings that no single bank can see", body: <div className="space-y-4">
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <Stat label="Cross-bank clusters" value={cl.length} sub={`${multi} span all ${banks.length} banks`} />
-        <Stat label="Open alerts" value={banks.reduce((s, b) => s + d.per_bank[b].alerts, 0).toLocaleString()} sub="federated model, held-out accounts" />
-        <Stat label="Extra mules caught by federation" value={fe.caught_by_fed_missed_by_local != null ? `+${fe.caught_by_fed_missed_by_local - fe.caught_by_local_missed_by_fed}` : "—"}
-          sub={fe.caught_by_fed_missed_by_local != null ? `${fe.caught_by_fed_missed_by_local} gained, ${fe.caught_by_local_missed_by_fed} lost, of ${fe.test_mules} test mules` : ""} />
-        <Stat label="Model precision / recall" value={d.model ? `${pct(d.model.precision, 0)} / ${pct(d.model.recall, 0)}` : "—"} sub={d.model ? `AUPRC ${d.model.auprc.toFixed(3)}` : ""} />
-        <Stat label="Data access" value="Hashed only" sub="no balances, transactions or identities" />
-      </div>
-
-      <div className="grid grid-cols-12 gap-4">
-        <div className="col-span-12 lg:col-span-4">
-          <Section title="Cross-bank mule clusters" sub="Flagged and confirmed accounts linked by rare shared counterparties, across 2 or more banks">
-            <div className="max-h-[52vh] overflow-y-auto -mx-1">
-              {cl.map((x: any, i: number) => (
-                <button key={x.cluster} onClick={() => setSel(i)}
-                  className={`w-full text-left px-2 py-2 rounded-md mb-1 ${i === sel ? "bg-raised" : "hover:bg-raised/60"}`}>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs text-ink-2">#{x.cluster}</span>
-                    <span className="ml-auto text-xs text-ink-muted">{x.size} accounts</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    {x.banks.map((b: string) => <span key={b} className="text-[10px] px-1.5 rounded border" style={{ borderColor: BANK_COLOR[b] }}>{bn(b, true)}</span>)}
-                    <span className="ml-auto text-[11px] text-ink-2">{x.confirmed} confirmed</span>
-                  </div>
-                </button>
-              ))}
-              {!cl.length && <div className="text-sm text-ink-muted p-2">No cross-bank clusters.</div>}
-            </div>
-          </Section>
-        </div>
-        <div className="col-span-12 lg:col-span-8">
-          <Section title={c ? `Cluster #${c.cluster}` : "Cluster"} sub="Nodes are keyed-hash pseudonyms. The supervisor sees the links, never the identities."
-            right={<Legend items={banks.map((b) => ({ label: bn(b, true), color: BANK_COLOR[b] }))} />}>
-            {c && <ClusterGraph c={c} />}
-            {c && (
-              <div className="grid grid-cols-3 gap-3 mt-3 text-sm">
-                <div><div className="label">Shared counterparties</div>{c.shared_counterparties}</div>
-                <div><div className="label">Highest risk score</div>{(c.max_score * 100).toFixed(0)}%</div>
-                <div><div className="label">Evidence sources (simulated)</div>
-                  <div className="flex gap-3">{Object.entries(c.evidence).map(([k, v]: any) => <span key={k}><span style={{ color: SRC_COLOR[k] }}>■</span> {k} {v}</span>)}</div></div>
-              </div>
-            )}
-          </Section>
-        </div>
-      </div>
-
-</div> },
-      { key: "picture", title: "Network picture", sub: "Alerts by bank and live typologies", body: <div>      <div className="grid grid-cols-12 gap-4">
-        <div className="col-span-12 lg:col-span-5">
-          <Section title="Alerts by bank" sub="Held-out accounts flagged by the federated model">
-            <div className="h-48">
-              <ResponsiveContainer>
-                <BarChart data={banks.map((b) => ({ bank: b, alerts: d.per_bank[b].alerts }))} margin={{ top: 8, right: 8, left: -12 }}>
-                  <CartesianGrid stroke="var(--c-line)" vertical={false} />
-                  <XAxis dataKey="bank" {...axis} />
-                  <YAxis {...axis} />
-                  <Tooltip {...tooltipStyle} />
-                  <Bar dataKey="alerts" isAnimationActive={false} radius={[4, 4, 0, 0]} maxBarSize={36} fill="#3987e5"
-                    shape={(p: any) => <rect x={p.x} y={p.y} width={p.width} height={p.height} rx={4} fill={BANK_COLOR[p.payload.bank]} />} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </Section>
-        </div>
-        <div className="col-span-12 lg:col-span-7">
-          <Section title="Pattern library" sub="Typology states across the consortium: emerging, confirmed, dormant or retired">
-            <div className="flex flex-wrap gap-1.5">
-              {(d.patterns ?? []).map((p: any) => (
-                <span key={p.pattern} className={`text-xs px-2 py-1 rounded-md border ${STATE_STYLE[p.state] ?? "border-axis"}`}
-                  title={`${p.cases} cases · ${p.banks} banks · recall ${pct(p.recall, 0)} · signature: ${(p.signature ?? []).join(", ")}`}>
-                  {p.state === "confirmed" ? "✓" : p.state === "emerging" ? "▲" : "○"} {p.pattern} <span className="text-ink-muted">{p.cases}</span>
-                </span>
-              ))}
-            </div>
-          </Section>
-        </div>
-      </div>
-
-</div> },
-      { key: "audit", title: "Audit trail", sub: "Every officer action, pseudonymised", body: <div>      <Section title="Audit trail" sub="Every officer action across member banks. Account IDs are pseudonymised and case notes withheld.">
-        {audit.length ? (
-          <div className="max-h-[60vh] overflow-y-auto"><table className="data w-full">
-            <thead><tr><th>Time</th><th>Bank</th><th>Account</th><th>Action</th><th>Officer</th></tr></thead>
-            <tbody>{audit.slice(0, 50).map((a, i) => (
-              <tr key={i}><td className="text-ink-2">{a.ts.slice(0, 19).replace("T", " ")}</td><td>{a.bank ? bn(a.bank, true) : "—"}</td>
-                <td className="font-mono text-xs">{a.account_id}</td><td>{a.label}</td><td className="text-ink-2">{a.officer}</td></tr>))}
-            </tbody>
-          </table></div>
-        ) : <div className="text-sm text-ink-muted">No officer actions yet. Actions taken in a bank console appear here.</div>}
-      </Section>
-</div> },
-    ]} />
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-full" role="img" aria-label="Mule ring across banks">
+      {banks.map((b) => {
+        const idx = order.map((m, i) => (m.bank === b ? i : -1)).filter((i) => i >= 0);
+        const a0 = (idx[0] / order.length) * 2 * Math.PI - Math.PI / 2, a1 = ((idx[idx.length - 1] + 1) / order.length) * 2 * Math.PI - Math.PI / 2;
+        const r = R + 26, large = a1 - a0 > Math.PI ? 1 : 0, am = (a0 + a1) / 2;
+        return <g key={b}>
+          <path d={`M${cx + r * Math.cos(a0)},${cy + r * Math.sin(a0)} A${r},${r} 0 ${large} 1 ${cx + r * Math.cos(a1)},${cy + r * Math.sin(a1)}`} fill="none" stroke={BANK_COLOR[b]} strokeWidth={5} strokeLinecap="round" opacity={0.85} />
+          <text x={cx + (r + 18) * Math.cos(am)} y={cy + (r + 18) * Math.sin(am)} textAnchor="middle" fontSize={12} fontWeight={600} fill={BANK_COLOR[b]}>{bn(b, true)}</text>
+        </g>;
+      })}
+      {links.map((l, i) => {
+        const [x1, y1] = pos.get(l.a)!, [x2, y2] = pos.get(l.b)!;
+        const on = !hover || l.a === hover || l.b === hover;
+        const cross = c.members.find((m) => m.id === l.a)?.bank !== c.members.find((m) => m.id === l.b)?.bank;
+        return <path key={i} d={`M${x1},${y1} Q${cx},${cy} ${x2},${y2}`} fill="none" stroke={cross ? "#d03b3b" : "var(--c-axis)"} strokeWidth={on ? 1.6 : 0.6} opacity={on ? 0.75 : 0.15} />;
+      })}
+      {order.map((m) => {
+        const [x, y] = pos.get(m.id)!;
+        return <g key={m.id} transform={`translate(${x},${y})`} onMouseEnter={() => setHover(m.id)} onMouseLeave={() => setHover(null)} style={{ cursor: "pointer" }} opacity={lit(m.id) ? 1 : 0.25}>
+          <circle r={m.status === "confirmed" ? 7 : 5.5} fill={m.status === "confirmed" ? BANK_COLOR[m.bank] : "var(--c-surface)"} stroke={BANK_COLOR[m.bank]} strokeWidth={2.2} />
+        </g>;
+      })}
+      <text x={cx} y={cy - 6} textAnchor="middle" fontSize={26} fontWeight={700} fill="var(--c-ink)">{c.size}</text>
+      <text x={cx} y={cy + 14} textAnchor="middle" fontSize={11} fill="var(--c-muted)">linked accounts{c.members.length > 60 ? " (60 shown)" : ""}</text>
+    </svg>
   );
 }
 
+export default function Supervisor() {
+  const [d, setD] = useState<any>(null);
+  const [advs, setAdvs] = useState<Adv[]>([]);
+  const [sel, setSel] = useState(0);
+  const [hover, setHover] = useState<string | null>(null);
+  const [only, setOnly] = useState<"all" | "open">("all");
+  const [action, setAction] = useState("review");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string>();
+  useEffect(() => { get("/rbi/overview").then(setD).catch((e) => setErr(e.message)); get<Adv[]>("/advisories").then(setAdvs).catch(() => {}); }, []);
+  const cl: Cluster[] = d?.clusters ?? [];
+  const issued = useMemo(() => new Set(advs.map((a) => a.cluster)), [advs]);
+  const list = cl.map((c, i) => ({ c, i })).filter(({ c }) => only === "all" || !issued.has(c.cluster));
+  if (err) return <div className="card p-6 text-critical">⚠ {err}</div>;
+  if (!d) return <div className="card p-10 text-center text-ink-muted">Building the cross-bank view…</div>;
+  const c = cl[sel];
+  const counts = (x: Cluster) => x.members.reduce<Record<string, number>>((a, m) => ((a[m.bank] = (a[m.bank] ?? 0) + 1), a), {});
+  const conf = (x: Cluster) => x.members.filter((m) => m.status === "confirmed").length;
+  const cross = c.links.filter((l) => c.members.find((m) => m.id === l.a)?.bank !== c.members.find((m) => m.id === l.b)?.bank).length;
+  const banks = Object.keys(d.per_bank);
+  const hm = hover ? c.members.find((m) => m.id === hover) : null;
 
-function ClusterGraph({ c }: { c: any }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!ref.current) return;
-    const ids = new Set(c.members.map((m: any) => m.id));
-    const cy = cytoscape({
-      container: ref.current,
-      elements: [
-        ...c.members.map((m: any) => ({ data: { ...m, label: "", color: BANK_COLOR[m.bank] ?? cssColor("var(--c-muted)") } })),
-        ...c.links.filter((l: any) => ids.has(l.a) && ids.has(l.b)).map((l: any, i: number) => ({ data: { id: `l${i}`, source: l.a, target: l.b } })),
-      ],
-      style: [
-        { selector: "node", style: { "background-color": "data(color)", width: 14, height: 14, "border-width": 2, "border-color": cssColor("var(--c-surface)"), color: cssColor("var(--c-ink-2)"), "font-size": 9, "text-valign": "bottom", "text-margin-y": 3 } },
-        { selector: 'node[status="confirmed"]', style: { shape: "triangle", width: 18, height: 18 } },
-        { selector: "edge", style: { width: 1.2, "line-color": cssColor("var(--c-axis)"), "curve-style": "haystack" } },
-      ] as any,
-      layout: { name: "cose", animate: false, nodeRepulsion: () => 6000, idealEdgeLength: () => 50 } as any,
-      wheelSensitivity: 0.2,
-    });
-    cy.on("mouseover", "node", (e) => {
-      const m = e.target.data();
-      e.target.style("label", `${m.id} · ${bn(m.bank, true)} · ${(m.score * 100).toFixed(0)}% · ${m.status}${m.sources.length ? ` · ${m.sources.join("+")}` : ""}`);
-    });
-    cy.on("mouseout", "node", (e) => e.target.style("label", ""));
-    return () => cy.destroy();
-  }, [c]);
+  async function issue() {
+    setBusy(true);
+    try { const r = await post<Adv>("/rbi/advisory", { cluster: c.cluster, action, note }); setAdvs((a) => [r, ...a]); setNote(""); }
+    catch (e: any) { setErr(e.message); }
+    setBusy(false);
+  }
+
   return (
-    <div>
-      <div ref={ref} className="h-80 rounded-lg bg-page border border-line" />
-      <div className="text-[11px] text-ink-2 mt-2">▲ confirmed mule · ● flagged by the federated model · colour = bank · hover a node for details</div>
+    <div className="h-full grid grid-cols-1 xl:grid-cols-[300px_1fr_330px] gap-3 min-h-0">
+      {/* rings */}
+      <section className="card p-3 flex flex-col min-h-0">
+        <div className="font-semibold text-sm">Cross-bank mule rings</div>
+        <div className="text-[11px] text-ink-muted">Accounts at different banks linked by rare shared counterparties. No single bank can see these.</div>
+        <div className="flex gap-1 mt-2 text-xs">{(["all", "open"] as const).map((k) => <button key={k} onClick={() => setOnly(k)} className={`px-2 py-0.5 rounded-full border ${only === k ? "bg-brand text-white border-brand" : "border-line"}`}>{k === "all" ? `All ${cl.length}` : `No advisory yet (${cl.length - issued.size})`}</button>)}</div>
+        <div className="flex-1 min-h-0 overflow-y-auto mt-2 -mx-1 px-1 space-y-1">
+          {list.map(({ c: x, i }) => {
+            const n = counts(x);
+            return (
+              <button key={x.cluster} onClick={() => setSel(i)} className={`w-full text-left rounded-lg border px-2.5 py-2 ${i === sel ? "border-brand bg-brand/5" : "border-line hover:bg-raised"}`}>
+                <div className="flex items-center text-xs"><span className="font-semibold">Ring {i + 1}</span><span className="ml-2 text-ink-muted">{x.size} accounts</span>
+                  {issued.has(x.cluster) && <span className="ml-auto text-[10px] text-good">✓ advisory sent</span>}</div>
+                <div className="flex h-1.5 rounded-full overflow-hidden mt-1.5">{Object.entries(n).map(([b, v]) => <div key={b} style={{ width: `${(v / x.members.length) * 100}%`, background: BANK_COLOR[b] }} />)}</div>
+                <div className="text-[10.5px] text-ink-muted mt-1">{conf(x)} confirmed · {x.members.length - conf(x)} flagged only · top risk {Math.round((x.max_score ?? Math.max(...x.members.map((m) => m.score))) * 100)}%</div>
+              </button>);
+          })}
+        </div>
+      </section>
+
+      {/* selected ring */}
+      <section className="card p-4 flex flex-col min-h-0">
+        <div className="flex items-baseline gap-3 flex-wrap">
+          <div className="font-semibold">Ring {sel + 1}</div>
+          <div className="text-xs text-ink-muted">{c.banks.length} banks · {c.links.length} links, <b className="text-critical">{cross}</b> of them across banks · ids hashed</div>
+        </div>
+        <div className="flex-1 min-h-0 mt-1"><Ring c={c} hover={hover} setHover={setHover} /></div>
+        <div className="flex flex-wrap items-center gap-4 text-[11px] text-ink-2">
+          <span className="inline-flex items-center gap-1"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="#888" /></svg>confirmed mule</span>
+          <span className="inline-flex items-center gap-1"><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#888" strokeWidth="2" /></svg>flagged by the model</span>
+          <span className="inline-flex items-center gap-1"><span className="w-4 h-0.5 bg-critical" />link across banks</span>
+          <span className="ml-auto">{hm ? <>{hm.id} · {bn(hm.bank, true)} · risk {Math.round(hm.score * 100)}% · {hm.status}{hm.sources.length ? ` · ${hm.sources.join(", ")}` : ""}</> : "Hover an account to see its links"}</span>
+        </div>
+      </section>
+
+      {/* act */}
+      <section className="flex flex-col gap-3 min-h-0">
+        <div className="card p-4">
+          <div className="font-semibold text-sm">Issue an advisory for Ring {sel + 1}</div>
+          <div className="text-[11px] text-ink-muted">Each bank is told only how many of <i>its own</i> accounts are in the ring.</div>
+          <div className="mt-2 space-y-1">
+            {Object.entries(ACTIONS).map(([k, a]) => (
+              <label key={k} className={`flex gap-2 rounded-md border px-2 py-1.5 cursor-pointer text-xs ${action === k ? "border-brand bg-brand/5" : "border-line"}`}>
+                <input type="radio" checked={action === k} onChange={() => setAction(k)} className="mt-0.5" /><span><b>{a.l}</b><br /><span className="text-ink-muted">{a.d}</span></span></label>))}
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 mt-2 text-center text-[11px]">
+            {Object.entries(counts(c)).map(([b, v]) => <div key={b} className="rounded-md bg-raised py-1.5"><div className="font-semibold" style={{ color: BANK_COLOR[b] }}>{bn(b, true)}</div>{v} account{v > 1 ? "s" : ""}</div>)}
+          </div>
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note to banks (optional)" className="w-full mt-2 rounded-md border border-line bg-surface px-2 py-1.5 text-xs" />
+          <button className="btn-primary w-full mt-2 text-xs" disabled={busy || issued.has(c.cluster)} onClick={issue}>{issued.has(c.cluster) ? "Advisory already issued" : busy ? "Sending…" : "Issue advisory"}</button>
+        </div>
+        <div className="card p-4 flex-1 min-h-0 flex flex-col">
+          <div className="font-semibold text-sm">Bank response</div>
+          <div className="text-[11px] text-ink-muted mb-2">Open alerts on held-out accounts per bank, and advisories issued</div>
+          {banks.map((b) => (
+            <div key={b} className="flex items-center gap-2 text-xs py-1 border-b border-line last:border-0">
+              <span className="w-2 h-2 rounded-full" style={{ background: BANK_COLOR[b] }} /><span>{bn(b, true)}</span>
+              <span className="ml-auto tabular-nums">{d.per_bank[b].alerts} alerts</span>
+              <span className="w-20 text-right tabular-nums text-ink-muted">{advs.filter((a) => a.per_bank[b]).length} advisories</span></div>))}
+          <div className="label mt-3 mb-1">Advisory log</div>
+          <div className="flex-1 min-h-0 overflow-y-auto space-y-1">
+            {advs.map((a) => <div key={a.ts} className="text-[11px] rounded-md bg-raised px-2 py-1"><b>Ring {cl.findIndex((x) => x.cluster === a.cluster) + 1}</b> · {ACTIONS[a.action]?.l ?? a.action} · {new Date(a.ts).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}{a.note && <div className="text-ink-muted truncate">{a.note}</div>}</div>)}
+            {!advs.length && <div className="text-[11px] text-ink-muted">None yet.</div>}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

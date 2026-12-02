@@ -1,3 +1,4 @@
+import { DETAIL, type Detail } from "./processingDetail";
 import { useEffect, useState } from "react";
 import { BANK_COLOR, bn, get } from "../api";
 import { CountUp } from "../components/motion";
@@ -8,13 +9,35 @@ const DS: { k: string; label: string; color: string }[] = [
   { k: "baf", label: "BAF", color: "#d95926" },
 ];
 const LABEL: Record<string, string> = {
-  transactions: "Transactions", transaction_files: "Transaction files", transactions_additional: "Extra transaction rows",
+  transactions: "Transactions", transaction_files: "Transaction files", transactions_additional: "transactions_additional rows (1:1)",
   rows: "Rows", shards: "Shards", files: "Files", columns: "Columns", accounts: "Accounts", blocked: "Columns blocked",
   mules: "Labelled mules", features: "Features", result_auprc: "Shared model AUC-PR", bank_ids: "AMLworld bank IDs",
   entities: "Customers (entities)", events: "Events", applications: "Applications", fraud: "Fraudulent",
   train: "Train", validate: "Validate", test: "Test", val: "Validation", fed_recall_5fpr: "Fraud caught at 5% FPR",
   chains_total: "Laundering chains", spanning_3plus_banks: "Cross ≥3 banks", evaluated: "Evaluated",
 };
+
+function StepDetail({ det, color }: { det?: Detail; color: string }) {
+  if (!det) return null;
+  return (
+    <div className="mt-4 space-y-4 text-sm">
+      <div><div className="label mb-1.5">How it works</div>
+        <ol className="space-y-1.5">{det.how.map((h, i) => <li key={i} className="flex gap-2 text-ink-2 leading-relaxed" style={{ animation: `fadein .4s ease ${i * 0.12}s both` }}>
+          <span className="w-5 h-5 shrink-0 rounded-full grid place-items-center text-[10px] font-semibold text-white mt-0.5" style={{ background: color }}>{i + 1}</span>{h}</li>)}</ol></div>
+      {det.checks && <div><div className="label mb-1.5">Checks</div>
+        <ul className="space-y-1">{det.checks.map((c) => <li key={c} className="text-xs text-ink-2">✓ {c}</li>)}</ul></div>}
+    </div>
+  );
+}
+
+function Example({ det }: { det?: Detail }) {
+  if (!det?.example) return null;
+  return <div><div className="label mb-1.5">{det.example.cap}</div>
+    <div className="rounded-lg border border-line overflow-hidden"><table className="w-full text-xs">
+      <thead className="bg-raised"><tr>{det.example.head.map((h) => <th key={h} className="text-left px-2.5 py-1.5 font-medium text-ink-2">{h}</th>)}</tr></thead>
+      <tbody>{det.example.rows.map((r, i) => <tr key={i} className="border-t border-line">{r.map((c, j) => <td key={j} className="px-2.5 py-1.5 tabular-nums">{c}</td>)}</tr>)}</tbody>
+    </table></div></div>;
+}
 
 export default function Processing() {
   const [d, setD] = useState<any>(null);
@@ -81,15 +104,24 @@ export default function Processing() {
       {/* step detail */}
       {s && (
         <div key={ds + s.k} className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[1fr_1.3fr] gap-3" style={{ animation: "fadein .35s ease both" }}>
-          <div className="card p-5 flex flex-col min-h-0">
+          <div className="card p-5 flex flex-col min-h-0 overflow-hidden">
             <div className="text-[11px] uppercase tracking-wider" style={{ color }}>Step {i + 1} of {steps.length}</div>
             <h2 className="text-xl font-semibold mt-1">{s.title}</h2>
-            <p className="text-sm text-ink-2 mt-3 leading-relaxed">{s.what}</p>
+            <p className="text-sm text-ink-2 mt-2 leading-relaxed">{s.what}</p>
+            <StepDetail det={DETAIL[ds]?.[s.k]} color={color} />
             {s.code && <div className="mt-auto pt-4 text-xs"><span className="label">Code</span> <code className="text-ink-2">{s.code}</code></div>}
           </div>
-          <div className="card p-5 min-h-0 overflow-y-auto">
-            <div className="label mb-3">Real counts from this run</div>
-            <Counts c={s.counts} color={color} />
+          <div className="card p-5 min-h-0 overflow-hidden flex flex-col gap-4">
+            <div className="flex items-stretch gap-2 text-[11px]">
+              <div className="flex-1 rounded-lg border border-line px-3 py-2"><div className="text-ink-muted">Comes from</div><div className="font-medium truncate">{i > 0 ? `${i}. ${steps[i - 1].title}` : "the dataset as published"}</div></div>
+              <div className="self-center text-ink-muted">→</div>
+              <div className="flex-1 rounded-lg px-3 py-2 text-white" style={{ background: color }}><div className="opacity-80">This step</div><div className="font-semibold truncate">{i + 1}. {s.title}</div></div>
+              <div className="self-center text-ink-muted">→</div>
+              <div className="flex-1 rounded-lg border border-line px-3 py-2"><div className="text-ink-muted">Feeds</div><div className="font-medium truncate">{i < steps.length - 1 ? `${i + 2}. ${steps[i + 1].title}` : "the live model"}</div></div>
+            </div>
+            <div><div className="label mb-2">Real counts from this run</div>
+              <Counts c={s.counts} color={color} /></div>
+            <Example det={DETAIL[ds]?.[s.k]} />
           </div>
         </div>
       )}

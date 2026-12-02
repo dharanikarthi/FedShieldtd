@@ -1,4 +1,3 @@
-import { Chapters } from "../components/layout";
 import { useEffect, useState } from "react";
 import { get } from "../api";
 import { Section } from "../components/ui";
@@ -57,93 +56,58 @@ export default function Datasets() {
         extra: ["+ simulated outside feed", Object.keys(baf.base.local).reduce((a, k) => a + baf.external_feed.results.fed[k].recall_at_5fpr, 0) / loc.length] as [string, number] }],
       note: "Benchmarked on BAF Base (train months 0–4, validate 5, test 6–7). Honest result: the shared model roughly matches each bank alone on application data (within about one point), so the gain here is reach (small banks get it without their own model), not accuracy. A simulated outside feed adds about 1.5 points." };
   });
-  const d = data[k];
-  const pipe = (
-      <Section title="One contract, any dataset" sub="Each dataset has its own adapter that turns its schema into the same table. Everything after that step (federation, gates, registry, evaluation, UI) is shared code.">
-        <Pipeline active={k} tick={tick} onPick={setK} />
-      </Section>
-  );
   return (
-    <Chapters chapters={[
-      { key: "pipe", title: "How data plugs in", sub: "One contract, any dataset", body: <div>{pipe}</div> },
-      { key: "sets", title: "Datasets & results", sub: "NFPC, AMLworld, BAF", body: <div className="space-y-4">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Dataset">
-        {data.map((x, i) => (
-          <button key={x.key} role="tab" aria-selected={i === k} onClick={() => setK(i)}
-            className={`btn text-sm ${i === k ? "ring-2 ring-brand border-brand" : ""}`}>
-            <span className="inline-block w-2 h-2 rounded-full mr-2" style={{ background: x.color }} />{x.name}
-          </button>
-        ))}
+    <div className="h-full flex flex-col gap-3 min-h-0 overflow-y-auto">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        {data.map((d, i) => (
+          <button key={d.key} onClick={() => setK(i)} className={`card p-4 text-left flex flex-col transition-all ${i === k ? "ring-2" : "hover:-translate-y-0.5"}`}
+            style={{ borderTop: `4px solid ${d.color}`, ...(i === k ? { boxShadow: `0 0 0 2px ${d.color}55` } : {}) }}>
+            <div className="flex items-start gap-2">
+              <div><div className="font-semibold">{d.name}</div><div className="text-[11px] text-ink-muted">{d.source} · {d.licence}</div></div>
+              <span className="ml-auto shrink-0 text-[10px] px-2 py-0.5 rounded-full border" style={{ borderColor: d.color, color: d.color }}>{STATUS[d.status]}</span>
+            </div>
+            <p className="text-xs text-ink-2 mt-2 leading-relaxed">{d.what}</p>
+            <div className="grid grid-cols-2 gap-1.5 mt-3 text-[11px]">
+              {[["One row", d.unit], ["Size", d.rows], ["Positives", d.positives], ["Members", `${d.banks} banks, ${d.split}`]].map(([l, v]) => (
+                <div key={l} className="rounded-md bg-raised px-2 py-1.5"><div className="text-ink-muted">{l}</div><div className="font-medium leading-snug">{v}</div></div>))}
+            </div>
+            <div className="mt-3 space-y-2">
+              {(d.results ?? []).map((r, j) => (
+                <div key={r.label}><div className="text-[11px] font-medium mb-0.5">{r.label}</div>
+                  <Row name="Each bank alone" v={r.local} pct={r.pct} color="var(--c-muted)" delay={j * 150} />
+                  <Row name="FedShield" v={r.fed} pct={r.pct} color={d.color} delay={j * 150 + 100} strong />
+                  {r.pooled != null && <Row name="All data pooled" v={r.pooled} pct={r.pct} color="var(--c-axis)" delay={j * 150 + 200} dashed />}
+                  {r.extra && <Row name={r.extra[0]} v={r.extra[1]} pct={r.pct} color={d.color} delay={j * 150 + 300} />}
+                </div>))}
+            </div>
+            <p className="text-[11px] text-ink-muted mt-auto pt-3 leading-relaxed">{d.note}</p>
+          </button>))}
       </div>
-
-      <div key={d.key} className="grid grid-cols-12 gap-4">
-        <div className="col-span-12 lg:col-span-5">
-          <Reveal>
-            <Section title={d.name} sub={d.source}
-              right={<span className="text-[11px] px-2 py-0.5 rounded-full border" style={{ borderColor: d.color, color: d.color }}>{STATUS[d.status]}</span>}>
-              <p className="text-sm text-ink-2 leading-relaxed">{d.what}</p>
-              <dl className="grid grid-cols-[8.5rem_1fr] gap-y-2 text-sm mt-4">
-                <dt className="text-ink-muted">One row is</dt><dd>{d.unit}</dd>
-                <dt className="text-ink-muted">Size</dt><dd>{d.rows}</dd>
-                <dt className="text-ink-muted">Positives</dt><dd>{d.positives}</dd>
-                <dt className="text-ink-muted">Member banks</dt><dd>{d.banks}, split {d.split}</dd>
-                <dt className="text-ink-muted">Features</dt><dd>{d.features}</dd>
-                <dt className="text-ink-muted">Licence</dt><dd>{d.licence}</dd>
-              </dl>
-            </Section>
-          </Reveal>
-        </div>
-        <div className="col-span-12 lg:col-span-7">
-          <Reveal delay={120}>
-            <Section title="What federation adds on this dataset" sub="Mean of each bank alone vs FedShield vs pooling everything (privacy-free upper reference)">
-              {d.results ? (
-                <div className="space-y-6">
-                  {d.results.map((r, j) => (
-                    <div key={r.label}>
-                      <div className="text-sm font-medium mb-2">{r.label}</div>
-                      <Row name="Each bank alone" v={r.local} pct={r.pct} color="var(--c-muted)" delay={j * 200} />
-                      <Row name="FedShield" v={r.fed} pct={r.pct} color={d.color} delay={j * 200 + 150} strong />
-                      {r.pooled != null && <Row name="All data pooled" v={r.pooled} color="var(--c-axis)" delay={j * 200 + 300} dashed />}
-                      {r.extra && <Row name={r.extra[0]} v={r.extra[1]} color={d.color} delay={j * 200 + 450} />}
-                    </div>
-                  ))}
-                  <p className="text-sm text-ink-2">{d.note}</p>
-                </div>
-              ) : (
-                <div className="text-sm text-ink-2 space-y-3">
-                  <p>{d.note}</p>
-                  <pre className="text-xs bg-raised rounded-md p-3 overflow-x-auto">{`from fedshield.adapters import load
-p = load("baf")        # -> Prepared(name, unit="application", frame, features)
-p.banks()              # ['PT-0', 'PT-1', 'PT-2']  (payment-type groups)`}</pre>
-                </div>
-              )}
-            </Section>
-          </Reveal>
-        </div>
+      <div className="grid grid-cols-1 xl:grid-cols-[1.6fr_1fr] gap-3">
+        <Section title="One contract, any dataset" sub="Each dataset gets one adapter that turns its schema into the same table; everything after it is shared code. Click a card above to follow its path.">
+          <Pipeline active={k} tick={tick} onPick={setK} />
+        </Section>
+        <Section title="Adding a new dataset" sub="fedshield/adapters.py">
+          <ol className="space-y-2">
+            {[["Map the schema", "One function returns features, a 0/1 label, a bank and a train/test split."],
+              ["Register it", "Decorate it with @adapter(\"name\"). Label proxies (freeze dates, alert reasons) are blocked for every dataset."],
+              ["Check the contract", "The quality gate compares every bank's table with the feature contract before its histograms are used."],
+              ["Federate", "Training, gates, registry and evaluation run unchanged; Run federation can train on it."]].map(([h, t], i) => (
+              <li key={h} className="flex gap-2.5"><span className="w-6 h-6 shrink-0 rounded-full grid place-items-center text-[11px] font-semibold text-white" style={{ background: data[k].color }}>{i + 1}</span>
+                <div><div className="text-sm font-medium">{h}</div><div className="text-xs text-ink-2 leading-relaxed">{t}</div></div></li>))}
+          </ol>
+        </Section>
       </div>
-
-</div> },
-      { key: "add", title: "Add your own", sub: "Four steps, fedshield/adapters.py", body: <div>      <Section title="Adding a dataset" sub="fedshield/adapters.py">
-        <div className="grid md:grid-cols-4 gap-3 text-sm">
-          {[["1 · Map the schema", "Write one function that returns features, a 0/1 label, a bank and a train/test split."],
-            ["2 · Register it", "Decorate it with @adapter(\"name\"). Label proxies (freeze dates, alert reasons) are blocked for every dataset."],
-            ["3 · Check the contract", "The quality gate compares every bank's table with the feature contract before its histograms are used."],
-            ["4 · Federate", "Training, gates, registry, calibration and this UI work unchanged."]].map(([h, t], i) => (
-            <Reveal key={h} delay={i * 100}><div className="rounded-lg border border-line p-3 h-full"><div className="font-medium">{h}</div><div className="text-ink-2 mt-1 text-[13px] leading-relaxed">{t}</div></div></Reveal>
-          ))}
-        </div>
-      </Section>
-</div> },
-    ]} />
+    </div>
   );
 }
 
 function Row({ name, v, color, delay, strong, dashed, pct }: { name: string; v: number; color: string; delay: number; strong?: boolean; dashed?: boolean; pct?: boolean }) {
   return (
-    <div className="grid grid-cols-[9.5rem_1fr_3.5rem] items-center gap-3 py-1">
+    <div className="grid grid-cols-[7.5rem_1fr_3rem] items-center gap-2 py-0.5">
       <span className={`text-xs ${strong ? "font-semibold text-ink" : "text-ink-2"}`}>{name}</span>
       <div className={dashed ? "opacity-70" : ""}><GrowBar value={v} color={color} delay={delay} label={`${name} ${v}`} /></div>
-      <span className={`text-sm text-right ${strong ? "font-semibold" : ""}`}>{pct ? <CountUp to={v * 100} suffix="%" /> : <CountUp to={v} decimals={3} />}</span>
+      <span className={`text-xs text-right ${strong ? "font-semibold" : ""}`}>{pct ? <CountUp to={v * 100} suffix="%" /> : <CountUp to={v} decimals={3} />}</span>
     </div>
   );
 }
@@ -212,7 +176,7 @@ function Pipeline({ active, tick, onPick }: { active: number; tick: number; onPi
         <text x={W - 25} y={agg.y - 12} textAnchor="end" fontSize={11} fontWeight={600} fill="var(--c-ink)">shared</text>
         <text x={W - 25} y={agg.y + 22} textAnchor="end" fontSize={11} fontWeight={600} fill="var(--c-ink)">model</text>
       </svg>
-      <p className="text-[11px] text-ink-muted mt-1">Click a dataset to follow its path.</p>
+      
     </div>
   );
 }

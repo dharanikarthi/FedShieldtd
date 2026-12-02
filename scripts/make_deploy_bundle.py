@@ -26,7 +26,7 @@ from fedshield.config import WORK  # noqa: E402
 OUT = ROOT / "deploy" / "work"
 COPY = ["models/nfpc_full.pkl", "models/nfpc_full_scores.parquet", "models/nfpc_full_features.parquet",
         "models/nfpc_full_local.parquet", "models/nfpc_full_local_models.pkl",
-        "models/stream.pkl", "models/stream_events.parquet", "patterns.json", "demo_cases.json", "fraud_map.json"]
+        "nfpc/stream_nfpc.parquet", "patterns.json", "demo_cases.json", "fraud_map.json"]
 
 
 def main():

@@ -33,6 +33,8 @@ export default function Console() {
     get<Alert[]>(`/alerts?limit=300`).then((a) => { setAlerts(a); setSel(a[0]?.account_id ?? null); });
     get(`/demo/cases`).then((d) => setCases(d.cases ?? [])).catch(() => {});
   }, [bank]);
+  const [advs, setAdvs] = useState<any[]>([]);
+  useEffect(() => { get<any[]>("/advisories").then(setAdvs).catch(() => {}); }, [bank]);
   const thr = alerts[0]?.threshold ?? 0.5;
   const model = alerts[0]?.model;
   const shown = alerts.filter((a) => (!q || a.account_id.toLowerCase().includes(q.toLowerCase()))
@@ -55,7 +57,14 @@ export default function Console() {
   }, [shown, sel]);
 
   return (
-    <div className="h-full grid grid-cols-1 lg:grid-cols-[300px_1fr] xl:grid-cols-[300px_1fr_290px] gap-4 min-h-0">
+    <div className="h-full flex flex-col gap-3 min-h-0">
+    {advs.length > 0 && (
+      <div className="card px-4 py-2 flex items-center gap-3 text-sm border-l-4 border-l-critical shrink-0">
+        <b className="text-critical">RBI advisory</b>
+        <span className="text-ink-2">A cross-bank mule ring includes <b>{advs[0].your_accounts}</b> of your accounts: {advs[0].action === "review" ? "review and freeze if confirmed, within 24 hours" : advs[0].action === "monitor" ? "enhanced monitoring for 30 days" : "for information"}.{advs[0].note ? ` "${advs[0].note}"` : ""}</span>
+        <span className="ml-auto text-xs text-ink-muted">{advs.length} advisor{advs.length > 1 ? "ies" : "y"} · ids hashed: match against your own keys</span>
+      </div>)}
+    <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[300px_1fr] xl:grid-cols-[300px_1fr_290px] gap-4">
       <div className="card flex flex-col min-h-0 overflow-hidden">
         <div className="p-3 border-b border-line space-y-2.5">
           <div className="flex items-center gap-2">
@@ -100,6 +109,7 @@ export default function Console() {
         </ul>
       </div>
       {sel ? <AccountView id={sel} onAction={refresh} /> : <div className="card p-10 text-center text-ink-muted xl:col-span-2">No alerts</div>}
+    </div>
     </div>
   );
 }

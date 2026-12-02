@@ -1,5 +1,6 @@
 import NetworkHero from "../components/NetworkHero";
 import { Chapters } from "../components/layout";
+import FedStory from "../components/FedStory";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BANKS, BANK_COLOR, session, get } from "../api";
@@ -133,11 +134,12 @@ export default function Overview() {
       </div>
 
 </div> },
+      { key: "fed", title: "How banks combine", sub: "Gates, X25519, masks, Shamir, secure sum", body: <section className="card p-5 h-full"><FedStory /></section> },
       { key: "net", title: "The network", sub: "Three fictional member banks", body: <div>      {/* Members */}
       <section className="card p-6">
         <div className="flex items-baseline justify-between flex-wrap gap-2">
           <h3 className="font-semibold">The network in this demo</h3>
-          <Link to="/data-sources" className="text-sm text-brand inline-flex items-center gap-1">Data sources <Icon name="arrow" size={14} /></Link>
+          <Link to="/results" className="text-sm text-brand inline-flex items-center gap-1">What it achieves <Icon name="arrow" size={14} /></Link>
         </div>
         <p className="text-xs text-ink-muted mt-0.5">Three fictional member banks; their data is the NFPC Phase-2 dataset, split by customer state.</p>
         <div className="grid md:grid-cols-3 gap-4 mt-4">

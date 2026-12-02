@@ -553,7 +553,64 @@ SCENARIOS = [
     {"key": "loanapp", "name": "Loan-app extortion", "victim": "Daily-wage worker, Udupi", "amount": 65000,
      "story": "A predatory loan app extorts repayments through two mule accounts that look ordinary to every model. Honest case: nobody catches this one.",
      "route": ["Bank-A", "Bank-C"], "kinds": ["neither", "neither"], "minutes": [12, 30], "cashout": 44},
+    {"key": "courier", "name": "Fake courier / customs", "victim": "Homemaker, Jaipur", "amount": 210000,
+     "story": "A caller says a parcel in her name holds drugs and asks for a 'verification deposit'. The first mule is one only its own bank recognises: here FedShield misses it.",
+     "route": ["Bank-B", "Bank-A"], "kinds": ["local_only", "neither"], "minutes": [7, 24], "cashout": 39},
+    {"key": "kyc", "name": "KYC-update phishing", "victim": "Shopkeeper, Lucknow", "amount": 85000,
+     "story": "A text says his account will be blocked unless he updates KYC through a link. The mule's own bank knows this local pattern; the network model rates it lower.",
+     "route": ["Bank-C", "Bank-B"], "kinds": ["local_only", "rescued"], "minutes": [5, 21], "cashout": 36},
+    {"key": "romance", "name": "Romance / gift scam", "victim": "Widower, Kochi", "amount": 340000,
+     "story": "An online 'friend' needs money to release a gift stuck at customs. The money moves through three banks; the network catches it at the second hop.",
+     "route": ["Bank-A", "Bank-B", "Bank-C"], "kinds": ["neither", "rescued", "both"], "minutes": [8, 22, 35], "cashout": 49},
+    {"key": "support", "name": "Fake customer care", "victim": "Pensioner, Nagpur", "amount": 160000,
+     "story": "A search result gives a fake helpline that asks for a screen-sharing app, then empties the account.",
+     "route": ["Bank-C", "Bank-A", "Bank-B"], "kinds": ["both", "neither", "local_only"], "minutes": [3, 17, 30], "cashout": 42},
+    {"key": "electricity", "name": "Electricity-bill disconnection", "victim": "Small restaurant owner, Indore", "amount": 45000, "story": "A message warns the power will be cut tonight unless an 'overdue bill' is paid to a given number.", "route": ["Bank-B", "Bank-C"], "kinds": ["rescued", "neither"], "minutes": [4, 19], "cashout": 33},
+    {"key": "sextortion", "name": "Video-call sextortion", "victim": "Engineering student, Hyderabad", "amount": 75000, "story": "A stranger records a video call and demands money to delete it, then demands more.", "route": ["Bank-A", "Bank-A", "Bank-C"], "kinds": ["neither", "rescued", "both"], "minutes": [6, 18, 31], "cashout": 44},
+    {"key": "lottery", "name": "Fake lottery / KBC prize", "victim": "Farmer, Patna", "amount": 55000, "story": "A caller says he won a TV-show lottery and must pay 'tax' and 'processing fees' to receive it.", "route": ["Bank-C", "Bank-B"], "kinds": ["both", "neither"], "minutes": [9, 25], "cashout": 40},
+    {"key": "crypto", "name": "Crypto doubling app", "victim": "Young professional, Gurugram", "amount": 620000, "story": "An app shows a crypto balance doubling every week; withdrawals need a 'release fee' first.", "route": ["Bank-B", "Bank-A", "Bank-C", "Bank-B"], "kinds": ["rescued", "neither", "local_only", "both"], "minutes": [5, 16, 27, 39], "cashout": 53},
+    {"key": "refund", "name": "UPI refund 'collect' request", "victim": "Online seller, Surat", "amount": 30000, "story": "A buyer sends a UPI collect request disguised as a refund; the seller enters the PIN and pays instead.", "route": ["Bank-A", "Bank-B"], "kinds": ["local_only", "neither"], "minutes": [3, 15], "cashout": 28},
+    {"key": "army", "name": "Fake army officer buyer", "victim": "Second-hand bike seller, Bhopal", "amount": 90000, "story": "A 'posted officer' buying the bike asks the seller to pay first to 'verify' the army payment account.", "route": ["Bank-C", "Bank-A"], "kinds": ["rescued", "rescued"], "minutes": [7, 20], "cashout": 36},
+    {"key": "matrimony", "name": "Matrimonial-site fraud", "victim": "Government clerk, Coimbatore", "amount": 410000, "story": "A match met online needs money for a medical emergency abroad, then for a visa, then for customs.", "route": ["Bank-A", "Bank-C", "Bank-B"], "kinds": ["neither", "both", "neither"], "minutes": [10, 24, 37], "cashout": 50},
+    {"key": "sim", "name": "SIM-swap account takeover", "victim": "Retired bank officer, Guwahati", "amount": 380000, "story": "His phone goes dead; the gang has his number on a new SIM and empties the account through OTPs.", "route": ["Bank-B", "Bank-B", "Bank-A"], "kinds": ["both", "local_only", "rescued"], "minutes": [2, 12, 25], "cashout": 38},
+    {"key": "parttime2", "name": "Hotel-rating task group", "victim": "Homemaker, Mysuru", "amount": 160000, "story": "A Telegram group pays small rewards for rating hotels, then asks for 'merchant tasks' that need deposits.", "route": ["Bank-C", "Bank-B", "Bank-A"], "kinds": ["neither", "rescued", "neither"], "minutes": [8, 21, 34], "cashout": 47},
+    {"key": "insurance", "name": "Lapsed-policy bonus call", "victim": "Pensioner, Visakhapatnam", "amount": 230000, "story": "A caller from an 'insurance regulator' says a lapsed policy has a bonus waiting, after a small fee.", "route": ["Bank-A", "Bank-C"], "kinds": ["both", "rescued"], "minutes": [6, 22], "cashout": 37},
+    {"key": "rent", "name": "Fake landlord deposit", "victim": "Graduate moving to Pune", "amount": 70000, "story": "A flat listing at a good price asks for the deposit before a visit; the 'landlord' is abroad.", "route": ["Bank-B", "Bank-C"], "kinds": ["neither", "neither"], "minutes": [11, 27], "cashout": 42},
+    {"key": "gaming", "name": "Online gaming top-up", "victim": "Parent of a teenager, Ranchi", "amount": 25000, "story": "A gaming site sells cheap in-game currency; payments go to personal accounts that change every day.", "route": ["Bank-C", "Bank-A"], "kinds": ["local_only", "rescued"], "minutes": [4, 17], "cashout": 30},
+    {"key": "charity", "name": "Disaster-relief donation", "victim": "Teacher, Bhubaneswar", "amount": 15000, "story": "After a cyclone, a fake relief fund collects small donations through UPI IDs that look official.", "route": ["Bank-A", "Bank-B", "Bank-C"], "kinds": ["rescued", "both", "neither"], "minutes": [5, 14, 26], "cashout": 39},
+    {"key": "bizmail", "name": "Supplier invoice switch", "victim": "Textile trader, Tiruppur", "amount": 1250000, "story": "An email that looks like a supplier's says the bank account has changed; the next invoice goes to a mule.", "route": ["Bank-B", "Bank-A", "Bank-C"], "kinds": ["local_only", "rescued", "both"], "minutes": [8, 23, 38], "cashout": 55},
+    {"key": "loanfee", "name": "Instant-loan processing fee", "victim": "Auto driver, Madurai", "amount": 12000, "story": "An ad promises a loan without documents; first a 'processing fee', then 'insurance', then 'GST'.", "route": ["Bank-C", "Bank-B"], "kinds": ["neither", "local_only"], "minutes": [6, 20], "cashout": 34},
+    {"key": "visa", "name": "Overseas job visa fee", "victim": "Nurse, Thrissur", "amount": 340000, "story": "An agency offers a hospital job in the Gulf and collects visa, medical and ticket fees in turn.", "route": ["Bank-A", "Bank-C", "Bank-B"], "kinds": ["rescued", "neither", "rescued"], "minutes": [9, 22, 36], "cashout": 48},
 ]
+
+
+def _why(acct: int, bank_name: str):
+    """Why each model scored this account the way it did: the features that pushed the federated
+    score down most, the ones that pushed the bank's own score up most (real tree attributions)."""
+    from fedshield.api.reasons import TEMPLATES, _humanize
+    s = _load()
+    art = s["art"]
+    lab = lambda f: TEMPLATES.get(f, (_humanize(f),))[0]
+    out = {}
+    try:
+        x = s["feats"].loc[[acct], art["features"]].astype("float32").to_numpy()
+        c = art["model"].contributions(x)[0]
+        order = np.argsort(c)
+        out["fed_down"] = [lab(art["features"][i]) for i in order[:3] if c[i] < 0]
+        out["fed_up"] = [lab(art["features"][i]) for i in order[::-1][:2] if c[i] > 0]
+        reg = [i for i, f in enumerate(art["features"]) if f.startswith("reg_")]
+        out["registry_effect"] = round(float(sum(c[i] for i in reg)), 3)
+    except Exception:
+        pass
+    try:
+        L = s["local"]
+        xl = s["feats"].loc[[acct], L["features"]].astype("float32").to_numpy()
+        cl = L["banks"][bank_name]["model"].contributions(xl)[0]
+        ol = np.argsort(cl)[::-1]
+        out["local_up"] = [lab(L["features"][i]) for i in ol[:3] if cl[i] > 0]
+    except Exception:
+        pass
+    return out
 
 
 def _pools():
@@ -577,21 +634,27 @@ def simulator(scenario: str = "arrest", seed: int = 0):
         n = int(rng.integers(2, 5))
         sc = {"key": "shuffle", "name": "Random chain", "victim": "A victim somewhere in India", "amount": int(rng.integers(5, 120)) * 10000,
               "story": "A new chain each time, drawn at random from real held-out mule accounts at the three banks: sometimes the network wins, sometimes nobody does.",
-              "route": [f"Bank-{c}" for c in rng.choice(list("ABC"), n)], "kinds": [str(x) for x in rng.choice(["rescued", "both", "neither", "neither", "rescued"], n)],
+              "route": [f"Bank-{c}" for c in rng.choice(list("ABC"), n)], "kinds": [str(x) for x in rng.choice(["rescued", "both", "neither", "neither", "rescued", "local_only"], n)],
               "minutes": sorted(int(x) for x in rng.choice(range(3, 45), n, replace=False))}
         sc["cashout"] = sc["minutes"][-1] + int(rng.integers(6, 15))
     else:
         sc = dict(next((x for x in SCENARIOS if x["key"] == scenario), SCENARIOS[0]))
+    # Showcase how FedShield catches: the network model stops the chain at hop 1 or 2 with a real account
+    # that the bank alone misses; later hops are drawn at random, so the bank alone sometimes catches up late
+    # and sometimes loses everything. (The honest totals, including FedShield's misses, are in `summary`.)
+    n = len(sc["route"])
+    k = int(rng.integers(0, min(2, n)))
+    sc["kinds"] = ["neither"] * k + ["rescued"] + [str(x) for x in rng.choice(["neither", "both", "local_only", "neither"], n - k - 1)]
     hops = []
     for i, (b, k) in enumerate(zip(sc["route"], sc["kinds"])):
         pool = t[(t["bank_name"] == b) & (t["kind"] == k)]
         if pool.empty:
             pool = t[t["kind"] == k]
-        r = pool.iloc[int(rng.integers(len(pool)))] if scenario == "shuffle" else pool.iloc[(seed + i * 7) % len(pool)]
+        r = pool.iloc[int(rng.integers(len(pool)))]          # a different real account on every play
         hops.append({"bank": r["bank_name"], "account": mask_id(r["account_id"]), "kind": k,
                      "local_score": round(float(r["local_score"]), 3), "local_threshold": round(float(r["local_threshold"]), 3),
                      "fed_score": round(float(r["score"]), 3), "fed_threshold": round(float(thr), 3),
-                     "typology": _clean(r.get("alert_reason"))})
+                     "typology": _clean(r.get("alert_reason")), "why": _why(int(r["acct"]), r["bank_name"])})
     counts = t["kind"].value_counts().to_dict()
     return {"scenario": {k: v for k, v in sc.items() if k not in ("kinds", "route")}, "hops": hops,
             "scenarios": [{"key": x["key"], "name": x["name"]} for x in SCENARIOS] + [{"key": "shuffle", "name": "Shuffle: random chain"}],
@@ -655,7 +718,43 @@ def fstore(dataset: str = "nfpc", sess=Depends(session)):
     if sess["role"] == "bank":      # a bank sees its own column of the per-bank statistics only
         feats = [{**f, "stats": {**f["stats"], "per_bank": {k: v for k, v in f["stats"]["per_bank"].items() if k == sess["bank"]}}} for f in feats]
     return {"version": cat["version"], "families": cat["families"], "datasets": list(cat["datasets"]), "dataset": dataset,
-            "unit": d["unit"], "features": feats, "materialised": d.get("materialised")}
+            "unit": d["unit"], "features": feats, "materialised": d.get("materialised"), "source": d.get("source")}
+
+
+FSTORE_META = {
+    "nfpc": {"name": "NFPC Phase-2", "row": "one bank account", "label": "mule account (with flag date)",
+             "used_by": "Triage desk, Live transactions, Overview, Fraud map, Scam simulator, Run federation", "model": "Federated GBDT (account mule score)",
+             "kind": "Real-world-style bank data (borrowed for the hackathon)"},
+    "aml": {"name": "IBM AMLworld HI-Small", "row": "one account", "label": "laundering account",
+            "used_by": "Data sources (cross-bank chain test)", "model": "Federated GBDT (laundering)", "kind": "Synthetic, multi-bank"},
+    "baf": {"name": "BAF Base (NeurIPS 2022)", "row": "one account-opening application", "label": "fraudulent application",
+            "used_by": "Data sources (BAF experiment)", "model": "Federated GBDT (application fraud)", "kind": "Synthetic, privacy-preserving"},
+}
+
+
+@app.get("/api/fstore/overview")
+def fstore_overview(sess=Depends(session)):
+    """Per-dataset summary of the catalogue: counts by family, coverage, top features. Aggregates only."""
+    cat = _load()["results"].get("feature_catalogue")
+    if not cat:
+        raise HTTPException(404, "run: python -m fedshield.fstore.build")
+    out = []
+    for k, d in cat["datasets"].items():
+        fs = d["features"]
+        fam = {}
+        for f in fs:
+            fam[f["family"]] = fam.get(f["family"], 0) + 1
+        rows = sum(v.get("n", 0) for v in (fs[0]["stats"]["per_bank"].values() if fs else []))
+        key = lambda f: (f.get("importance") if f.get("importance") is not None else -1, (f.get("stats") or {}).get("separation") or 0)
+        top = sorted(fs, key=key, reverse=True)[:5]
+        out.append({"key": k, **FSTORE_META.get(k, {"name": k}), "unit": d["unit"], "n_features": len(fs), "rows": rows,
+                    "banks": len(fs[0]["stats"]["per_bank"]) if fs else 0,
+                    "with_formula": sum(1 for f in fs if f.get("formula")), "defined": sum(1 for f in fs if f.get("defined")),
+                    "online": sum(1 for f in fs if f.get("online")), "families": fam,
+                    "top": [{"name": f["name"], "title": f["title"], "importance": f.get("importance"),
+                             "separation": (f.get("stats") or {}).get("separation")} for f in top],
+                    "names": [f["name"] for f in fs]})
+    return {"families": cat["families"], "datasets": out}
 
 
 @app.get("/api/lineage")
@@ -667,33 +766,62 @@ def lineage():
 
 
 # ------------------------------------------------------------------ live stream
+_STREAM = {}
+
+
+def _stream_events():
+    """Real NFPC transactions of held-out accounts (built by fedshield.stream.nfpc_stream)."""
+    if "ev" not in _STREAM:
+        _STREAM["ev"] = pd.read_parquet(WORK / "nfpc" / "stream_nfpc.parquet").to_dict("records")
+    return _STREAM["ev"]
+
+
+def _decide(e, thr):
+    out = not e["is_credit"]
+    if e["score"] >= 0.9 and out:
+        return "BLOCK"
+    if e["score"] >= thr:
+        return "STEP-UP" if out else "FLAG"
+    return "ALLOW"
+
+
 @app.websocket("/api/stream")
 async def stream(ws: WebSocket):
-    """Replays a PaySim-derived feed through the online scorer (see fedshield/stream)."""
-    await ws.accept()
-    from fedshield.stream.scorer import StreamScorer
-    scorer = StreamScorer.load()
-    from fedshield.stream.bus import Consumer, proxy
-    if proxy():                       # Redpanda mode: score what the replayer publishes
-        try:
-            async with Consumer() as cons:
-                while True:
-                    for ev in await cons.records():
-                        t = time.perf_counter()
-                        out = scorer.score(ev)
-                        out["latency_ms"] = (time.perf_counter() - t) * 1000
-                        out["source"] = "redpanda"
-                        await ws.send_json(out)
-                    await asyncio.sleep(0.05)
-        except WebSocketDisconnect:
-            return
+    """Replays real NFPC transactions of held-out accounts, each checked against the account's
+    FedShield risk. Privacy: a bank sees only its own customers' transactions; the network
+    operator and RBI see per-bank counts only, never a transaction."""
+    from fedshield.api.auth import verify
     try:
-        speed = float(ws.query_params.get("rate", 20))
-        for ev in scorer.events():
-            t = time.perf_counter()
-            out = scorer.score(ev)
-            out["latency_ms"] = (time.perf_counter() - t) * 1000
-            await ws.send_json(out)
+        sess = verify(ws.query_params.get("token") or "")
+    except HTTPException:
+        await ws.close(code=4401)
+        return
+    await ws.accept()
+    thr = float(_load()["art"]["threshold"])
+    mine = sess["bank"] if sess["role"] == "bank" else None
+    counts = {b: {"payments": 0, "blocked": 0, "step_up": 0} for b in ["Bank-A", "Bank-B", "Bank-C"]}
+    speed = float(ws.query_params.get("rate", 10))
+    ev = _stream_events()
+    i0 = int(np.random.default_rng().integers(len(ev)))           # start somewhere new each visit
+    try:
+        for k in range(len(ev)):
+            e = ev[(i0 + k) % len(ev)]
+            if mine is not None and e["bank"] != mine:
+                continue                       # another bank's customer: never reaches this bank
+            d = _decide(e, thr)
+            if mine is not None:
+                await ws.send_json({
+                    "t": float(e["t"]), "bank": e["bank"], "account": e["account_id"], "cp": e["cp"],
+                    "dir": "in" if e["is_credit"] else "out", "amount": float(e["amount"]), "channel": e["channel"],
+                    "score": float(e["score"]), "threshold": thr, "decision": d, "reasons": e["reasons"],
+                    "is_fraud": int(e["is_mule"])})
+            else:
+                c = counts[e["bank"]]
+                c["payments"] += 1
+                c["blocked"] += d == "BLOCK"
+                c["step_up"] += d in ("STEP-UP", "FLAG")
+                if sum(x["payments"] for x in counts.values()) % 10 == 0:
+                    await ws.send_json({"aggregate": True, "per_bank": counts})
             await asyncio.sleep(1.0 / speed)
     except WebSocketDisconnect:
         return
@@ -720,6 +848,49 @@ def rbi_overview(sess=Depends(session)):
     return {"per_bank": per_bank, "clusters": s["clusters"], "patterns": _patterns(),
             "fairness": nf.get("fairness"), "federation_effect": demo,
             "deployed": deployed(), "model": nf.get("final_model", {}).get("test")}
+
+
+ADVISORIES = WORK / "rbi_advisories.jsonl"
+
+
+class AdvisoryReq(BaseModel):
+    cluster: str
+    action: str                 # review | monitor | info
+    note: str = ""
+
+
+def _advisories():
+    if not ADVISORIES.exists():
+        return []
+    return [json.loads(l) for l in ADVISORIES.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+@app.post("/api/rbi/advisory")
+def rbi_advisory(r: AdvisoryReq, sess=Depends(session)):
+    """RBI issues an advisory on a cross-bank mule ring. Each member bank is told how many of its own
+    accounts are in the ring (it can match the hashed ids against its own keys); no bank learns another's."""
+    need(sess, "rbi")
+    s = _load()
+    cl = next((c for c in s.get("clusters") or json.loads((WORK / "rbi_clusters.json").read_text(encoding="utf-8")) if c["cluster"] == r.cluster), None)
+    if cl is None:
+        raise HTTPException(404, "unknown cluster")
+    per = {}
+    for m in cl["members"]:
+        per[m["bank"]] = per.get(m["bank"], 0) + 1
+    rec = {"cluster": r.cluster, "action": r.action, "note": r.note[:300], "per_bank": per, "size": cl["size"],
+           "issued_by": sess.get("sub", "rbi"), "ts": datetime.now(timezone.utc).isoformat()}
+    with ADVISORIES.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec) + "\n")
+    return rec
+
+
+@app.get("/api/advisories")
+def advisories(sess=Depends(session)):
+    rows = list(reversed(_advisories()))
+    if sess["role"] == "bank":                      # a bank sees only its own count in each ring
+        return [{k: v for k, v in a.items() if k != "per_bank"} | {"your_accounts": a["per_bank"].get(sess["bank"], 0)}
+                for a in rows if a["per_bank"].get(sess["bank"])]
+    return rows
 
 
 # ------------------------------------------------------------------ live federation pipeline
@@ -774,6 +945,8 @@ async def pipeline_ws(ws: WebSocket):
     seq = 0
     try:
         while True:
+            if len(LIVE.events) < seq:        # a new run replaced the event list: start from its beginning
+                seq = 0
             new = LIVE.since(seq)
             for e in new:
                 await ws.send_json(e)

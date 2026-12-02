@@ -123,7 +123,18 @@ export default function FraudMap() {
 
   const pins = useMemo(() => (d?.pins ?? []).filter((p) =>
     show[p.kind] && (!ch || p.ch === ch) && (!state || assigned?.pinState.get(p.id) === state)), [d, show, ch, state, assigned]);
-  const projected = useMemo(() => pins.map((p) => { const [x, y] = proj([p.lon, p.lat])!; return { p, x, y }; }), [pins, proj]);
+  // many accounts share a location: draw ONE bubble per place and kind, sized by how many accounts are there.
+  // Kinds at the same place sit side by side, so a mule never hides a legitimate account or vice versa.
+  const projected = useMemo(() => {
+    const g = new Map<string, { p: Pin; n: number }>();
+    for (const p of pins) {
+      const k = `${p.kind}|${p.lat.toFixed(1)},${p.lon.toFixed(1)}`;
+      const o = g.get(k);
+      if (!o) g.set(k, { p, n: 1 }); else { o.n++; if ((p.score ?? 0) > (o.p.score ?? 0)) o.p = p; }
+    }
+    const off: Record<Kind, number> = { mule: 0, flagged: 1, legit: -1 };
+    return [...g.values()].map(({ p, n }) => { const [x, y] = proj([p.lon, p.lat])!; return { p, n, x, y, dx: off[p.kind] * 5, dy: 0 }; });
+  }, [pins, proj]);
   const qt = useMemo(() => quadtree(projected, (o) => o.x, (o) => o.y), [projected]);
 
   // zoom: d3-zoom drives one transform; SVG gets it as a group transform, pins are redrawn on canvas
@@ -161,13 +172,13 @@ export default function FraudMap() {
     const r0 = Math.min(7, 2.6 + Math.log2(t.k) * 0.9);
     for (const k of ["legit", "flagged", "mule"] as Kind[]) {
       g.fillStyle = KIND[k].c; g.strokeStyle = ring; g.lineWidth = 1;
-      g.globalAlpha = k === "legit" ? 0.6 : 0.9;
+      g.globalAlpha = k === "legit" ? 0.55 : 0.85;
       const r = k === "legit" ? r0 * 0.75 : r0;
       for (const o of projected) {
         if (o.p.kind !== k) continue;
-        const x = t.applyX(o.x), y = t.applyY(o.y);
+        const x = t.applyX(o.x) + o.dx * Math.min(2, t.k), y = t.applyY(o.y) + o.dy;
         if (x < -10 || y < -10 || x > size.w + 10 || y > size.h + 10) continue;
-        g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); g.stroke();
+        g.beginPath(); g.arc(x, y, Math.min(r * (0.75 + 0.45 * Math.sqrt(o.n)), 18), 0, 6.2832); g.fill(); g.stroke();
       }
     }
     if (sel) {
@@ -202,7 +213,7 @@ export default function FraudMap() {
   function onMove(e: React.MouseEvent) {
     const r = wrap.current!.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const o = nearPin(e);
-    if (o) { setHover({ x, y, html: <><b>{o.p.id}</b> · {KIND[o.p.kind].l}<br />{o.p.city} branch · {inr(o.p.amt)} moved</> }); return; }
+    if (o) { setHover({ x, y, html: <>{o.n > 1 ? <><b>{o.n} accounts</b> · {KIND[o.p.kind].l}<br />around {o.p.city} · click for the riskiest one</> : <><b>{o.p.id}</b> · {KIND[o.p.kind].l}<br />{o.p.city} branch · {inr(o.p.amt)} moved</>}</> }); return; }
     const name = (e.target as Element).getAttribute?.("data-state");
     if (name && byName.get(name)) {
       const s = byName.get(name)!;
@@ -305,7 +316,7 @@ export default function FraudMap() {
             </div>)}
         </div>
         <div className="px-3 py-1.5 border-t border-line text-[11px] text-ink-muted">
-          Scroll or pinch to zoom, drag to pan, click a state to focus it, click a pin for the account. Boundaries: Natural Earth (India view).
+          Scroll or pinch to zoom, drag to pan, click a state to focus it, bubble size = number of accounts at that place; click one for its riskiest account. Boundaries: Natural Earth (India view).
         </div>
       </div>
 

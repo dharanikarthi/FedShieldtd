@@ -110,37 +110,30 @@ td.f{font-weight:600;color:var(--blue)}
 <section class="band alt">
   <div class="wrap">
     <h2>Every page</h2>
-    <div class="role"><h3>Operate<span>the role's daily work</span></h3>
+    <p class="note">Three menus: Overview, Operate (depends on the role) and How it works.</p>
+    <div class="role"><h3>Overview<span>start here</span></h3>
       <div class="pages">
-        <div class="pg"><h4>Triage desk <span class="tag">officer</span></h4><p>Queue, evidence and decision on one screen.</p><ul><li>Filters: review, cross-bank, outside intel, not actioned; j / k to move</li><li>Tabs: Why (reasons in English, Hindi, Kannada), Money flow, Activity, Outside intel, Ground truth</li><li>Alone vs network scores; graduated actions; STR draft for FIU-IND</li></ul></div>
-        <div class="pg"><h4>Intelligence sources <span class="tag">all roles</span></h4><p>Outside lists a bank plugs in, matched on keyed hashes.</p><ul><li>Feed cards with learned trust weights</li><li>What leaves the bank each round, with sizes</li><li>Paste a deny-list: hashed in memory, placeholders refused</li></ul></div>
-        <div class="pg"><h4>Live transactions <span class="tag">officer</span></h4><p>A payment stream scored as it arrives (PaySim-derived; not a reported result).</p><ul><li>Allow / step-up / block mix, latency histogram (~30 ms)</li></ul></div>
-        <div class="pg"><h4>Run federation <span class="tag">operator</span></h4><p>A real training round, animated: bins, gates, masked sums, each tree. Running it deploys the shared model to the banks.</p></div>
-        <div class="pg"><h4>Network health <span class="tag">operator</span></h4><p>Members and rounds, poisoning attacks with gates off and on, privacy cost, fairness by group, pattern library.</p></div>
-        <div class="pg"><h4>Supervisory view <span class="tag">RBI</span></h4><p>Mule rings spanning banks as hashed pseudonyms, alerts by bank, live typologies, a pseudonymised audit trail.</p></div>
+        <div class="pg"><h4>Overview</h4><p>The idea, how it works, headline result, the network and where it fits.</p><ul><li><b>How banks combine:</b> an animated round with small numbers you can check by hand, one animation per step: local sums → quality gate → Byzantine gates → X25519 pairwise keys → masking → secure aggregation (masks cancel) → Shamir recovery of a dropped bank → one shared tree, repeated 250 times</li></ul></div>
       </div>
     </div>
-    <div class="role"><h3>Prove it<span>the evidence</span></h3>
+    <div class="role"><h3>Operate<span>the role's daily work</span></h3>
       <div class="pages">
-        <div class="pg"><h4>Impact</h4><ul><li>Few confirmed mules: 25 → 0.42 alone vs 0.80</li><li>Caught earlier: 35 vs 21 mules</li><li>Money that could be stopped (upper bound)</li><li>Three network splits; private set intersection links; contribution credits</li></ul></div>
-        <div class="pg"><h4>Scam simulator</h4><p>Four scenarios and a shuffle, each built from real held-out mule accounts picked by their actual scores. Some chains are stopped by the bank alone too, one by nobody.</p></div>
-        <div class="pg"><h4>Simulation lab</h4><p>Replays of real experiments: a bank turns malicious, a scam wave hits, a bank joins with labels coded backwards.</p></div>
-        <div class="pg"><h4>Evidence</h4><p>Every number with its method: headline, registry, BAF with the age-fairness fix, all model rows, robustness, limits.</p></div>
+        <div class="pg"><h4>Triage desk <span class="tag">officer</span></h4><p>Queue, evidence and decision on one screen; RBI advisories that name the bank's accounts appear above it.</p><ul><li>Tabs: Why (English, Hindi, Kannada), Money flow, Activity, Ground truth</li><li>Alone vs network scores; graduated actions; STR draft for FIU-IND</li></ul></div>
+        <div class="pg"><h4>Live transactions <span class="tag">all roles</span></h4><p>Real NFPC transactions of held-out accounts replayed on a common clock: money out or in, bank, counterparty, amount, risk, action (allow / flag / step-up / block) and why. A bank sees only its own; operator and RBI see counts per bank.</p></div>
+        <div class="pg"><h4>Fraud map <span class="tag">all roles</span></h4><p>NFPC mule and legitimate accounts by state from transaction GPS, grouped into bubbles.</p></div>
+        <div class="pg"><h4>Scam simulator <span class="tag">all roles</span></h4><p>24 scam chains built from real held-out mule accounts, picked to show catches: guess the mule, scrub the minute-by-minute timeline, see how FedShield caught each hop.</p></div>
+        <div class="pg"><h4>Feature store <span class="tag">all roles</span></h4><p>All 181 model features with description, formula, compiled SQL, per-bank statistics and parity checks.</p></div>
+        <div class="pg"><h4>Run federation <span class="tag">operator</span></h4><p>The same 8-step animation as the Overview, beside a real training run whose live values fill each step (rows, Gate 2 peer scores, Gate 1 agreement, masked numbers, MB sent, trees and AUC-PR). Choose an attacking bank and watch the gates exclude it.</p></div>
+        <div class="pg"><h4>Network health <span class="tag">operator</span></h4><p>Members, learning curve, attacks with gates off and on, privacy cost, label quality and fairness.</p></div>
+        <div class="pg"><h4>Supervisory view <span class="tag">RBI</span></h4><p>Cross-bank mule rings as hashed pseudonyms on a ring diagram; send an advisory (review / monitor / info) that reaches only the banks holding members.</p></div>
       </div>
     </div>
     <div class="role"><h3>How it works<span>under the hood</span></h3>
       <div class="pages">
-        <div class="pg"><h4>How it works</h4><p>Five acts replayed from a real run: banks differ, train together, a small bank joins, the network keeps learning, every regulated entity.</p></div>
-        <div class="pg"><h4>Feature store</h4><p>All 181 model features by family: formula, compiled SQL or the production code line, mules vs legitimate, per-bank statistics, importance, parity checks.</p></div>
-        <div class="pg"><h4>Data processing</h4><p>Each dataset's pipeline step by step with real counts, from raw tables to training.</p></div>
-        <div class="pg"><h4>Data sources</h4><p>How NFPC, AMLworld and BAF plug into one adapter contract, with each one's result.</p></div>
-      </div>
-    </div>
-    <div class="role"><h3>Adopt<span>for a bank deciding</span></h3>
-      <div class="pages">
-        <div class="pg"><h4>Onboarding</h4><p>A joining bank's checks run for real: contract, quality gate (catches a feed in paise), label check (catches backwards labels), shadow mode, go live.</p></div>
-        <div class="pg"><h4>ROI calculator</h4><p>Sliders for size, mule rate, labels and tier; outputs come from the measured experiments, with conservative defaults.</p></div>
-        <div class="pg"><h4>Deployment &amp; trust</h4><p>Architecture, contract, release and drift, data checks, stress tests, threat model including what the aggregator does see, governance.</p></div>
+        <div class="pg"><h4>Training together</h4><p>Replayed from a real run, plus "Inside one round": bin, mask, sum, best split, broadcast.</p></div>
+        <div class="pg"><h4>Data sources</h4><p>NFPC, AMLworld and BAF through one adapter contract, with results, and how to add a dataset.</p></div>
+        <div class="pg"><h4>Data processing</h4><p>Each dataset's pipeline step by step with real counts, how, checks and an example.</p></div>
+        <div class="pg"><h4>What it achieves</h4><p>Every bank improves; FedShield vs the pooled model (0.778 vs 0.779); wins and losses; what leaves a bank; the gates.</p></div>
       </div>
     </div>
   </div>

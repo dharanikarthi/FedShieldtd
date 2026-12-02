@@ -1,107 +1,151 @@
 import { useEffect, useRef, useState } from "react";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Stat, Tier, axis, tooltipStyle } from "../components/ui";
-import { bn, wsUrl } from "../api";
+import { Stat } from "../components/ui";
+import { BANK_COLOR, bn, session, wsUrl } from "../api";
 
-type Ev = { step: number; type: string; amount: number; sender: string; receiver: string; bank: string; score: number; decision: string; reasons: string[]; is_fraud: number; latency_ms: number; receiver_fanin_24h: number };
+type Ev = {
+  t: number; bank: string; account: string; cp: string; dir: "in" | "out"; amount: number; channel: string;
+  score: number; threshold: number; decision: string; reasons: string; is_fraud: number;
+};
+
+const CHANNEL: Record<string, string> = {
+  UPC: "UPI", UPD: "UPI", IPM: "IMPS", NTD: "NEFT", ATW: "ATM withdrawal", CSD: "Cash", OCD: "Cash", END: "Card (POS)",
+  CHQ: "Cheque", FTD: "Fund transfer", FTC: "Fund transfer", P2A: "UPI to account", MAC: "Mobile banking", STD: "Standing instruction",
+  RCD: "Recharge / bill", MCR: "Merchant credit", TPD: "Third-party transfer",
+};
+const DECISION: Record<string, { label: string; cls: string }> = {
+  ALLOW: { label: "Allowed", cls: "text-good" },
+  "STEP-UP": { label: "Held for review", cls: "text-[#d95926]" },
+  FLAG: { label: "Credited · account flagged", cls: "text-[#d95926]" },
+  BLOCK: { label: "Blocked", cls: "text-critical" },
+};
+const clock = (t: number) => {
+  const d = Math.floor(t / 86400) + 1, h = Math.floor((t % 86400) / 3600), m = Math.floor((t % 3600) / 60);
+  return { day: `day ${d}`, hm: `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}` };
+};
+const inr = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 
 export default function Stream() {
+  const me = session();
+  const bankView = me?.role === "bank";
   const [events, setEvents] = useState<Ev[]>([]);
+  const [agg, setAgg] = useState<Record<string, { payments: number; blocked: number; step_up: number }> | null>(null);
   const [running, setRunning] = useState(true);
   const [rate, setRate] = useState(10);
-  const lat = useRef<number[]>([]);
-  const tot = useRef({ n: 0, block: 0, step: 0, caught: 0, fraud: 0 });
+  const [held, setHeld] = useState<Record<string, { score: number; out: number; amount: number; mule: number; reasons: string }>>({});
+  const tot = useRef({ n: 0, out: 0, inn: 0, block: 0, hold: 0, flag: 0, muleOut: 0, muleStopped: 0 });
   useEffect(() => {
     if (!running) return;
-    const ws = new WebSocket(wsUrl(`/api/stream?rate=${rate}`));
+    const ws = new WebSocket(wsUrl(`/api/stream?rate=${rate}&token=${encodeURIComponent(me?.token ?? "")}`));
     ws.onmessage = (m) => {
-      const e: Ev = JSON.parse(m.data);
-      lat.current.push(e.latency_ms);
-      if (lat.current.length > 2000) lat.current.shift();
+      const d = JSON.parse(m.data);
+      if (d.aggregate) { setAgg(d.per_bank); return; }
+      const e: Ev = d;
       const t = tot.current;
-      t.n++; if (e.decision === "BLOCK") t.block++; if (e.decision === "STEP-UP") t.step++;
-      if (e.is_fraud) { t.fraud++; if (e.decision !== "ALLOW") t.caught++; }
-      setEvents((p) => [e, ...p].slice(0, 60));
+      t.n++; e.dir === "out" ? t.out++ : t.inn++;
+      if (e.decision === "BLOCK") t.block++;
+      if (e.decision === "STEP-UP") t.hold++;
+      if (e.decision === "FLAG") t.flag++;
+      if (e.is_fraud && e.dir === "out") { t.muleOut += e.amount; if (e.decision !== "ALLOW") t.muleStopped += e.amount; }
+      if (e.decision !== "ALLOW") setHeld((h) => {
+        const o = h[e.account] ?? { score: e.score, out: 0, amount: 0, mule: e.is_fraud, reasons: e.reasons };
+        return { ...h, [e.account]: { ...o, out: o.out + (e.dir === "out" ? 1 : 0), amount: o.amount + (e.dir === "out" ? e.amount : 0) } };
+      });
+      setEvents((p) => [e, ...p].slice(0, 80));
     };
     return () => ws.close();
   }, [running, rate]);
-  const sorted = [...lat.current].sort((a, b) => a - b);
-  const p = (q: number) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] : 0);
-  const bins = Array.from({ length: 12 }, (_, i) => ({ ms: `${i * 2}-${i * 2 + 2}`, n: 0 }));
-  sorted.forEach((v) => { bins[Math.min(11, Math.floor(v / 2))].n++; });
   const t = tot.current;
-  const allow = Math.max(t.n - t.block - t.step, 0);
-  const mix = [{ k: "Allow", v: allow, c: "#12a150" }, { k: "Step-up", v: t.step, c: "#ec835a" }, { k: "Block", v: t.block, c: "#d03b3b" }];
+  const myBank = me?.bank ? bn(me.bank, true) : "";
+  const heldList = Object.entries(held).sort((a, b) => b[1].score - a[1].score);
+
   return (
     <div className="h-full flex flex-col gap-3 min-h-0">
-      <div className="card px-4 py-2.5 flex items-center gap-3 text-sm">
+      <div className="card px-4 py-2.5 flex flex-wrap items-center gap-3 text-sm">
         <button className="btn-primary text-xs w-20" onClick={() => setRunning((r) => !r)}>{running ? "Pause" : "Resume"}</button>
         <span className={`inline-flex items-center gap-1.5 text-xs ${running ? "text-good" : "text-ink-muted"}`}>
           <span className={`w-2 h-2 rounded-full ${running ? "bg-good animate-pulse" : "bg-axis"}`} />{running ? "Live" : "Paused"}</span>
-        <span className="label ml-3">Events / sec</span>
-        <div className="inline-flex rounded-md border border-line overflow-hidden">
-          {[2, 10, 30].map((r) => <button key={r} className={`px-3 py-1 text-xs ${rate === r ? "bg-brand text-white" : "hover:bg-raised"}`} onClick={() => setRate(r)}>{r}</button>)}
-        </div>
-        <span className="text-[11px] text-ink-muted ml-auto max-w-[560px] leading-snug text-right">
-          A PaySim-derived payment stream (about 1 fraud per 25 events), scored on the bank's own system with the federated transaction model and an online feature store. PaySim accuracy is not reported as a FedShield result.
+        {bankView && <>
+          <span className="label ml-3">Transactions / sec</span>
+          <div className="inline-flex rounded-md border border-line overflow-hidden">
+            {[2, 10, 30].map((r) => <button key={r} className={`px-3 py-1 text-xs ${rate === r ? "bg-brand text-white" : "hover:bg-raised"}`} onClick={() => setRate(r)}>{r}</button>)}
+          </div></>}
+        <span className="text-[11px] text-ink-muted ml-auto max-w-[620px] leading-snug text-right">
+          {bankView
+            ? <>Real NFPC transactions of <b>{myBank}</b>'s own held-out customers, each checked against the account's FedShield risk. The other side of each payment is outside {myBank} and appears only as a hashed counterparty. Other banks' transactions never reach this screen.</>
+            : "Transactions stay inside each bank. The network operator and RBI see counts per bank only."}
         </span>
       </div>
-      <div className="grid grid-cols-5 gap-3">
-        <Stat label="Events scored" value={t.n.toLocaleString()} />
-        <Stat label="Blocked" value={t.block} sub="score ≥ 0.9" />
-        <Stat label="Step-up auth" value={t.step} sub="score ≥ threshold" />
-        <Stat label="Fraud intercepted" value={t.fraud ? `${Math.round((t.caught / t.fraud) * 100)}%` : "—"} sub={`${t.caught}/${t.fraud} this session`} />
-        <Stat label="Latency p50 / p99" value={`${p(0.5).toFixed(1)} / ${p(0.99).toFixed(1)} ms`} sub="feature lookup + scoring" />
-      </div>
-      <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-3">
-        <div className="card flex flex-col min-h-0 overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-line flex items-center"><h3 className="text-sm font-semibold">Live decisions</h3><span className="ml-auto text-[11px] text-ink-muted">newest first · last 60</span></div>
-          <div className="flex-1 min-h-0 overflow-y-auto">
-            <table className="data w-full table-fixed">
-              <colgroup><col className="w-14" /><col className="w-28" /><col className="w-44" /><col className="w-28" /><col className="w-20" /><col className="w-20" /><col className="w-32" /><col /></colgroup>
-              <thead className="sticky top-0 bg-surface z-10"><tr><th>Hour</th><th>Bank</th><th>Payment</th><th className="text-right">Amount</th><th className="text-right">Fan-in</th><th className="text-right">Score</th><th>Decision</th><th>Top signals</th></tr></thead>
-              <tbody>
-                {events.map((e, i) => (
-                  <tr key={`${e.step}-${e.sender}-${i}-${t.n}`} className={e.decision !== "ALLOW" ? "bg-critical/5" : ""} style={i === 0 ? { animation: "fadein .35s ease both" } : undefined}>
-                    <td className="text-ink-muted tabular-nums">{e.step}</td>
-                    <td className="truncate">{bn(e.bank, true)}</td>
-                    <td className="truncate">{e.type}<div className="text-[11px] text-ink-muted truncate">…{e.sender} → …{e.receiver}</div></td>
-                    <td className="text-right tabular-nums">{e.amount.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</td>
-                    <td className="text-right tabular-nums">{e.receiver_fanin_24h}</td>
-                    <td className="text-right tabular-nums">{(e.score * 100).toFixed(1)}%</td>
-                    <td className="whitespace-nowrap"><Tier tier={e.decision} />{e.is_fraud ? <span className="block text-[10px] text-ink-muted">label: fraud</span> : null}</td>
-                    <td className="text-xs text-ink-2 truncate" title={e.reasons.join(", ")}>{e.reasons.join(", ") || "—"}</td>
-                  </tr>
-                ))}
-                {!events.length && <tr><td colSpan={8} className="text-center text-ink-muted py-8">Waiting for the stream…</td></tr>}
-              </tbody>
-            </table>
+
+      {!bankView && <Aggregate agg={agg} />}
+      {bankView && <>
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <Stat label="Transactions checked" value={t.n.toLocaleString("en-IN")} sub={`${t.out} money out · ${t.inn} money in`} />
+          <Stat label="Blocked" value={t.block} sub="money out, risk 90% or more" />
+          <Stat label="Held for review" value={t.hold} sub="money out, risk above the alert line" />
+          <Stat label="Flagged on arrival" value={t.flag} sub="money in to a high-risk account" />
+          <Stat label="Mule money stopped" value={t.muleOut ? `${Math.round((t.muleStopped / t.muleOut) * 100)}%` : "—"} sub={`${inr(t.muleStopped)} of ${inr(t.muleOut)} sent by mules`} />
+        </div>
+        <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-3">
+          <div className="card flex flex-col min-h-0 overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-line flex items-center"><h3 className="text-sm font-semibold">{myBank} customers' transactions, as they happen</h3><span className="ml-auto text-[11px] text-ink-muted">newest first</span></div>
+            <div className="flex-1 min-h-0 overflow-auto">
+              <table className="data w-full min-w-[900px] table-fixed">
+                <colgroup><col className="w-16" /><col className="w-28" /><col className="w-64" /><col className="w-28" /><col className="w-16" /><col className="w-44" /><col /></colgroup>
+                <thead className="sticky top-0 bg-surface z-10"><tr><th>Time</th><th>Direction</th><th>From → To</th><th className="text-right">Amount</th><th className="text-right">Risk</th><th>Action taken</th><th>Why this account is risky</th></tr></thead>
+                <tbody>
+                  {events.map((e, i) => {
+                    const c = clock(e.t), dc = DECISION[e.decision] ?? DECISION.ALLOW, mine = <><b style={{ color: BANK_COLOR[e.bank] }}>{bn(e.bank, true)}</b> · {e.account}</>, other = <span className="text-ink-muted">{e.cp} (outside {bn(e.bank, true)})</span>;
+                    return (
+                      <tr key={`${e.t}-${e.account}-${i}-${t.n}`} className={e.decision !== "ALLOW" ? "bg-critical/5" : ""} style={i === 0 ? { animation: "fadein .35s ease both" } : undefined}>
+                        <td className="text-ink-muted tabular-nums">{c.hm}<div className="text-[10px]">{c.day}</div></td>
+                        <td>{e.dir === "out" ? <span className="text-xs font-medium text-[#d95926]">↗ Money out</span> : <span className="text-xs font-medium text-good">↙ Money in</span>}
+                          <div className="text-[10px] text-ink-muted">{CHANNEL[e.channel] ?? e.channel}</div></td>
+                        <td className="text-xs truncate">{e.dir === "out" ? <>{mine} → {other}</> : <>{other} → {mine}</>}</td>
+                        <td className="text-right tabular-nums">{inr(e.amount)}</td>
+                        <td className={`text-right tabular-nums ${e.score >= e.threshold ? "text-critical font-semibold" : ""}`}>{Math.round(e.score * 100)}%</td>
+                        <td className="whitespace-nowrap"><span className={`text-xs font-medium ${dc.cls}`}>{dc.label}</span>{e.is_fraud ? <span className="block text-[10px] text-ink-muted">confirmed mule (label)</span> : null}</td>
+                        <td className="text-xs text-ink-2 truncate" title={e.reasons}>{e.score >= e.threshold ? e.reasons : <span className="text-ink-muted">below the alert line</span>}</td>
+                      </tr>);
+                  })}
+                  {!events.length && <tr><td colSpan={7} className="text-center text-ink-muted py-8">Waiting for the stream…</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="card p-4 flex flex-col min-h-0">
+            <div className="label">Accounts stopped this session</div>
+            <div className="text-[11px] text-ink-muted mb-2">Risk at or above the alert line ({events[0] ? Math.round(events[0].threshold * 100) : 82}%). Money out is held or blocked; money in is credited and flagged.</div>
+            <div className="flex-1 min-h-0 overflow-y-auto space-y-2">
+              {heldList.map(([a, h]) => (
+                <div key={a} className="rounded-lg border border-line p-2.5 text-xs" style={{ animation: "fadein .4s ease both" }}>
+                  <div className="flex items-center"><span className="font-mono">{a}</span><span className="ml-auto font-semibold text-critical">{Math.round(h.score * 100)}%</span></div>
+                  <div className="text-ink-muted mt-0.5">{h.out} payment{h.out === 1 ? "" : "s"} out stopped · {inr(h.amount)}</div>
+                  <div className="text-ink-2 mt-0.5 truncate" title={h.reasons}>{h.reasons}</div>
+                  <div className={`mt-1 text-[10px] font-medium ${h.mule ? "text-good" : "text-ink-muted"}`}>{h.mule ? "✓ confirmed mule in NFPC labels" : "not a labelled mule (false alert)"}</div>
+                </div>))}
+              {!heldList.length && <div className="text-xs text-ink-muted">None yet.</div>}
+            </div>
           </div>
         </div>
-        <div className="flex flex-col gap-3 min-h-0">
-          <div className="card p-4">
-            <div className="label mb-2">Decision mix</div>
-            <div className="flex h-3 rounded-full overflow-hidden bg-raised">
-              {mix.map((m) => <div key={m.k} style={{ width: `${t.n ? (m.v / t.n) * 100 : 0}%`, background: m.c, transition: "width .5s" }} />)}
-            </div>
-            <div className="grid grid-cols-3 gap-2 mt-2 text-xs">{mix.map((m) => <div key={m.k}><span className="inline-block w-2 h-2 rounded-full mr-1" style={{ background: m.c }} />{m.k} <b>{m.v}</b></div>)}</div>
-          </div>
-          <div className="card p-4 flex-1 min-h-0 flex flex-col">
-            <div className="label">Scoring latency</div>
-            <div className="text-[11px] text-ink-muted">Last 2,000 events, ms per event</div>
-            <div className="flex-1 min-h-[140px] mt-2">
-              <ResponsiveContainer>
-                <BarChart data={bins} margin={{ left: 0, right: 8 }}>
-                  <XAxis dataKey="ms" {...axis} interval={1} />
-                  <YAxis {...axis} width={36} />
-                  <Tooltip {...tooltipStyle} />
-                  <Bar dataKey="n" name="events" fill="#3987e5" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <p className="text-[11px] text-ink-muted mt-2">UPI's end-to-end budget is a few hundred ms; risk scoring has to fit in a small slice of it.</p>
-          </div>
-        </div>
+      </>}
+    </div>
+  );
+}
+
+function Aggregate({ agg }: { agg: Record<string, { payments: number; blocked: number; step_up: number }> | null }) {
+  return (
+    <div className="card p-5">
+      <div className="font-semibold">Transactions checked at each member bank</div>
+      <p className="text-xs text-ink-2 mt-1">Each bank checks its own customers' transactions on its own systems. Your role sees only these counts: no transaction, account or amount leaves a bank.</p>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
+        {Object.entries(agg ?? {}).map(([b, c]) => (
+          <div key={b} className="rounded-lg border border-line p-4" style={{ borderTop: `3px solid ${BANK_COLOR[b] ?? "#999"}` }}>
+            <div className="font-medium">{bn(b)}</div>
+            <div className="text-3xl font-semibold tabular-nums mt-2">{c.payments.toLocaleString("en-IN")}</div>
+            <div className="text-xs text-ink-muted">transactions checked this session</div>
+            <div className="flex gap-4 text-sm mt-2"><span><b className="text-critical">{c.blocked}</b> blocked</span><span><b>{c.step_up}</b> held or flagged</span></div>
+          </div>))}
+        {!agg && <div className="text-sm text-ink-muted">Waiting for the first counts…</div>}
       </div>
     </div>
   );

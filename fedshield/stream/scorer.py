@@ -116,6 +116,11 @@ def train():
     print(f"stream model saved ({time.time() - t0:.0f}s); NOTE: PaySim metrics are not a FedShield result")
 
 
+def bank_of(r):
+    """The member bank whose customer sent this payment (stable hash of the sender id)."""
+    return BANKS[int(pd.util.hash_array(np.array([r.nameOrig]))[0] % 3)]
+
+
 class StreamScorer:
     def __init__(self, art, events):
         self.model, self.thr = art["model"], art["threshold"]

@@ -140,22 +140,23 @@ Five server-enforced roles. The member banks are **fictional**; their data is th
 
 | Sign in as | Sees | Cannot see |
 |---|---|---|
-| **Aster Bank** · **Banyan Bank** · **Cedar Co-operative Bank** (fraud risk officers) | One-screen triage desk (queue, evidence tabs, decision rail), calibrated probability, *why flagged* breakdown, money-flow graph, outside-intelligence hits, live scoring, STR draft | Any other bank's accounts. The **Privacy probe** asks for one and gets a 403 |
-| **Network operator** | Live federated training, gates, privacy ledger, network health | Any account or label |
-| **RBI supervisory desk** | Pseudonymised cross-bank clusters, pattern library, audit trail | Raw customer data or identities |
+| **Aster Bank** · **Banyan Bank** · **Cedar Co-operative Bank** (fraud risk officers) | One-screen triage desk (queue, evidence tabs, decision rail), calibrated probability, *why flagged* breakdown, money-flow graph, live transactions, RBI advisories, STR draft | Any other bank's accounts. The **Privacy probe** asks for one and gets a 403 |
+| **Network operator** | Run federation (live, explained step by step), gates, network health | Any account or label |
+| **RBI supervisory desk** | Pseudonymised cross-bank rings, advisories to the banks involved, aggregate live counts | Raw customer data or identities |
 
 Why three banks? Three is the smallest network where secure aggregation protects each member: with two, either bank could subtract its own update from the sum and recover the other's.
 
-**Interactive pages:**
+**Menus:** Overview · Operate (by role) · How it works.
 
 | Page | What you can do |
 |---|---|
-| **Scam simulator** | Follow one scam across three banks: cashed out at minute 47 alone, frozen at minute 6 with FedShield |
-| **Simulation lab** | Step through three real experiment replays: a bank turns malicious, a scam wave hits, a bank joins with mis-coded labels |
-| **How it works** | Animated federated training, replayed from a real run |
-| **Data sources** | Follow each dataset through its adapter into the federation, with its results |
-| **Intelligence sources** | See connected outside feeds, their learned trust, what leaves the bank each round; banks hash and add their own deny-list |
-| **Evidence · Deployment & trust** | Every metric, stress test, threat model and limit |
+| **Overview → How banks combine** | An animated round, one animation per step, with small numbers you can check by hand: local sums → quality gate → Byzantine gates → X25519 pairwise keys → masking → secure aggregation (masks cancel) → Shamir recovery of a dropped bank → one shared tree. Local models are never averaged: each round's masked gradient histograms become the next tree, and 250 trees are the federated model |
+| **Run federation** (operator) | The same 8 steps beside a real training run whose live values fill each step; pick an attacking bank and watch the gates exclude it |
+| **Live transactions** | Real NFPC transactions of held-out accounts replayed: money out / in, bank, counterparty, action and why. Each bank sees only its own (enforced on the websocket) |
+| **Fraud map** | NFPC accounts by Indian state from transaction GPS |
+| **Scam simulator** | 24 scam chains from real held-out mule accounts, picked to show how FedShield catches them; guess the mule, scrub the timeline |
+| **Supervisory view** (RBI) | Cross-bank rings as pseudonyms; send an advisory that reaches only the banks involved, shown on their triage desk |
+| **How it works** | Training together, Data sources, Data processing, What it achieves (incl. the pooled-model comparison) |
 
 Every page fits one screen: long pages are split into chapters (↑ ↓ to move), and the officer works the queue with `j` / `k`.
 

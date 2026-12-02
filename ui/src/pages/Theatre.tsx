@@ -226,11 +226,12 @@ export default function Theatre() {
             </div>
           </div>
         )}
-        <p className="text-xs text-ink-muted mt-2">AUC-PR on each bank's own held-out accounts. Theatre runs use a compact model ({d.params.n_trees} trees, depth {d.params.max_depth}); the full model's numbers are on the Evidence page.</p>
+        <p className="text-xs text-ink-muted mt-2">AUC-PR on each bank's own held-out accounts. Theatre runs use a compact model ({d.params.n_trees} trees, depth {d.params.max_depth}); the full model's numbers are on What it achieves.</p>
       </Section>
 
       {/* Act 3 */}
 </div> },
+      { key: "round", title: "Inside one round", sub: "What moves, step by step", body: <div className="space-y-4"><RoundExplainer banks={banks} /><WhatMoves /></div> },
       { key: "a3", title: "Small bank joins", sub: "Network model on day one", body: <div className="space-y-4">      <div id="act3" />
       <Section title="3 · A small bank joins with almost no fraud history"
         sub={`${bn(C.bank)} keeps only a few labelled mules. How well can it detect mules on day one? Scored on its ${C.test_accounts.toLocaleString("en-IN")} held-out accounts.`}
@@ -288,6 +289,127 @@ export default function Theatre() {
       </Section>
 </div> },
     ]} />
+  );
+}
+
+// ------------------------------------------------------------------ one round, worked through with small numbers
+const BINS = ["0–5%", "5–15%", "15–30%", "30%+"];
+// illustrative per-bank sums for one feature ("share of counterparties already flagged"):
+// G = sum of gradients (how wrong the current model is, signed), H = sum of hessians (how many accounts, weighted)
+const GH: Record<string, { g: number[]; h: number[] }> = {
+  "Bank-A": { g: [-410, -60, 95, 180], h: [900, 210, 60, 25] },
+  "Bank-B": { g: [-520, -40, 70, 150], h: [1100, 180, 40, 18] },
+  "Bank-C": { g: [-260, -20, 60, 120], h: [520, 90, 30, 12] },
+};
+const MASK: Record<string, number[]> = {          // pairwise masks: they sum to zero across the three banks
+  "Bank-A": [73912, -18820, 55017, -90233],
+  "Bank-B": [-31500, 64410, -12007, 47121],
+  "Bank-C": [-42412, -45590, -43010, 43112],
+};
+const STEPS = [
+  { t: "Each bank bins its own data", d: "Every bank sorts its accounts into the same bins of a feature (here: share of counterparties already flagged) and sums, per bin, how wrong the current model is (G) and how many accounts there are (H). Rows never leave the bank." },
+  { t: "Each bank adds a mask", d: "Before sending, each bank adds large random numbers agreed pairwise with the other banks over X25519 key exchange. Alone, a masked vector looks like noise." },
+  { t: "The aggregator adds them up", d: "The masks were built to cancel. Adding the three masked vectors gives exactly the network-wide sums, and nothing about any single bank." },
+  { t: "Best split is chosen", d: "From the summed G and H the aggregator scores every cut point (gain) and picks the best one. This becomes a node of the next tree." },
+  { t: "Same tree goes to every bank", d: "All banks receive the identical tree and update their own scores locally. 250 rounds like this build the model; if a bank drops out mid-round, Shamir shares let the others rebuild its mask so the sum still decodes." },
+];
+
+function RoundExplainer({ banks }: { banks: string[] }) {
+  const [k, setK] = useState(0);
+  const [auto, setAuto] = useState(true);
+  useEffect(() => { if (!auto) return; const h = window.setInterval(() => setK((x) => (x + 1) % STEPS.length), 4200); return () => window.clearInterval(h); }, [auto]);
+  const sumG = BINS.map((_, i) => banks.reduce((a, b) => a + GH[b].g[i], 0));
+  const sumH = BINS.map((_, i) => banks.reduce((a, b) => a + GH[b].h[i], 0));
+  const gain = BINS.slice(0, -1).map((_, c) => {
+    const gl = sumG.slice(0, c + 1).reduce((a, b) => a + b, 0), hl = sumH.slice(0, c + 1).reduce((a, b) => a + b, 0);
+    const gr = sumG.slice(c + 1).reduce((a, b) => a + b, 0), hr = sumH.slice(c + 1).reduce((a, b) => a + b, 0);
+    return (gl * gl) / (hl + 1) + (gr * gr) / (hr + 1) - ((gl + gr) ** 2) / (hl + hr + 1);
+  });
+  const best = gain.indexOf(Math.max(...gain));
+  const cell = "px-2 py-1 text-right tabular-nums";
+  return (
+    <Section title="Inside one training round" sub="What actually moves between banks, with small illustrative numbers. Click a step or let it play.">
+      <div className="grid lg:grid-cols-[260px_1fr] gap-4">
+        <ol className="space-y-1.5">
+          {STEPS.map((s, i) => (
+            <li key={s.t} onClick={() => { setK(i); setAuto(false); }}
+              className={`rounded-lg border p-2.5 cursor-pointer transition-all ${i === k ? "border-brand bg-brand/5" : "border-line opacity-70 hover:opacity-100"}`}>
+              <div className="flex items-center gap-2"><span className={`w-5 h-5 rounded-full grid place-items-center text-[11px] font-semibold ${i === k ? "bg-brand text-white" : "bg-raised"}`}>{i + 1}</span>
+                <span className="text-sm font-medium">{s.t}</span></div>
+              {i === k && <p className="text-xs text-ink-2 mt-1.5 leading-relaxed" style={{ animation: "fadein .3s ease both" }}>{s.d}</p>}
+            </li>))}
+        </ol>
+        <div className="min-w-0" key={k} style={{ animation: "fadein .35s ease both" }}>
+          {k <= 2 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead><tr className="text-ink-muted"><th className="text-left px-2 py-1 font-normal">{k === 2 ? "Aggregator receives" : "Inside each bank"}</th>{BINS.map((b) => <th key={b} className={`${cell} font-normal`}>{b}</th>)}</tr></thead>
+                <tbody>
+                  {banks.map((b) => (
+                    <tr key={b} className="border-t border-line">
+                      <td className="px-2 py-1.5 font-medium" style={{ color: BANK_COLOR[b] }}>{bn(b, true)} {k === 0 ? "G / H" : "masked G"}</td>
+                      {BINS.map((_, i) => <td key={i} className={`${cell} ${k >= 1 ? "font-mono text-ink-muted" : ""}`}>
+                        {k === 0 ? <>{GH[b].g[i]} <span className="text-ink-muted">/ {GH[b].h[i]}</span></> : (GH[b].g[i] + MASK[b][i]).toLocaleString("en-IN")}</td>)}
+                    </tr>))}
+                  {k === 2 && <tr className="border-t-2 border-ink/40 bg-good/5"><td className="px-2 py-1.5 font-semibold text-good">Sum (masks cancel)</td>
+                    {sumG.map((v, i) => <td key={i} className={`${cell} font-semibold text-good`}>{v}</td>)}</tr>}
+                </tbody>
+              </table>
+              <p className="text-xs text-ink-muted mt-2">{k === 0 ? "Negative G: the model already scores these accounts low and is right. Positive G: mules the model still under-scores." : k === 1 ? "Each row on its own is meaningless: the masks are tens of thousands, the real values are hundreds." : "The aggregator never sees a single bank's row in the clear, only this sum."}</p>
+            </div>)}
+          {k === 3 && (
+            <div>
+              <div className="text-xs text-ink-muted mb-2">Gain for each possible cut (higher is better)</div>
+              <div className="space-y-2">
+                {gain.map((v, i) => (
+                  <div key={i} className="flex items-center gap-2 text-xs">
+                    <span className="w-40 shrink-0">split after {BINS[i]}</span>
+                    <div className="flex-1 h-5 rounded bg-raised"><div className="h-5 rounded" style={{ width: `${(v / Math.max(...gain)) * 100}%`, background: i === best ? FED : "var(--c-axis)", transition: "width .8s" }} /></div>
+                    <span className={`w-16 text-right tabular-nums ${i === best ? "font-semibold" : ""}`}>{v.toFixed(0)}</span>
+                  </div>))}
+              </div>
+              <p className="text-sm mt-3">Chosen: <b>“share of flagged counterparties &gt; {BINS[best].split("–")[1] ?? BINS[best]}”</b>. No single bank had enough mules in the high bins to find this cut so clearly on its own.</p>
+            </div>)}
+          {k === 4 && (
+            <div className="grid sm:grid-cols-[auto_1fr] gap-4 items-center">
+              <svg viewBox="0 0 220 150" className="w-56">
+                <rect x={50} y={6} width={120} height={30} rx={6} fill="var(--c-surface)" stroke={FED} strokeWidth={2} />
+                <text x={110} y={25} textAnchor="middle" fontSize={10} fill="var(--c-ink)">flagged cps &gt; {BINS[best].split("–")[1]}</text>
+                <line x1={80} y1={36} x2={50} y2={80} stroke="var(--c-axis)" /><line x1={140} y1={36} x2={170} y2={80} stroke="var(--c-axis)" />
+                <rect x={10} y={80} width={80} height={28} rx={6} fill="#12a15022" /><text x={50} y={98} textAnchor="middle" fontSize={10} fill="var(--c-ink)">lower risk</text>
+                <rect x={130} y={80} width={80} height={28} rx={6} fill="#d03b3b22" /><text x={170} y={98} textAnchor="middle" fontSize={10} fill="var(--c-ink)">higher risk</text>
+                <text x={110} y={140} textAnchor="middle" fontSize={10} fill="var(--c-muted)">tree n of 250 → all banks</text>
+              </svg>
+              <div className="grid grid-cols-3 gap-2">
+                {banks.map((b) => <div key={b} className="rounded-lg border p-2 text-center text-xs" style={{ borderColor: BANK_COLOR[b], animation: "fadein .5s ease both" }}>
+                  <div className="font-medium" style={{ color: BANK_COLOR[b] }}>{bn(b, true)}</div><div className="text-ink-muted mt-1">same tree received ✓</div></div>)}
+              </div>
+            </div>)}
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+const WHAT_MOVES = [
+  ["Customer rows, names, account numbers", "Never", "stay in the bank"],
+  ["Labels (who is a mule)", "Never", "used only inside the bank"],
+  ["Per-bin G/H sums", "Masked", "readable only as a network sum"],
+  ["Mule links across banks", "Hashed", "keyed hash, matched without revealing ids"],
+  ["The model (trees)", "Shared", "every bank gets the same model"],
+];
+function WhatMoves() {
+  return (
+    <Section title="What moves, and what never does" sub="The whole privacy story in one table">
+      <div className="grid sm:grid-cols-5 gap-2">
+        {WHAT_MOVES.map(([w, s, d]) => (
+          <div key={w} className="rounded-lg border border-line p-3">
+            <div className={`text-xs font-semibold ${s === "Never" ? "text-critical" : s === "Shared" ? "text-good" : "text-[#d95926]"}`}>{s}</div>
+            <div className="text-sm font-medium mt-1">{w}</div>
+            <div className="text-xs text-ink-muted mt-1">{d}</div>
+          </div>))}
+      </div>
+    </Section>
   );
 }
 

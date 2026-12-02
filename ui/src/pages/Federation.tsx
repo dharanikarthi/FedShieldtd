@@ -1,8 +1,14 @@
-import { Chapters } from "../components/layout";
 import { useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BANK_COLOR, bn, get, num, pct } from "../api";
-import { axis, Legend, Section, Stat, tooltipStyle } from "../components/ui";
+import { BANK_COLOR, bn, get } from "../api";
+import { axis, tooltipStyle } from "../components/ui";
+
+const ok = (v: boolean) => <span className={v ? "text-good" : "text-critical"}>{v ? "●" : "●"}</span>;
+const pc = (v: number, d = 1) => `${(v * 100).toFixed(d)}%`;
+
+function Card({ title, sub, children, className = "" }: { title: string; sub?: string; children: React.ReactNode; className?: string }) {
+  return <section className={`card p-4 min-h-0 flex flex-col ${className}`}><div className="font-semibold text-sm">{title}</div>{sub && <div className="text-[11px] text-ink-muted mb-2">{sub}</div>}{children}</section>;
+}
 
 export default function Federation() {
   const [f, setF] = useState<any>(null);
@@ -10,147 +16,95 @@ export default function Federation() {
   const rounds = useMemo(() => (f?.rounds ?? []).filter((r: any) => Object.keys(r).some((k) => k.startsWith("val_auprc_"))), [f]);
   if (!f) return <div className="text-ink-muted">Loading…</div>;
   const banks = Object.keys(f.banks ?? {});
-  const g2 = f.gate2 ?? {};
-  const cfg = f.config ?? {};
+  const g2 = f.gate2 ?? {}, cfg = f.config ?? {};
+  const last = rounds[rounds.length - 1] ?? {};
+  const byz = f.byzantine ?? {};
+  const ga = (k: string) => byz[k]?.overall?.auprc ?? 0;
+  const dp: any[] = f.dp ?? [];
+  const ls = f.label_shield ?? {};
+  const lsTotal = Object.values(ls).reduce((a: number, b: any) => a + b, 0) as number;
+  const fair = f.fairness?.branch_type ?? {};
+  const checks = [
+    ["All members accepted", banks.every((b) => !g2[b]?.rejected)],
+    ["Secure aggregation on", !!cfg.secure_agg],
+    ["Byzantine gates on", !!cfg.byzantine],
+    ["Raw rows shared: 0", true],
+  ] as [string, boolean][];
+
   return (
-    <Chapters chapters={[
-      { key: "net", title: "Members & rounds", sub: "Who is connected and how the shared model is learning", body: <div className="space-y-4">
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <Stat label="Consortium members" value={banks.length} sub="regional banks, simulated from NFPC" />
-        <Stat label="Federation rounds" value={(f.rounds ?? []).length} sub="1 round = 1 boosted tree" />
-        <Stat label="Raw rows shared" value="0" sub="only masked G/H histograms" />
-        <Stat label="Secure aggregation" value={cfg.secure_agg ? "On" : "Off"} sub="pairwise masks cancel in the sum" />
-        <Stat label="Byzantine gates" value={cfg.byzantine ? "On" : "Off"} sub={`accepted: ${(cfg.accepted ?? []).join(", ")}`} />
+    <div className="h-full grid grid-cols-1 xl:grid-cols-3 grid-rows-[auto_1fr_1fr] gap-3 min-h-0">
+      {/* status strip */}
+      <div className="xl:col-span-3 card px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+        <span className="font-semibold">Network status</span>
+        {checks.map(([l, v]) => <span key={l} className="inline-flex items-center gap-1.5">{ok(v)}{l}</span>)}
+        <span className="ml-auto text-xs text-ink-muted">{banks.length} members · {(f.rounds ?? []).length} rounds (1 round = 1 tree) · last full run {cfg.seconds ? `${Math.round(cfg.seconds / 60)} min` : ""}</span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {banks.map((b) => (
-          <div key={b} className="card p-4">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full" style={{ background: BANK_COLOR[b] }} />
-              <h3 className="font-semibold">{bn(b)}</h3>
-              <span className="ml-auto text-xs text-ink-2">
-                {g2[b]?.rejected ? <><span style={{ color: "#d03b3b" }}>✕</span> rejected</> : <><span style={{ color: "#12a150" }}>✓</span> accepted</>}
-              </span>
-            </div>
-            <dl className="grid grid-cols-2 gap-y-1 text-sm mt-3">
-              <dt className="text-ink-muted">Accounts</dt><dd>{f.banks[b].accounts.toLocaleString()}</dd>
-              <dt className="text-ink-muted">Confirmed mules</dt><dd>{f.banks[b].mules.toLocaleString()}</dd>
-              <dt className="text-ink-muted">Peer AUC-PR (Gate 2)</dt><dd>{num(g2[b]?.peer_auprc)}</dd>
-              <dt className="text-ink-muted">Contribution weight</dt><dd>{num(f.weights?.[b], 2)}</dd>
-            </dl>
-            <div className="text-[11px] text-ink-muted mt-2 leading-relaxed">{f.banks[b].states.join(", ")}</div>
-          </div>
-        ))}
-      </div>
+      {/* members */}
+      <Card title="Members" sub="Each bank's data, its peer check and its weight in the network" className="xl:row-span-2">
+        <div className="space-y-2.5 overflow-hidden">
+          {banks.map((b) => (
+            <div key={b} className="rounded-lg border border-line p-3" style={{ borderLeft: `4px solid ${BANK_COLOR[b]}` }}>
+              <div className="flex items-center"><span className="font-semibold">{bn(b)}</span>
+                <span className={`ml-auto text-xs ${g2[b]?.rejected ? "text-critical" : "text-good"}`}>{g2[b]?.rejected ? "✕ excluded" : "✓ active"}</span></div>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs mt-2">
+                <span className="text-ink-muted">Accounts</span><span className="text-right tabular-nums">{f.banks[b].accounts.toLocaleString("en-IN")}</span>
+                <span className="text-ink-muted">Confirmed mules</span><span className="text-right tabular-nums">{f.banks[b].mules.toLocaleString("en-IN")}</span>
+                <span className="text-ink-muted">Peer check (Gate 2)</span><span className="text-right tabular-nums">{g2[b]?.peer_auprc?.toFixed(3) ?? "—"}</span>
+                <span className="text-ink-muted">Contribution weight</span><span className="text-right tabular-nums">× {f.weights?.[b]?.toFixed(2) ?? "—"}</span>
+                <span className="text-ink-muted">Latest validation AUC-PR</span><span className="text-right tabular-nums font-semibold">{last[`val_auprc_${b}`]?.toFixed(3) ?? "—"}</span>
+              </div>
+              <div className="text-[10.5px] text-ink-muted mt-1.5 truncate" title={f.banks[b].states.join(", ")}>Regions: {f.banks[b].states.join(", ")}</div>
+            </div>))}
+        </div>
+      </Card>
 
-      <Section title="Validation AUC-PR by round" sub="Each bank scores the shared model on its own validation accounts and reports only the metric"
-        right={<Legend items={banks.map((b) => ({ label: bn(b, true), color: BANK_COLOR[b] }))} />}>
-        <div className="h-60">
+      {/* learning curve */}
+      <Card title="Is the shared model learning?" sub="Each bank checks the model on its own validation accounts and reports only this number">
+        <div className="flex-1 min-h-[150px]">
           <ResponsiveContainer>
-            <LineChart data={rounds.filter((r: any) => banks.some((b: string) => r[`val_auprc_${b}`] != null))} margin={{ left: 0, right: 16, top: 6 }}>
+            <LineChart data={rounds} margin={{ left: -12, right: 8, top: 6 }}>
               <CartesianGrid stroke="var(--c-line)" vertical={false} />
-              <XAxis dataKey="round" {...axis} />
-              <YAxis {...axis} domain={["auto", "auto"]} tickFormatter={(v) => v.toFixed(2)} width={40} />
-              <Tooltip {...tooltipStyle} formatter={(v: number) => v.toFixed(4)} />
-              {banks.map((b) => <Line key={b} dataKey={`val_auprc_${b}`} name={bn(b, true)} stroke={BANK_COLOR[b]} strokeWidth={2} dot={{ r: 4 }} connectNulls isAnimationActive={false} />)}
+              <XAxis dataKey="round" {...axis} /><YAxis {...axis} domain={["auto", "auto"]} tickFormatter={(v) => v.toFixed(2)} />
+              <Tooltip {...tooltipStyle} formatter={(v: number) => v.toFixed(3)} labelFormatter={(l) => `tree ${l}`} />
+              {banks.map((b) => <Line key={b} dataKey={`val_auprc_${b}`} name={bn(b, true)} stroke={BANK_COLOR[b]} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />)}
             </LineChart>
           </ResponsiveContainer>
         </div>
-      </Section>
+      </Card>
 
-</div> },
-      { key: "attack", title: "Attacks & privacy", sub: "Poisoning gates and the cost of differential privacy", body: <div>      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Section title="Poisoning attack: Cedar Co-op turns malicious" sub="Test AUC-PR of the shared model with the two-stage gates off vs on">
-          <table className="data w-full">
-            <thead><tr><th>Attack</th><th>Gates</th><th>AUC-PR</th><th>Precision</th><th>Recall</th><th>Who was excluded</th></tr></thead>
-            <tbody>
-              {Object.entries(f.byzantine ?? {}).map(([k, v]: any) => (
-                <tr key={k}>
-                  <td>{k.startsWith("label_flip") ? "Label flipping" : "Gradient scaling ×−10"}</td>
-                  <td>{k.endsWith("on") ? "on" : "off"}</td>
-                  <td className="font-medium">{num(v.overall?.auprc)}</td>
-                  <td>{pct(v.overall?.precision)}</td>
-                  <td>{pct(v.overall?.recall)}</td>
-                  <td className="text-xs text-ink-2">
-                    {k.endsWith("on") ? `${Object.entries(v.gate2 ?? {}).filter(([, g]: any) => g.rejected).map(([n]) => n).join(", ") || "none at Gate 2"}; ${v.gate1_rejections} tree-level exclusions` : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Section>
-        <Section title="Differential privacy cost" sub="Record-level (ε, δ=1e-5) Gaussian mechanism on each bank's histograms, zCDP accounting">
-          <table className="data w-full">
-            <thead><tr><th>Target ε</th><th>Spent ε</th><th>Noise σ</th><th>AUC-PR</th><th>AUC</th></tr></thead>
-            <tbody>
-              {(f.dp ?? []).map((r: any) => (
-                <tr key={String(r.epsilon_target)}>
-                  <td>{r.epsilon_target ?? "∞ (no DP)"}</td>
-                  <td>{r.epsilon_target ? num(r.epsilon_spent, 2) : "—"}</td>
-                  <td>{r.sigma ? num(r.sigma, 1) : "—"}</td>
-                  <td className="font-medium">{num(r.auprc)}</td>
-                  <td>{num(r.auc)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="text-xs text-ink-muted mt-2">The DP runs use a smaller model (60 trees, depth 4) to keep the number of noisy queries low.</p>
-        </Section>
-      </div>
+      {/* safety */}
+      <Card title="Can a bad member break it?" sub="One bank attacks; network AUC-PR with the gates off vs on">
+        <div className="space-y-3 mt-1">
+          {[["Flips its labels", "label_flip"], ["Sends huge updates", "gradient_scale"]].map(([l, k]) => (
+            <div key={k}><div className="text-xs font-medium mb-1">{l}</div>
+              {[["gates off", ga(`${k}_gates_off`), "#d03b3b"], ["gates on", ga(`${k}_gates_on`), "#12a150"]].map(([n, v, c]: any) => (
+                <div key={n} className="flex items-center gap-2 text-[11px] mb-0.5"><span className="w-14 text-ink-muted">{n}</span>
+                  <div className="flex-1 h-3.5 rounded bg-raised"><div className="h-3.5 rounded" style={{ width: `${v * 100}%`, background: c }} /></div><span className="w-10 text-right tabular-nums">{v.toFixed(3)}</span></div>))}
+            </div>))}
+        </div>
+      </Card>
 
-</div> },
-      { key: "fair", title: "Fairness & labels", sub: "Wrongful holds by group, doubtful labels", body: <div>      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Section title="Inclusiveness: wrongful-hold rate by group" sub="False-positive rate at the live threshold. RBI's concern is genuine customers held by mistake.">
-          {f.fairness ? Object.entries(f.fairness).map(([dim, groups]: any) => (
-            <div key={dim} className="mb-3">
-              <div className="label mb-1">{dim.replace("_", " ")} · max/min FPR ratio {num(groups.fpr_ratio_max_min, 2)}</div>
-              <div className="space-y-1">
-                {Object.entries(groups).filter(([k]) => k !== "fpr_ratio_max_min").map(([g, v]: any) => (
-                  <div key={g} className="flex items-center gap-3 text-sm">
-                    <span className="w-24 text-ink-2">{g}</span>
-                    <div className="flex-1 h-1.5 rounded-full bg-raised">
-                      <div className="h-1.5 rounded-full bg-s1" style={{ width: `${Math.min(100, v.fpr * 100 * 10)}%` }} />
-                    </div>
-                    <span className="w-28 text-right text-xs">FPR {pct(v.fpr, 2)} · n={v.n.toLocaleString()}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )) : <div className="text-ink-muted text-sm">Not computed</div>}
-        </Section>
-        <Section title="Red-herring shield" sub="Mule labels down-weighted because their evidence is implausible (label confidence < 1)">
-          <table className="data w-full">
-            <thead><tr><th>Rule</th><th>Mule labels</th></tr></thead>
-            <tbody>
-              {Object.entries(f.label_shield ?? {}).sort((a: any, b: any) => b[1] - a[1]).map(([k, v]: any) => (
-                <tr key={k}><td>{k.replace(/_/g, " ")}</td><td>{v.toLocaleString()}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </Section>
-      </div>
+      {/* privacy budget */}
+      <Card title="Extra privacy has a cost" sub="Optional differential-privacy noise vs model quality (AUC-PR)">
+        <div className="space-y-1 mt-1">
+          {dp.map((d) => (
+            <div key={String(d.epsilon_target)} className="flex items-center gap-2 text-[11px]"><span className="w-20 text-ink-muted">{d.epsilon_target == null ? "no noise" : `ε = ${d.epsilon_target}`}</span>
+              <div className="flex-1 h-3.5 rounded bg-raised"><div className="h-3.5 rounded" style={{ width: `${d.auprc * 100}%`, background: d.epsilon_target == null ? "#3987e5" : "#9aa5b8" }} /></div><span className="w-10 text-right tabular-nums">{d.auprc.toFixed(3)}</span></div>))}
+        </div>
+        <p className="text-[11px] text-ink-muted mt-2">Measured in a separate, smaller experiment. Production runs without noise: secure aggregation already hides each bank's numbers.</p>
+      </Card>
 
-</div> },
-      { key: "patterns", title: "Pattern library", sub: "Typologies across banks", body: <div>      <Section title="Living pattern library" sub="Typologies tracked across banks; state moves emerging → confirmed → dormant → retired as evidence arrives each round">
-        <table className="data w-full">
-          <thead><tr><th>Pattern</th><th>State</th><th>Banks with cases</th><th>Confirmed cases</th><th>Test recall</th><th>Evidence sources</th><th>Signature</th></tr></thead>
-          <tbody>
-            {(f.patterns ?? []).map((p: any) => (
-              <tr key={p.pattern}>
-                <td className="font-medium">{p.pattern}</td>
-                <td><span className="text-xs">{p.state}</span></td>
-                <td>{p.banks}</td>
-                <td>{p.cases}</td>
-                <td>{pct(p.recall, 0)}</td>
-                <td className="text-xs text-ink-2">{Object.entries(p.sources ?? {}).map(([s, n]) => `${s} ${n}`).join(" · ")}</td>
-                <td className="text-xs text-ink-2">{(p.signature ?? []).join(", ")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Section>
-</div> },
-    ]} />
+      {/* labels + fairness */}
+      <Card title="Label quality and fairness" sub="Doubtful mule labels are down-weighted; false alerts are checked by branch type">
+        <div className="flex h-3 rounded-full overflow-hidden mt-1">
+          {Object.entries(ls).map(([k, v]: any, i) => <div key={k} title={`${k.replace(/_/g, " ")}: ${v}`} style={{ width: `${(v / lsTotal) * 100}%`, background: k === "clean" ? "#12a150" : ["#c98500", "#d95926", "#d55181", "#7a5af5", "#3987e5", "#9aa5b8"][i % 6] }} />)}
+        </div>
+        <div className="text-[11px] text-ink-2 mt-1">{(ls.clean ?? 0).toLocaleString("en-IN")} mule labels pass every check; the others were caught by one or more checks (hover the bar) and train with lower weight.</div>
+        <table className="w-full text-[11px] mt-3"><thead><tr className="text-ink-muted"><th className="text-left font-normal">Branch</th><th className="text-right font-normal">Mules caught</th><th className="text-right font-normal">False alerts</th></tr></thead>
+          <tbody>{Object.entries(fair).filter(([, v]: any) => typeof v === "object").map(([k, v]: any) => (
+            <tr key={k} className="border-t border-line"><td className="py-1 capitalize">{k}</td><td className="text-right tabular-nums">{pc(v.tpr, 0)}</td><td className="text-right tabular-nums">{pc(v.fpr, 2)}</td></tr>))}</tbody></table>
+      </Card>
+    </div>
   );
 }

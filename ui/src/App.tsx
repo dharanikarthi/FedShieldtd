@@ -7,69 +7,57 @@ import Federation from "./pages/Federation";
 import Login from "./pages/Login";
 import Overview from "./pages/Overview";
 import Pipeline from "./pages/Pipeline";
-import Results from "./pages/Results";
 import Stream from "./pages/Stream";
 import Supervisor from "./pages/Supervisor";
 import Theatre from "./pages/Theatre";
 import Simulator from "./pages/Simulator";
-import Trust from "./pages/Trust";
+import Proof from "./pages/Proof";
 import Datasets from "./pages/Datasets";
-import Lab from "./pages/Lab";
-import Intel from "./pages/Intel";
-import FeatureStore from "./pages/FeatureStore";
 import Processing from "./pages/Processing";
-import Impact from "./pages/Impact";
-import Onboarding from "./pages/Onboarding";
-import Roi from "./pages/Roi";
+import FeatureStore from "./pages/FeatureStore";
 import FraudMap from "./pages/FraudMap";
 import { Fit } from "./components/layout";
 
 type Item = { to: string; label: string; icon: string; el: JSX.Element; hint: string; full?: boolean };
 type Group = { title: string; items: Item[] };
 
-// Information architecture: Overview (why) → Operate (the role's daily work) → Understand (how + proof)
+// Three menus: Overview · Operate (the role's daily tools) · How it works (four pages)
 const OVERVIEW: Item = { to: "/", label: "Overview", icon: "home", el: <Overview />, hint: "What FedShield does and the headline results", full: true };
-const UNDERSTAND: Item[] = [
-  { to: "/fraud-map", label: "Fraud map", icon: "network", el: <FraudMap />, hint: "Where mule accounts operate across India, pinned from NFPC transaction GPS", full: true },
-  { to: "/scam-simulator", label: "Scam simulator", icon: "spark", el: <Simulator />, hint: "Follow a real scam across three banks: alone vs FedShield", full: true },
-  { to: "/simulation-lab", label: "Simulation lab", icon: "flask", el: <Lab />, hint: "Replay attacks, scam waves and onboarding failures, step by step" },
-  { to: "/how-it-works", label: "How it works", icon: "play", el: <Theatre />, hint: "Animated federated training, replayed from real runs", full: true },
-  { to: "/impact", label: "Impact", icon: "chart", el: <Impact />, hint: "Few labels, days earlier, money stopped, cross-bank links, contribution credits", full: true },
-  { to: "/onboarding", label: "Onboarding", icon: "check", el: <Onboarding />, hint: "A new bank joins: contract, quality gate, label check, shadow mode, go live", full: true },
-  { to: "/roi", label: "ROI calculator", icon: "spark", el: <Roi />, hint: "What FedShield is worth to a bank of your size, from the measured results", full: true },
-  { to: "/feature-store", label: "Feature store", icon: "layers", el: <FeatureStore />, hint: "Every feature: family, formula, per-bank statistics, and how it separates mules", full: true },
-  { to: "/data-processing", label: "Data processing", icon: "cpu", el: <Processing />, hint: "Step by step: how each dataset was turned into one row per account", full: true },
-  { to: "/data-sources", label: "Data sources", icon: "layers", el: <Datasets />, hint: "How NFPC, AMLworld and BAF plug into the same federation", full: true },
-  { to: "/evidence", label: "Evidence", icon: "chart", el: <Results />, hint: "Every experiment, metric and limitation", full: true },
-  { to: "/trust", label: "Deployment & trust", icon: "lock", el: <Trust />, hint: "Architecture, stress tests, threat model, governance, cost", full: true },
+const SHARED: Record<string, Item> = {
+  stream: { to: "/stream", label: "Live transactions", icon: "pulse", el: <Stream />, hint: "Payments checked as they happen", full: true },
+  map: { to: "/fraud-map", label: "Fraud map", icon: "network", el: <FraudMap />, hint: "Where mule accounts operate across India", full: true },
+  sim: { to: "/scam-simulator", label: "Scam simulator", icon: "spark", el: <Simulator />, hint: "Random real scams: each bank alone vs with FedShield", full: true },
+  fs: { to: "/feature-store", label: "Feature store", icon: "layers", el: <FeatureStore />, hint: "Every feature, its formula and how it separates mules", full: true },
+};
+const HOW: Item[] = [
+  { to: "/how-it-works", label: "Training together", icon: "play", el: <Theatre />, hint: "Animated: how banks train one model without sharing data", full: true },
+  { to: "/data-sources", label: "Data sources", icon: "layers", el: <Datasets />, hint: "The datasets, how each plugs into the same federation, and its results", full: true },
+  { to: "/data-processing", label: "Data processing", icon: "cpu", el: <Processing />, hint: "Step by step: raw transactions to one row per account", full: true },
+  { to: "/results", label: "What it achieves", icon: "chart", el: <Proof />, hint: "Gains per bank, wins and losses, privacy, safety", full: true },
 ];
 const OPERATE: Record<Session["role"], Item[]> = {
   bank: [
     { to: "/alerts", label: "Triage desk", icon: "inbox", el: <Console />, hint: "Work the queue: evidence, explanation and decision on one screen", full: true },
-    { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "Outside lists your bank plugs in: hashed, weighted by how often they are right", full: true },
-    { to: "/stream", label: "Live transactions", icon: "pulse", el: <Stream />, hint: "Real-time scoring of incoming payments", full: true },
+    SHARED.stream, SHARED.map, SHARED.sim, SHARED.fs,
   ],
   admin: [
     { to: "/training", label: "Run federation", icon: "cpu", el: <Pipeline />, hint: "Launch a live federated training round", full: true },
     { to: "/network", label: "Network health", icon: "network", el: <Federation />, hint: "Member banks, gates, privacy budget", full: true },
-    { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "External feeds connected to the network and their learned trust", full: true },
+    SHARED.stream, SHARED.map, SHARED.sim, SHARED.fs,
   ],
   rbi: [
     { to: "/supervision", label: "Supervisory view", icon: "building", el: <Supervisor />, hint: "Cross-bank mule clusters and audit trail", full: true },
-    { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "External feeds and what each one contributes (counts only)", full: true },
+    SHARED.stream, SHARED.map, SHARED.sim, SHARED.fs,
   ],
 };
-const pick = (paths: string[]) => paths.map((p) => UNDERSTAND.find((i) => i.to === p)!).filter(Boolean);
 const ROLE_NAME = { bank: "Bank fraud officer", admin: "Network operator", rbi: "RBI supervisor" };
 
 // Presentation mode: a captioned auto-tour that doubles as the backup if a live demo fails
 const TOUR = [
   { to: "/", ms: 11000, cap: "The problem: mule money crosses banks, but each bank only sees its own accounts." },
-  { to: "/scam-simulator?autoplay", ms: 11000, cap: "A real scam, two outcomes: each bank alone vs the same banks with FedShield." },
-  { to: "/simulation-lab", ms: 9000, cap: "Simulation lab: a member bank turns malicious, and the gates exclude it in the same round." },
-  { to: "/how-it-works?autoplay", ms: 34000, cap: "How it works: banks train together and only masked summaries move. A small bank gets the network's model on day one." },
-  { to: "/evidence", ms: 9000, cap: "Every number is reproducible, and the limitations are reported too." },
-  { to: "/trust", ms: 10000, cap: "Deployment: who runs it, what it survives, what it does not protect, and what it costs." },
+  { to: "/scam-simulator", ms: 14000, cap: "A random real scam: each bank alone vs with FedShield, including the ones FedShield loses." },
+  { to: "/how-it-works?autoplay", ms: 34000, cap: "Banks train together and only masked summaries move." },
+  { to: "/results", ms: 10000, cap: "What it achieves: every bank improves, wins and losses shown honestly." },
 ];
 
 function useTheme() {
@@ -108,9 +96,7 @@ export default function App() {
   const groups: Group[] = [
     { title: "", items: [OVERVIEW] },
     { title: "Operate", items: OPERATE[s.role] },
-    { title: "Prove it", items: pick(["/impact", "/fraud-map", "/scam-simulator", "/simulation-lab", "/evidence"]) },
-    { title: "How it works", items: pick(["/how-it-works", "/feature-store", "/data-processing", "/data-sources"]) },
-    { title: "Adopt", items: pick(["/onboarding", "/roi", "/trust"]) },
+    { title: "How it works", items: HOW },
   ];
   const all = groups.flatMap((g) => g.items);
   const current = all.find((i) => i.to === loc.pathname) ?? OVERVIEW;

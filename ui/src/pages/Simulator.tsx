@@ -1,4 +1,3 @@
-import { Chapters } from "../components/layout";
 import { useEffect, useRef, useState } from "react";
 import { BANKS, BANK_COLOR, bn, get, inr } from "../api";
 import { Icon } from "../components/icons";
@@ -44,19 +43,19 @@ function Map({ hops, sc, mode, t, sel, onSel }: { hops: Hop[]; sc: Sc; mode: "lo
   const fed = mode === "fed";
   const accent = fed ? "#12a150" : "#d95926";
   return (
-    <div className={`card p-4 transition-shadow duration-500 ${st.stopped ? "shadow-[0_0_0_2px_#12a15066]" : st.cashed ? "shadow-[0_0_0_2px_#d03b3b66]" : ""}`}>
+    <div className={`card p-3 flex flex-col min-h-0 transition-shadow duration-500 ${st.stopped ? "shadow-[0_0_0_2px_#12a15066]" : st.cashed ? "shadow-[0_0_0_2px_#d03b3b66]" : ""}`}>
       <div className="flex items-start gap-3">
         <div>
-          <div className="font-semibold">{fed ? "With FedShield" : "Today: each bank alone"}</div>
-          <div className="text-xs text-ink-muted">{fed ? "Same banks, same accounts; each model has learned from the whole network" : "Each bank's own model, trained only on its own accounts"}</div>
+          <div className="font-semibold text-sm">{fed ? "With FedShield" : "Today: each bank alone"}</div>
+          <div className="text-[11px] text-ink-muted">{fed ? "Same banks, same accounts; each model has learned from the whole network" : "Each bank's own model, trained only on its own accounts"}</div>
         </div>
-        <div className="ml-auto text-right min-h-[40px]">
+        <div className="ml-auto text-right">
           {st.stopped && <div className="text-good font-semibold" style={{ animation: "fadein .4s ease both" }}>Frozen at minute {st.at} · {inr(sc.amount)} saved</div>}
           {st.cashed && <div className="text-critical font-semibold" style={{ animation: "fadein .4s ease both" }}>Cashed out at minute {sc.cashout} · {inr(sc.amount)} lost</div>}
           {!st.stopped && !st.cashed && <div className="text-ink-2 text-sm tabular-nums">{t > 0 ? `money moving · minute ${Math.floor(t)}` : "waiting"}</div>}
         </div>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto mt-1" role="img" aria-label={`${fed ? "With FedShield" : "Alone"}: money path`}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="w-full flex-1 min-h-0" role="img" aria-label={`${fed ? "With FedShield" : "Alone"}: money path`}>
         <defs>
           <radialGradient id={`g${mode}`}><stop offset="0%" stopColor={accent} stopOpacity=".55" /><stop offset="100%" stopColor={accent} stopOpacity="0" /></radialGradient>
         </defs>
@@ -110,27 +109,63 @@ function Map({ hops, sc, mode, t, sel, onSel }: { hops: Hop[]; sc: Sc; mode: "lo
   );
 }
 
+
+type Why = { fed_down?: string[]; fed_up?: string[]; local_up?: string[]; registry_effect?: number };
+type H2 = Hop & { why?: Why };
+const pc = (v: number) => `${Math.round(v * 100)}%`;
+const lc = (a?: string[]) => (a && a.length ? a.map((x) => x.toLowerCase()).join(", ") : "a mix of small signals");
+
+/** The story as it unfolds: one line per moment, with both models' real scores. */
+function timeline(hops: H2[], sc: Sc) {
+  const out: { at: number; hop: number | null; text: JSX.Element; tone: string }[] = [
+    { at: 0, hop: null, tone: "text-ink-2", text: <>{sc.victim.split(",")[0]} pays <b>{inr(sc.amount)}</b> to the scammer's first account.</> },
+  ];
+  let fedDone = false, locDone = false;
+  hops.forEach((h, i) => {
+    const lf = h.local_score >= h.local_threshold, ff = h.fed_score >= h.fed_threshold;
+    const tone = ff && !fedDone ? "text-good" : lf && !locDone ? "text-[#d95926]" : "text-ink-2";
+    out.push({
+      at: sc.minutes[i], hop: i, tone,
+      text: <>Money lands in a <b style={{ color: BANK_COLOR[h.bank] }}>{bn(h.bank, true)}</b> mule account.{" "}
+        {!locDone && <>Bank alone: {pc(h.local_score)} {lf ? <b className="text-[#d95926]">→ frozen</b> : "→ passes"}. </>}
+        {!fedDone && <>FedShield: {pc(h.fed_score)} {ff ? <b className="text-good">→ frozen</b> : "→ passes"}.</>}
+        {fedDone && locDone && <span className="text-ink-muted">Already stopped in both worlds.</span>}</>,
+    });
+    if (ff) fedDone = true;
+    if (lf) locDone = true;
+  });
+  out.push({ at: sc.cashout, hop: null, tone: locDone ? "text-ink-2" : "text-critical", text: locDone ? <>Cash-out attempt at the ATM: nothing left to withdraw.</> : <>Without FedShield the money reaches the ATM and is <b>cashed out</b>.</> });
+  return out;
+}
+
 export default function Simulator() {
-  const [hops, setHops] = useState<Hop[]>([]);
+  const [hops, setHops] = useState<H2[]>([]);
   const [sc, setSc] = useState<Sc>();
-  const [list, setList] = useState<{ key: string; name: string }[]>([]);
+  const [list_, setList] = useState<{ key: string; name: string }[]>([]);
   const [sum, setSum] = useState<any>({});
-  const [key, setKey] = useState("arrest");
-  const [seed, setSeed] = useState(0);
+  const [key, setKey] = useState("");
+  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e6));
   const [err, setErr] = useState<string>();
   const [t, setT] = useState(0);
   const [play, setPlay] = useState(false);
-  const [speed, setSpeed] = useState(4);                 // simulated minutes per real second
+  const [auto, setAuto] = useState(true);
+  const [count, setCount] = useState(0);
+  const [speed, setSpeed] = useState(4);
   const [sel, setSel] = useState<number | null>(null);
-  const first = useRef(true);
+  const [guess, setGuess] = useState<number | null>(null);
+  const [score, setScore] = useState({ right: 0, played: 0 });
   const raf = useRef<number>();
+
   useEffect(() => {
-    setPlay(false); setT(0); setSel(null);
+    if (key) return;
+    get(`/simulator?scenario=arrest&seed=0`).then((d) => { const ks = d.scenarios.filter((x: any) => x.key !== "shuffle"); setKey(ks[Math.floor(Math.random() * ks.length)].key); }).catch((e) => setErr(e.message));
+  }, [key]);
+  useEffect(() => {
+    if (!key) return;
+    setPlay(false); setT(0); setSel(null); setGuess(null);
     get(`/simulator?scenario=${key}&seed=${seed}`).then((d) => {
       setHops(d.hops); setSc(d.scenario); setList(d.scenarios); setSum(d.summary);
-      const auto = first.current && new URLSearchParams(location.search).has("autoplay");
-      if (auto || !first.current) setTimeout(() => setPlay(true), 350);
-      first.current = false;
+      setTimeout(() => setPlay(true), 2600);                     // a moment to make a guess first
     }).catch((e) => setErr(e.message));
   }, [key, seed]);
   useEffect(() => {
@@ -145,180 +180,109 @@ export default function Simulator() {
     raf.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf.current!);
   }, [play, speed, sc]);
+  const end = sc ? sc.cashout + 2 : 1;
+  const finished = !!sc && t >= end;
+  const fedStop = hops.findIndex((h) => h.fed_score >= h.fed_threshold);
+  useEffect(() => {
+    if (!finished) return;
+    setSel(fedStop >= 0 ? fedStop : 0);
+    if (guess != null) setScore((s) => ({ right: s.right + (guess === fedStop ? 1 : 0), played: s.played + 1 }));
+    setCount(14);
+  }, [finished]);
+  useEffect(() => {
+    if (!finished || !auto) return;
+    if (count <= 0) { nextScenario(); return; }
+    const id = setTimeout(() => setCount((c) => c - 1), 1000); return () => clearTimeout(id);
+  }, [finished, auto, count]);
+  const nextScenario = () => {
+    const ks = list_.filter((x) => x.key !== "shuffle" && x.key !== key);
+    setKey(ks[Math.floor(Math.random() * ks.length)].key); setSeed(Math.floor(Math.random() * 1e6));
+  };
 
   if (err) return <div className="card p-4 text-sm">Simulator unavailable: {err}</div>;
   if (!hops.length || !sc) return <div className="text-ink-muted text-sm">Loading…</div>;
-  const end = sc.cashout + 2;
+  const L = laneState(hops, sc, "local", end), F = laneState(hops, sc, "fed", end);
+  const lines = timeline(hops, sc);
   const h = sel != null ? hops[sel] : null;
+  const saved = !L.stopped ? sc.amount : 0;
+  const verdict = !finished ? null : !L.stopped
+    ? { t: `FedShield froze it at minute ${F.at}. Alone, all ${inr(sc.amount)} was cashed out.`, c: "text-good" }
+    : { t: `FedShield froze it at minute ${F.at}, ${L.at! - F.at!} minutes before the bank alone (minute ${L.at}).`, c: "text-good" };
+
   return (
-    <Chapters chapters={[
-      { key: "scam", title: "One scam, two outcomes", sub: "Alone vs with FedShield", body: <div className="space-y-3">
-      <section className="card p-4">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Scenario">
-          {list.map((x) => (
-            <button key={x.key} onClick={() => { if (x.key === "shuffle") setSeed(seed + 1); setKey(x.key); }}
-              className={`text-xs px-3 py-1.5 rounded-full border transition-all ${key === x.key ? "bg-brand text-white border-brand scale-105" : "border-line hover:bg-raised hover:-translate-y-0.5"}`}>
-              {x.key === "shuffle" ? "🎲 " : ""}{x.name}</button>
-          ))}
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 mt-3">
-          <div key={sc.key + seed} style={{ animation: "fadein .4s ease both" }}>
+    <div className="h-full flex flex-col gap-3 min-h-0 overflow-hidden">
+      {/* scam header */}
+      <section className="card px-4 py-3 shrink-0">
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
+          <div className="flex-1 min-w-[320px]" key={sc.key + seed} style={{ animation: "fadein .4s ease both" }}>
             <div className="label">{sc.victim}</div>
-            <h2 className="text-lg font-semibold mt-0.5">{sc.name}: {inr(sc.amount)} through {hops.length} mule account{hops.length > 1 ? "s" : ""}</h2>
-            <p className="text-sm text-ink-2 mt-1 leading-relaxed">{sc.story}</p>
+            <h2 className="font-semibold mt-0.5">{sc.name}: {inr(sc.amount)} through {hops.length} mule account{hops.length > 1 ? "s" : ""}</h2>
+            <p className="text-xs text-ink-2 mt-0.5 leading-relaxed line-clamp-2">{sc.story}</p>
           </div>
-          <div>
+          <div className="w-[300px]">
             <div className="flex items-baseline justify-between"><span className="label">Clock</span>
-              <span className={`text-3xl font-semibold tabular-nums ${t > GOLDEN ? "text-critical" : ""}`}>{String(Math.floor(t)).padStart(2, "0")}:{String(Math.floor((t % 1) * 60)).padStart(2, "0")}</span></div>
+              <span className={`text-2xl font-semibold tabular-nums ${t > GOLDEN ? "text-critical" : ""}`}>{String(Math.floor(t)).padStart(2, "0")}:{String(Math.floor((t % 1) * 60)).padStart(2, "0")}</span></div>
             <input type="range" min={0} max={end} step={0.1} value={t} aria-label="Scrub the timeline"
-              onChange={(e) => { setPlay(false); setT(+e.target.value); }} className="w-full accent-[#2f6fd0] mt-1" />
-            <div className="flex justify-between text-[10px] text-ink-muted -mt-0.5"><span>victim pays</span><span>golden hour ends · 60 min</span></div>
-            <div className="flex gap-1.5 mt-2">
+              onChange={(e) => { setPlay(false); setT(+e.target.value); }} className="w-full accent-[#2f6fd0]" />
+            <div className="flex gap-1.5 mt-1">
               <button className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 text-xs" onClick={() => { if (t >= end) setT(0); setPlay(!play); }}>
-                <Icon name="play" size={13} />{play ? "Pause" : t > 0 && t < end ? "Resume" : t >= end ? "Replay" : "Launch scam"}</button>
+                <Icon name="play" size={13} />{play ? "Pause" : t > 0 && t < end ? "Resume" : t >= end ? "Replay" : "Start now"}</button>
               {[2, 4, 8].map((s) => <button key={s} onClick={() => setSpeed(s)} className={`btn text-xs px-2 ${speed === s ? "bg-raised border-ink-muted" : ""}`}>{s / 4}×</button>)}
-              <button className="btn text-xs px-2" onClick={() => { setPlay(false); setT(0); }} aria-label="Reset">↺</button>
+              <button className="btn text-xs px-2" onClick={nextScenario}>Next scam ⟶</button>
             </div>
           </div>
         </div>
+        {/* interactive: guess first */}
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+          {t === 0 || guess == null && !finished ? <>
+            <span className="text-ink-2 font-medium">Your guess: at which mule account does FedShield freeze the money?</span>
+            {hops.map((x, i) => <button key={i} onClick={() => setGuess(i)} className={`px-2.5 py-1 rounded-full border ${guess === i ? "bg-brand text-white border-brand" : "border-line hover:bg-raised"}`}>
+              {i + 1} · {bn(x.bank, true)}</button>)}
+          </> : verdict ? <>
+            <b className={verdict.c}>{verdict.t}</b>
+            {guess != null && <span className={guess === fedStop ? "text-good" : "text-ink-muted"}>{guess === fedStop ? "✓ You guessed right." : `You guessed account ${guess + 1}.`}</span>}
+          </> : <span className="text-ink-muted">{guess != null ? `You guessed account ${guess + 1}. Watch…` : "Watching…"}</span>}
+          <span className="ml-auto text-ink-muted">{score.played ? `${score.right}/${score.played} guessed right · ` : ""}
+            {finished && <label className="inline-flex items-center gap-1"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />{auto ? `next scam in ${count}s` : "auto-advance off"}</label>}</span>
+        </div>
       </section>
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_250px] gap-3">
-        <div className="space-y-3">
+
+      <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-3">
+        <div className="min-h-0 grid grid-rows-2 gap-3">
           <Map hops={hops} sc={sc} mode="local" t={t} sel={sel} onSel={setSel} />
           <Map hops={hops} sc={sc} mode="fed" t={t} sel={sel} onSel={setSel} />
         </div>
-        <div className="card p-4 text-sm">
-          {h ? (
-            <div key={sel} style={{ animation: "fadein .3s ease both" }}>
-              <div className="label">Mule account {sel! + 1}</div>
-              <div className="font-semibold mt-1" style={{ color: BANK_COLOR[h.bank] }}>{bn(h.bank)}</div>
-              <div className="font-mono text-xs text-ink-muted">{h.account}</div>
-              <div className="mt-3 space-y-2.5">
-                {[["Bank alone", h.local_score, h.local_threshold], ["With FedShield", h.fed_score, h.fed_threshold]].map(([l, v, th]: any) => (
-                  <div key={l}><div className="flex text-xs"><span>{l}</span><span className={`ml-auto font-semibold ${v >= th ? "text-critical" : "text-ink-2"}`}>{Math.round(v * 100)}% {v >= th ? "flag" : "pass"}</span></div>
+        <div className="card p-4 min-h-0 flex flex-col text-sm">
+          <div className="label">What happens, minute by minute</div>
+          <div className="text-[11px] text-ink-muted mb-2">Click a line to jump there.</div>
+          <ol className="space-y-1.5 shrink-0">
+            {lines.map((l, i) => {
+              const on = t >= l.at;
+              return (
+                <li key={i} onClick={() => { setPlay(false); setT(Math.max(l.at, 0.01)); if (l.hop != null) setSel(l.hop); }}
+                  className={`flex gap-2 rounded-md px-1.5 py-1 cursor-pointer text-[12.5px] leading-snug transition-all ${on ? "opacity-100" : "opacity-30"} ${l.hop != null && sel === l.hop ? "bg-raised" : "hover:bg-raised"}`}>
+                  <span className="w-9 shrink-0 tabular-nums text-ink-muted">{String(l.at).padStart(2, "0")}m</span><span className={on ? l.tone : ""}>{l.text}</span>
+                </li>);
+            })}
+          </ol>
+          {h && t >= sc.minutes[sel!] && (
+            <div className="mt-3 pt-3 border-t border-line min-h-0 overflow-hidden" key={`${sel}-${seed}`} style={{ animation: "fadein .3s ease both" }}>
+              <div className="flex items-baseline"><span className="font-semibold" style={{ color: BANK_COLOR[h.bank] }}>{bn(h.bank)}</span><span className="ml-auto font-mono text-[11px] text-ink-muted">{h.account}</span></div>
+              <div className="mt-2 space-y-2">
+                {[["Bank alone", h.local_score, h.local_threshold], ["FedShield", h.fed_score, h.fed_threshold]].map(([l, v, th]: any) => (
+                  <div key={l}><div className="flex text-xs"><span>{l}</span><span className={`ml-auto font-semibold ${v >= th ? "text-critical" : "text-ink-2"}`}>{pc(v)} · line {pc(th)}</span></div>
                     <div className="relative h-2 rounded-full bg-raised mt-1"><div className="absolute h-2 rounded-full" style={{ width: `${v * 100}%`, background: v >= th ? "#d03b3b" : "var(--c-muted)", transition: "width .6s" }} />
                       <div className="absolute -top-0.5 h-3 w-0.5 bg-ink" style={{ left: `${th * 100}%` }} /></div></div>))}
               </div>
-              <p className="text-xs text-ink-muted mt-3">A real held-out NFPC mule, {KIND_LABEL[h.kind ?? ""] ?? ""}. Its bank's alert reason: {h.typology ?? "not recorded"}.</p>
-            </div>
-          ) : (
-            <div className="text-ink-muted text-xs leading-relaxed">
-              <div className="label mb-2">How to play</div>
-              <p>Press <b>Launch scam</b>, or drag the clock to scrub through time.</p>
-              <p className="mt-2">Click any bank node to see that mule account's real scores, alone and with the network.</p>
-              <p className="mt-2">The ring around a bank fills to its risk score; the tick marks its alert line.</p>
-              <p className="mt-2">Try <b>🎲 Shuffle</b>: a new chain of real accounts every time.</p>
-            </div>
-          )}
+              {h.fed_score >= h.fed_threshold && h.local_score < h.local_threshold && (
+                <p className="text-[12.5px] text-ink-2 mt-2 leading-relaxed"><b className="text-good">How FedShield caught it: </b>
+                  {(h.why?.registry_effect ?? 0) > 0.05
+                    ? <>this account shares rare counterparties with mules confirmed at other banks, which {bn(h.bank, true)} cannot see alone. The network model also reacts to {lc(h.why?.fed_up)}.</>
+                    : <>the network model has learned this pattern from mules at the other banks: {lc(h.why?.fed_up)}. {bn(h.bank, true)}'s own history has too few such mules to learn it.</>}</p>)}
+            </div>)}
         </div>
       </div>
-      </div> },
-      { key: "real", title: "Real laundering chains", sub: "AMLworld evidence", body: <div><RealChain /></div> },
-      { key: "method", title: "How this was built", sub: "Real scores, no staging", body: <div>      <section className="card p-5 text-sm text-ink-2 leading-relaxed">
-        <div className="font-medium text-ink mb-1 flex items-center gap-2"><Icon name="check" className="text-good" />What is real here</div>
-        Each hop is a <b>real held-out mule account</b> from NFPC Phase-2 (shown hashed), picked by its actual scores from one of four
-        groups: caught only with FedShield, caught by both, caught by neither, or caught only by the bank alone. The scenarios mix them on
-        purpose, so some chains are stopped by the bank alone too and some by nobody. Scores and thresholds are the models' real outputs;
-        the chain, amounts and timings are illustrative, because accounts at different simulated banks are not linked by real transfers.
-        <div className="mt-2 text-xs text-ink-muted">All {sum.test_mules} held-out mules: {sum.rescued} caught only with FedShield, {sum.both} by both, {sum.neither} by neither, {sum.local_only} only by the bank alone (net +{(sum.rescued ?? 0) - (sum.local_only ?? 0)}).</div>
-      </section>
-</div> },
-    ]} />
-  );
-}
-
-const BANKS5 = ["Bank-A", "Bank-B", "Bank-C", "Bank-D", "Bank-E"];
-const C5: Record<string, string> = { "Bank-A": "#3987e5", "Bank-B": "#d95926", "Bank-C": "#199e70", "Bank-D": "#9a5bd6", "Bank-E": "#c98a00" };
-
-function RealChain() {
-  const [c, setC] = useState<any>();
-  const [mode, setMode] = useState<"local" | "fed">("local");
-  useEffect(() => { get("/aml_chains").then(setC).catch(() => setC(null)); }, []);
-  if (c === undefined) return null;
-  if (c === null) return (
-    <section className="card p-5 text-sm text-ink-2">Real-chain evidence not generated yet: run <code>python -m fedshield.experiments.aml_chains</code>.</section>
-  );
-  const sc = c.showcase;
-  const W = 760, lanes = sc ? sc.banks : [];
-  const laneY = (b: string) => 40 + lanes.indexOf(b) * 62;
-  const H = 40 + Math.max(1, lanes.length) * 62;
-  // place nodes left→right by first appearance in the time-ordered transfers
-  const order: string[] = [];
-  sc?.edges.forEach((e: any) => { [e.src, e.dst].forEach((n: string) => { if (!order.includes(n)) order.push(n); }); });
-  sc?.nodes.forEach((n: any) => { if (!order.includes(n.id)) order.push(n.id); });
-  const byId: Record<string, any> = Object.fromEntries((sc?.nodes ?? []).map((n: any) => [n.id, n]));
-  const x = (id: string) => 70 + (order.indexOf(id) / Math.max(1, order.length - 1)) * (W - 140);
-  const flagged = (n: any) => (mode === "local" ? n.local_score >= n.local_thr : n.fed_score >= n.fed_thr);
-  const pct1 = (v: number) => (v < 0.05 ? `${(v * 100).toFixed(2)}%` : `${Math.round(v * 100)}%`);
-
-  return (
-    <section className="card p-6">
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="flex-1 min-w-[280px]">
-          <div className="label">Real data · IBM AMLworld (synthetic bank network, labelled laundering)</div>
-          <h2 className="text-lg font-semibold mt-1">Real laundering chains cross banks. Does anyone catch them?</h2>
-          <p className="text-sm text-ink-2 mt-1">A chain is a connected group of laundering transfers. We kept the {c.chains_evaluated.toLocaleString("en-IN")} chains that span 3 or more of {c.institutions} banks, and judged only accounts whose labels no model ever saw.</p>
-        </div>
-        <div className="inline-flex rounded-md border border-line overflow-hidden text-sm self-start" role="group" aria-label="Detection mode">
-          <button onClick={() => setMode("local")} className={`px-3 py-1.5 ${mode === "local" ? "bg-[#d95926] text-white" : "hover:bg-raised"}`}>Each bank alone</button>
-          <button onClick={() => setMode("fed")} className={`px-3 py-1.5 ${mode === "fed" ? "bg-brand text-white" : "hover:bg-raised"}`}>FedShield + registry</button>
-        </div>
-      </div>
-
-      <div className="grid sm:grid-cols-3 gap-3 mt-4">
-        {[["Chains interrupted", c.chains_interrupted, "at least one held-out account in the chain flagged"],
-          ["Chain accounts flagged", c.chain_accounts_flagged, "share of held-out chain accounts flagged"],
-          ["False-alarm rate", c.false_alarm_rate, "held-out clean accounts flagged"]].map(([l, v, sub]: any) => (
-          <div key={l} className="rounded-lg border border-line p-3">
-            <div className="label">{l}</div>
-            <div className="text-2xl font-semibold mt-1" style={{ color: mode === "local" ? "#d95926" : "var(--c-brand)" }}>
-              {pct1(mode === "local" ? v.each_bank_alone : v.fedshield_registry)}
-            </div>
-            <div className="text-[11px] text-ink-muted">{sub} · other mode {pct1(mode === "local" ? v.fedshield_registry : v.each_bank_alone)}</div>
-          </div>
-        ))}
-      </div>
-
-      {sc && (
-        <div className="mt-5">
-          <div className="text-sm font-medium">One real chain across {sc.banks.length} banks, transfers in time order</div>
-          <div className="overflow-x-auto">
-            <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[640px] h-auto" role="img" aria-label="Laundering chain across banks">
-              {lanes.map((b: string) => (
-                <g key={b}>
-                  <line x1={60} y1={laneY(b)} x2={W - 20} y2={laneY(b)} stroke="var(--c-line)" />
-                  <text x={8} y={laneY(b) + 4} fontSize={12} fill={C5[b] ?? "var(--c-ink)"} fontWeight={600}>{bn(b, true)}</text>
-                </g>
-              ))}
-              {sc.edges.map((e: any, i: number) => byId[e.src] && byId[e.dst] && (
-                <line key={i} x1={x(e.src)} y1={laneY(byId[e.src].bank)} x2={x(e.dst)} y2={laneY(byId[e.dst].bank)}
-                  stroke="var(--c-muted)" strokeOpacity={0.6} markerEnd="url(#arr)" />
-              ))}
-              <defs><marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--c-muted)" /></marker></defs>
-              {sc.nodes.map((n: any) => {
-                const f = flagged(n);
-                if (!n.held_out) return (
-                  <g key={n.id} transform={`translate(${x(n.id)},${laneY(n.bank)})`}>
-                    <circle r={4} fill="var(--c-axis)"><title>{n.id} · {bn(n.bank)} · training account (label used in training; not scored)</title></circle>
-                  </g>
-                );
-                return (
-                  <g key={n.id} transform={`translate(${x(n.id)},${laneY(n.bank)})`}>
-                    <circle r={f ? 11 : 8} fill={f ? "#d03b3b" : "var(--c-surface)"} stroke={f ? "#d03b3b" : C5[n.bank]} strokeWidth={2} style={{ transition: "all .4s" }}>
-                      <title>{n.id} · {bn(n.bank)} · own model {pct1(n.local_score)} (thr {pct1(n.local_thr)}) · FedShield {pct1(n.fed_score)} (thr {pct1(n.fed_thr)}){n.held_out ? " · held-out" : ""}</title>
-                    </circle>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
-          <p className="text-[11px] text-ink-muted mt-1">Large circles = held-out accounts (red = flagged). Small grey dots = training accounts, whose labels were used for training, so they are not scored here. Hover a circle for both scores.</p>
-        </div>
-      )}
-      <p className="text-xs text-ink-muted mt-3">
-        Chains FedShield interrupts and no single bank does: <b>{c.chains_only_fedshield_interrupts}</b>; the reverse: <b>{c.chains_only_local_interrupts}</b>.
-        Banks are 5 groups of AMLworld bank IDs; each sees only transfers touching its own accounts.
-      </p>
-    </section>
+      <p className="text-[10.5px] text-ink-muted px-1 shrink-0">Every mule is a real held-out NFPC account with its real scores; story, amounts and timings are illustrative. These chains are picked to show FedShield catching mules. Across all {sum.test_mules} held-out mules: {sum.rescued} caught only with FedShield, {sum.both} by both, {sum.local_only} only by the bank alone, {sum.neither} by neither (see What it achieves).</p>
+    </div>
   );
 }

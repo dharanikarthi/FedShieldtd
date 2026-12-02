@@ -30,13 +30,13 @@ Slightly: 180 days before the flag date, 50% vs 47% already flagged, and FedShie
 A neutral operator such as RBIH or the national fraud platform. It sees only masked sums and verdicts, never data. Data, scoring and decisions stay at each bank. [Deployment & trust]
 
 **10. What if a bank sends poisoned or broken data?**
-Poisoning: two gates exclude it in the same round (0.698 → 0.776 with gates on). Broken feed: the quality gate stops it; a feed sent in paise instead of rupees sits the round out. Backwards labels: detected with AUC 0.03 against 0.97 as sent. [Simulation lab; Onboarding]
+Poisoning: two gates exclude it in the same round (0.698 → 0.776 with gates on). Broken feed: the quality gate stops it; a feed sent in paise instead of rupees sits the round out. Backwards labels: detected with AUC 0.03 against 0.97 as sent. [Deployment & trust; Onboarding]
 
 **11. How does a bank integrate?**
 One container on its own infrastructure. It reads the bank's nightly extract in its own column names (one mapping file) and writes alerts with plain-language reasons. [docs/INTEGRATION.md]
 
 **12. How do you use I4C complaints and enhanced due diligence (EDD)?**
-I4C identifiers enter as a hashed outside feed and as candidate labels with lower confidence. EDD outcomes are the strongest labels: confirmed cases become training labels and registry entries, and cleared cases become hard negatives. [Intelligence sources]
+I4C identifiers enter as a hashed outside feed and as candidate labels with lower confidence. EDD outcomes are the strongest labels: confirmed cases become training labels and registry entries, and cleared cases become hard negatives.
 
 **13. Isn't it unfair to some customers?**
 We measure wrongful-hold rates by group (rural, PMJDY, gender, age) and report them. On BAF, older applicants get 2.6–3.6× more false flags in every model. We mitigated it with one threshold per age group: 3.16× → 1.10×, for 1.8 points of recall. [Network health → Fairness; Evidence → BAF]
@@ -54,6 +54,9 @@ A 90-day shadow pilot with 2–3 co-operative banks: no customer action on our a
 
 **17. Why does summing histograms make federation lossless?**
 A tree split only needs, for every feature and bin, the sum of gradients G and hessians H of the accounts in that bin. Sums add up across banks, so the sum of the banks' histograms equals the histogram of the pooled data, and the chosen split is identical. That's why federated (0.779) equals pooled (0.778).
+
+**17b. Do you average the banks' local models?**
+No. Each round every bank scores its own accounts with the current shared model and sums its errors (gradient and hessian) per feature bin. Those sums are masked and added; the aggregator picks the best split from the network totals and sends the same tree to every bank. 250 rounds give 250 trees, and that is the federated model. Local models are used only as a baseline and, as small probes, for Gate 2. [Overview → How banks combine; Run federation]
 
 **18. How do the masks cancel, and why can't the aggregator remove them?**
 Each pair of banks agrees a secret by X25519 key exchange. Bank i adds SHAKE-256(secret, round) and bank j subtracts the same value, mod 2^64. In the total every pair's mask appears once with + and once with −, so only the true sum remains. The aggregator only ever sees public keys, so it can't compute any mask.
