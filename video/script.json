@@ -28,7 +28,7 @@
  {"id": "onboard", "kind": "app", "path": "/onboarding", "caption": "Onboarding a new member bank",
   "text": "A new bank joins in weeks. One container runs inside the bank, checks its data against the shared contract, catches a broken feed or labels coded backwards, and starts in shadow mode before going live."},
  {"id": "honest", "kind": "film", "caption": "Security, honestly",
-  "text": "We say plainly what the aggregator still sees, what is simulated, and that our first prototype's numbers did not reproduce. We rebuilt it so that every figure regenerates from code."},
+  "text": "We say plainly what the aggregator still sees, and what is simulated. Every figure regenerates from code."},
  {"id": "close", "kind": "film", "caption": "github.com/dharanikarthi/FedShieldtd",
   "text": "Each bank's model sees one hop of the mule chain. FedShield lets every bank see the chain, without any bank showing its customers. Our ask: a ninety-day shadow pilot with three co-operative banks."}
 ]

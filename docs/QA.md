@@ -49,29 +49,26 @@ A 90-day shadow pilot with 2–3 co-operative banks: no customer action on our a
 
 ## Questions this jury is likely to press
 
-**16. Your Stage-1 write-up said 0.527 vs 0.542. Now it's 0.779. What happened?**
-Say this in the first minute, before anyone asks: "The v1 numbers didn't reproduce. Re-running that notebook gave 0.282, so we rebuilt, ran a leakage audit, and every number now regenerates from code." The jump comes from three things, each shown in the repo: behavioural features from the full 372M transactions (v1 used a sample), the label-confidence weighting, and the hashed registry features. The leakage audit (Evidence → Robustness) shows the as-of result too. The old repo is kept, marked superseded.
-
-**17. Which parts did you write? All commits are co-authored by Claude.**
+**16. Which parts did you write? All commits are co-authored by Claude.**
 "We designed and validated it, and Claude wrote much of the code. What we caught that was wrong: a label leak through the KYC date, the v1 numbers, and a secure-aggregation flaw where mask seeds came from public values. We found and fixed each one, with a test."
 
-**18. Why does summing histograms make federation lossless?**
+**17. Why does summing histograms make federation lossless?**
 A tree split only needs, for every feature and bin, the sum of gradients G and hessians H of the accounts in that bin. Sums add up across banks, so the sum of the banks' histograms equals the histogram of the pooled data, and the chosen split is identical. That's why federated (0.779) equals pooled (0.778).
 
-**19. How do the masks cancel, and why can't the aggregator remove them?**
+**18. How do the masks cancel, and why can't the aggregator remove them?**
 Each pair of banks agrees a secret by X25519 key exchange. Bank i adds SHAKE-256(secret, round) and bank j subtracts the same value, mod 2^64. In the total every pair's mask appears once with + and once with −, so only the true sum remains. The aggregator only ever sees public keys, so it can't compute any mask.
 
 **19b. What if a bank drops out in the middle of a round?**
 At set-up every bank Shamir-shares its key with the others, encrypted per pair. If a bank stops responding, a majority of the survivors reveal their shares of that bank's key only, the aggregator removes its leftover masks, and the round finishes. There's a test that drops one of four banks and checks the sum is exact.
 
-**20. What does zCDP's ρ mean, and why is DP off by default?**
+**19. What does zCDP's ρ mean, and why is DP off by default?**
 ρ is the privacy loss: each noisy query adds Δ²/2σ² and the losses add up. ε follows as ρ + 2√(ρ ln 1/δ). At this data size, enough noise for a meaningful ε (16–64) drops AUC-PR from 0.69 to 0.08–0.23, so it's available per bank but off by default. We report that cost openly.
 
-**21. How does Gate 2 catch a bank with flipped labels?**
+**20. How does Gate 2 catch a bank with flipped labels?**
 Each bank trains a small probe model, and the other banks score it on their own validation data. A bank with flipped labels produces a probe that ranks legitimate accounts above mules: its peer AUC-PR drops to 0.016 against about 0.78 for honest banks, so it's excluded before any tree is built.
 
-**22. Digital-arrest scams: the money goes to accounts that look clean. Doesn't account scoring miss that?**
+**21. Digital-arrest scams: the money goes to accounts that look clean. Doesn't account scoring miss that?**
 Partly, yes, for the very first victim. FedShield's answer is network speed. When the first victim's complaint confirms the receiving account, it becomes a hashed registry and link entry at every member bank, and the next victim's payment to that account, or to its onward mules, is flagged. The scam simulator shows this chain.
 
-**23. Why aren't your numbers as high as other teams'?**
+**22. Why aren't your numbers as high as other teams'?**
 "Our numbers aren't perfect because the data is real: 96,091 accounts and 372 million NFPC transactions, not a synthetic or a 60-account sample. Perfect scores on simulated data usually mean the generator gave the label away."
