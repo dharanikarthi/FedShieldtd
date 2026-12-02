@@ -46,17 +46,17 @@ const UNDERSTAND: Item[] = [
 const OPERATE: Record<Session["role"], Item[]> = {
   bank: [
     { to: "/alerts", label: "Triage desk", icon: "inbox", el: <Console />, hint: "Work the queue: evidence, explanation and decision on one screen", full: true },
-    { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "Outside lists your bank plugs in: hashed, weighted by how often they are right" },
+    { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "Outside lists your bank plugs in: hashed, weighted by how often they are right", full: true },
     { to: "/stream", label: "Live transactions", icon: "pulse", el: <Stream />, hint: "Real-time scoring of incoming payments", full: true },
   ],
   admin: [
-    { to: "/training", label: "Run federation", icon: "cpu", el: <Pipeline />, hint: "Launch a live federated training round" },
+    { to: "/training", label: "Run federation", icon: "cpu", el: <Pipeline />, hint: "Launch a live federated training round", full: true },
     { to: "/network", label: "Network health", icon: "network", el: <Federation />, hint: "Member banks, gates, privacy budget", full: true },
-    { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "External feeds connected to the network and their learned trust" },
+    { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "External feeds connected to the network and their learned trust", full: true },
   ],
   rbi: [
     { to: "/supervision", label: "Supervisory view", icon: "building", el: <Supervisor />, hint: "Cross-bank mule clusters and audit trail", full: true },
-    { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "External feeds and what each one contributes (counts only)" },
+    { to: "/intelligence", label: "Intelligence sources", icon: "layers", el: <Intel />, hint: "External feeds and what each one contributes (counts only)", full: true },
   ],
 };
 const pick = (paths: string[]) => paths.map((p) => UNDERSTAND.find((i) => i.to === p)!).filter(Boolean);

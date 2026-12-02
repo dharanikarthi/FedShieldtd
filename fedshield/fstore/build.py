@@ -219,6 +219,9 @@ def catalogue(nf, am):
                          "formula": None, "code": code_line(n), "defined": False, "in_model": True,
                          "stats": stats(bf[n].to_numpy(dtype="float64"), yb, bb)})
         out["datasets"]["baf"] = {"unit": "application", "features": rows, "materialised": None}
+    from fedshield.fstore.describe import enrich
+    for k, d in out["datasets"].items():
+        enrich(d["features"], k)
     return out
 
 

@@ -27,7 +27,7 @@ export default function FeatureStore() {
     return Object.entries(m).sort((a, b) => b[1] - a[1]);
   }, [feats]);
   const list = feats
-    .filter((f) => (fam === "all" || f.family === fam) && (!q || (f.name + f.title + f.meaning).toLowerCase().includes(q.toLowerCase())))
+    .filter((f) => (fam === "all" || f.family === fam) && (!q || (f.name + f.title + f.meaning + (f.about ?? "")).toLowerCase().includes(q.toLowerCase())))
     .sort((a, b) => sort === "name" ? a.name.localeCompare(b.name)
       : sort === "importance" ? (b.importance ?? -1) - (a.importance ?? -1) || (b.stats?.separation ?? 0) - (a.stats?.separation ?? 0)
       : (b.stats?.separation ?? 0) - (a.stats?.separation ?? 0));
@@ -47,7 +47,8 @@ export default function FeatureStore() {
           ))}
         </div>
         <Chip n={feats.length} l={`features · one row per ${d?.unit ?? "…"}`} />
-        <Chip n={defined} l="written as formulas" />
+        <Chip n={feats.length} l="with formula and description" />
+        <Chip n={defined} l="compiled from store definitions" />
         {par.length > 0 && <Chip n={`${parOk}/${par.length}`} l="match production exactly" good />}
         {d?.version && <span className="text-[11px] font-mono text-ink-muted">definitions v{d.version}</span>}
         <div className="ml-auto flex items-center gap-2">
@@ -134,24 +135,28 @@ function Detail({ f, fams, ds }: { f: F; fams: any; ds: string }) {
           <div className="font-mono text-xs text-ink-muted">{f.name}</div>
         </div>
         <div className="ml-auto flex gap-1.5 flex-wrap justify-end">
-          {f.defined ? <Badge c="good">Formula in store</Badge> : <Badge>Production code</Badge>}
+          {f.defined ? <Badge c="good">Store definition</Badge> : <Badge>{f.code ? "Production code" : "Dataset field"}</Badge>}
           {f.in_model && <Badge c="brand">Used by the model</Badge>}
           {f.production_parity != null && <Badge c={f.production_parity >= 0.99 ? "good" : "warn"}>Matches production {(f.production_parity * 100).toFixed(0)}%</Badge>}
           {f.online_parity != null && <Badge c={f.online_parity >= 0.99 ? "good" : "warn"}>Online = offline {(f.online_parity * 100).toFixed(0)}%</Badge>}
         </div>
       </div>
-      <p className="text-sm text-ink-2">{f.meaning || "—"}</p>
+      <div className="rounded-lg bg-raised/60 border border-line p-3">
+        <div className="label mb-1">What this feature is</div>
+        <p className="text-[15px] leading-relaxed">{f.about || f.meaning || "—"}</p>
+        {f.about && f.meaning && f.meaning.toLowerCase() !== f.title.toLowerCase() && f.meaning !== f.about && <p className="text-xs text-ink-muted mt-1">Definition: {f.meaning}</p>}
+      </div>
 
       <div className="grid grid-cols-1 2xl:grid-cols-2 gap-3">
         <div className="rounded-lg border border-line p-3">
-          <div className="label mb-1.5">Formula</div>
-          {f.formula ? <div className="font-serif text-[17px] tracking-wide">{f.formula}</div>
-            : <div className="text-xs text-ink-2">Not yet written as a definition. Production code:</div>}
+          <div className="flex items-center mb-1.5"><span className="label">Formula</span>
+            <span className="ml-auto text-[10px] text-ink-muted">{f.defined ? "compiled from the store definition" : f.code ? "computed in production code (below)" : "field supplied by the dataset"}</span></div>
+          <div className="font-serif text-[17px] tracking-wide break-words">{f.formula ?? "—"}</div>
           {f.spec && (
             <pre className="mt-2 text-[11px] bg-raised rounded-md p-2 overflow-x-auto leading-relaxed">{Object.entries(f.spec).map(([k, v]) => `${k}: ${v}`).join("\n")}</pre>
           )}
           {f.sql && <><div className="label mt-2 mb-1">Compiled SQL</div><pre className="text-[10.5px] bg-raised rounded-md p-2 overflow-x-auto whitespace-pre-wrap">{f.sql}</pre></>}
-          {f.code && <pre className="mt-1 text-[10.5px] bg-raised rounded-md p-2 overflow-x-auto whitespace-pre-wrap">{f.code.code}<span className="block text-ink-muted mt-1">{f.code.file}:{f.code.line}</span></pre>}
+          {f.code && <pre className="mt-2 text-[10.5px] bg-raised rounded-md p-2 overflow-x-auto whitespace-pre-wrap">{f.code.code}<span className="block text-ink-muted mt-1">{f.code.file}:{f.code.line}</span></pre>}
         </div>
         <div className="rounded-lg border border-line p-3">
           <div className="flex items-center mb-1.5"><span className="label">Mules vs legitimate</span>

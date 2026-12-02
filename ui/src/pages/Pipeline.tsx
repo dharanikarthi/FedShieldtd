@@ -97,9 +97,14 @@ export default function Pipeline() {
   const stageIdx = STAGES.findIndex(([k]) => k === stage);
 
   return (
-    <div className="space-y-4">
-      {/* filters: one row above the charts */}
-      <div className="card p-3 flex flex-wrap items-end gap-4">
+    <div className="h-full overflow-y-auto pr-1"><div className="space-y-4 pb-4">
+      {/* intro + controls */}
+      <div className="card p-4">
+        <h2 className="text-xl font-semibold">Run a live federated training round</h2>
+        <p className="text-[15px] text-ink-2 mt-1 leading-relaxed">Each bank builds gradient histograms on its own data, masks them, and sends only the masks. The aggregator adds them up,
+          picks the best split, and grows one tree at a time. Choose a dataset, optionally make one bank malicious or turn on differential privacy, then press Run.</p>
+      </div>
+      <div className="card p-4 flex flex-wrap items-end gap-5">
         <Field label="Dataset adapter">
           <select className="sel" value={cfg.dataset} onChange={(e) => setCfg({ ...cfg, dataset: e.target.value })}>
             {(ds?.registered ?? ["nfpc"]).map((d) => (
@@ -126,7 +131,7 @@ export default function Pipeline() {
           <input type="checkbox" checked={cfg.byzantine} onChange={(e) => setCfg({ ...cfg, byzantine: e.target.checked })} />
           Byzantine gates
         </label>
-        <button className="btn ml-auto bg-s1/15 border-s1 text-ink disabled:opacity-40" disabled={running} onClick={run}>
+        <button className="btn ml-auto px-5 py-2 text-[15px] bg-s1/15 border-s1 text-ink disabled:opacity-40" disabled={running} onClick={run}>
           {running ? "Training…" : "▶ Run federation"}
         </button>
       </div>
@@ -136,7 +141,7 @@ export default function Pipeline() {
       {/* stage strip */}
       <div className="grid grid-cols-6 gap-2">
         {STAGES.map(([k, l], i) => (
-          <div key={k} className={`rounded-lg border px-3 py-2 text-xs transition-all duration-300 ${
+          <div key={k} className={`rounded-lg border px-3 py-2.5 text-sm transition-all duration-300 ${
             i === stageIdx && running ? "border-s1 bg-s1/15 text-ink shadow-[0_0_18px_-4px_#3987e5]" :
             i < stageIdx || done ? "border-line text-ink-2" : "border-line text-ink-muted"}`}>
             <div className="label mb-0.5">Step {i + 1}</div>{l}
@@ -147,7 +152,7 @@ export default function Pipeline() {
       <div className="grid grid-cols-12 gap-4">
         {/* live topology */}
         <div className="card col-span-12 xl:col-span-8 p-2 relative overflow-hidden">
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto max-h-[36vh]" role="img" aria-label="Live federation topology">
+          <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto max-h-[56vh]" role="img" aria-label="Live federation topology">
             <defs>
               <radialGradient id="glow"><stop offset="0%" stopColor="#3987e5" stopOpacity="0.45" /><stop offset="100%" stopColor="#3987e5" stopOpacity="0" /></radialGradient>
               <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="var(--c-raised)" strokeWidth="1" /></pattern>
@@ -225,7 +230,7 @@ export default function Pipeline() {
               <text x={64} y={130} textAnchor="middle" fill="var(--c-ink-2)" fontSize={10}>{trees[trees.length - 1]?.top_feature ?? ""}</text>
             </g>
           </svg>
-          <div className="absolute left-3 bottom-2 text-[11px] text-ink-muted">
+          <div className="absolute left-3 bottom-2 text-xs text-ink-muted">
             Dots = secure-aggregation-masked gradient histograms. The aggregator only ever sees their sum.
           </div>
         </div>
@@ -239,7 +244,7 @@ export default function Pipeline() {
           <div className="card col-span-2 p-3">
             <div className="label mb-2">Privacy ledger: what crossed the wire</div>
             <table className="w-full text-sm">
-              <thead><tr className="text-ink-muted text-[11px] uppercase tracking-wider"><th className="text-left font-medium">Bank</th><th className="text-right font-medium">Masked histograms</th><th className="text-right font-medium">Rows shared</th></tr></thead>
+              <thead><tr className="text-ink-muted text-xs uppercase tracking-wider"><th className="text-left font-medium">Bank</th><th className="text-right font-medium">Masked histograms</th><th className="text-right font-medium">Rows shared</th></tr></thead>
               <tbody>
                 {banks.map((b) => (
                   <tr key={b}><td className="py-0.5"><span className="inline-block w-2.5 h-2.5 rounded-sm mr-2" style={{ background: color(b) }} />{bn(b, true)}</td>
@@ -249,7 +254,7 @@ export default function Pipeline() {
               </tbody>
             </table>
             {banks.length === 0 && <div className="text-sm text-ink-muted">Run a federation to fill the ledger.</div>}
-            <div className="text-[11px] text-ink-muted mt-2">Labels, account IDs and transactions never leave a bank. The aggregator only ever unmasks the sum across banks.</div>
+            <div className="text-xs text-ink-muted mt-2">Labels, account IDs and transactions never leave a bank. The aggregator only ever unmasks the sum across banks.</div>
           </div>
           <div className="card col-span-2 p-3 flex items-center gap-3">
             <div className="text-sm flex-1">
@@ -277,7 +282,7 @@ export default function Pipeline() {
         <div className="col-span-12 lg:col-span-7">
           <Section title="Learning curve" sub="AUPRC as trees are added: global test set and each bank's validation set">
             {banks.length > 1 && <Legend items={[{ label: "Global (test)", color: "var(--c-ink)" }, ...banks.map((b) => ({ label: bn(b, true), color: color(b), dash: true }))]} />}
-            <div className="h-40">
+            <div className="h-72">
               <ResponsiveContainer>
                 <LineChart data={curve} margin={{ top: 8, right: 16, bottom: 0, left: -8 }}>
                   <CartesianGrid stroke="var(--c-line)" vertical={false} />
@@ -294,13 +299,13 @@ export default function Pipeline() {
 
         <div className="col-span-12 lg:col-span-5">
           <Section title="Event log" sub="what crossed the wire, newest first">
-            <div className="h-44 overflow-auto font-mono text-[11.5px] leading-5 pr-1">
+            <div className="h-72 overflow-auto font-mono text-[13px] leading-6 pr-1">
               {[...events].reverse().slice(0, 120).map((e) => <LogLine key={e.seq} e={e} />)}
             </div>
           </Section>
         </div>
       </div>
-    </div>
+    </div></div>
   );
 }
 
