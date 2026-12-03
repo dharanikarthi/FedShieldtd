@@ -79,8 +79,18 @@ export default function Supervisor() {
     setBusy(false);
   }
 
+  const allConf = cl.reduce((a, x) => a + conf(x), 0);
+  const allAcc = cl.reduce((a, x) => a + x.size, 0);
   return (
-    <div className="h-full grid grid-cols-1 xl:grid-cols-[300px_1fr_330px] gap-3 min-h-0">
+    <div className="h-full flex flex-col gap-3 min-h-0">
+    {/* what this page is for: the decision, why only the supervisor can make it, and its impact */}
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-3 shrink-0">
+      <div className="card p-3"><div className="label">What you see</div><div className="text-[12.5px] mt-1"><b>{cl.length} rings</b>, {allAcc.toLocaleString("en-IN")} accounts, each spanning 2+ banks. Linked by rare shared counterparties, computed on hashed ids.</div></div>
+      <div className="card p-3"><div className="label">Why only you can see it</div><div className="text-[12.5px] mt-1">Each bank sees just its own slice of a ring. Only the network view joins the slices, without revealing any bank's customers to another bank.</div></div>
+      <div className="card p-3"><div className="label">Your decision</div><div className="text-[12.5px] mt-1">Pick a ring and choose the response: <b>review and freeze</b>, <b>monitor</b> or <b>inform</b>. Prioritise rings with confirmed mules and high risk.</div></div>
+      <div className="card p-3"><div className="label">Impact</div><div className="text-[12.5px] mt-1">{allConf} ring members are already confirmed mules; the rest are the <b>next hops</b> still moving money. One advisory reaches every bank in the ring at once, instead of each bank finding its piece months later.</div></div>
+    </div>
+    <div className="flex-1 grid grid-cols-1 xl:grid-cols-[300px_1fr_330px] gap-3 min-h-0">
       {/* rings */}
       <section className="card p-3 flex flex-col min-h-0">
         <div className="font-semibold text-sm">Cross-bank mule rings</div>
@@ -146,6 +156,7 @@ export default function Supervisor() {
           </div>
         </div>
       </section>
+    </div>
     </div>
   );
 }

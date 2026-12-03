@@ -17,12 +17,15 @@ import Processing from "./pages/Processing";
 import FeatureStore from "./pages/FeatureStore";
 import FraudMap from "./pages/FraudMap";
 import { Fit } from "./components/layout";
+import Story from "./pages/Story";
+import { SpeakerNotes, useNotes } from "./components/Notes";
 
 type Item = { to: string; label: string; icon: string; el: JSX.Element; hint: string; full?: boolean };
 type Group = { title: string; items: Item[] };
 
 // Three menus: Overview · Operate (the role's daily tools) · How it works (four pages)
 const OVERVIEW: Item = { to: "/", label: "Overview", icon: "home", el: <Overview />, hint: "What FedShield does and the headline results", full: true };
+const STORY: Item = { to: "/story", label: "Pitch story", icon: "spark", el: <Story />, hint: "Problem → today → what we do → local training → federated training → impact", full: true };
 const SHARED: Record<string, Item> = {
   stream: { to: "/stream", label: "Live transactions", icon: "pulse", el: <Stream />, hint: "Payments checked as they happen", full: true },
   map: { to: "/fraud-map", label: "Fraud map", icon: "network", el: <FraudMap />, hint: "Where mule accounts operate across India", full: true },
@@ -75,6 +78,7 @@ export default function App() {
   const [probe, setProbe] = useState<string>();
   const [theme, toggle] = useTheme();
   const [tour, setTour] = useState<number | null>(null);
+  const [notes, toggleNotes] = useNotes();
   const loc = useLocation();
   const nav = useNavigate();
   useEffect(() => {
@@ -94,7 +98,7 @@ export default function App() {
 
   const accent = ROLE_ACCENT(s);
   const groups: Group[] = [
-    { title: "", items: [OVERVIEW] },
+    { title: "", items: [OVERVIEW, STORY] },
     { title: "Operate", items: OPERATE[s.role] },
     { title: "How it works", items: HOW },
   ];
@@ -175,6 +179,7 @@ export default function App() {
               )}
               {s.role === "rbi" && <span className="text-[11px] px-2 py-1 rounded-md border border-line text-ink-2">Read-only</span>}
               {s.role === "bank" && <button className="btn text-xs" onClick={runProbe} title="Ask the server for another bank's account">Privacy probe</button>}
+              <button className={`btn text-xs ${notes ? "border-brand text-brand" : ""}`} onClick={toggleNotes} title="Show talking points for this page">Notes</button>
               <button className="btn-primary text-xs inline-flex items-center gap-1" onClick={() => setTour(tour == null ? 0 : null)} title="Auto-play a 1-minute guided tour">
                 <Icon name="play" size={13} />{tour == null ? "Present" : "Stop"}
               </button>
@@ -197,6 +202,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
+        {notes && tour == null && <SpeakerNotes path={loc.pathname} onClose={toggleNotes} />}
         {tour != null && tour < TOUR.length && (
           <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[min(760px,92vw)]">
             <div className="rounded-xl bg-[#0f1f4b] text-white shadow-2xl px-5 py-3.5 flex items-center gap-4">
