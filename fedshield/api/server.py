@@ -17,14 +17,22 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from fedshield.api.auth import SCOPE, USERS, issue, mask_id, need, session
+from fedshield.api.auth import SCOPE, USERS, is_fih, issue, mask_id, need, opt_session, session
+from fedshield.fih26 import shared as fih_shared
 from fedshield.api.reasons import explain, localise
 from fedshield import intel
 from fedshield.config import RESULTS, ROOT, WORK
+from fedshield.fih26 import api as fih26_api
 
 MODE = "full"
 app = FastAPI(title="FedShield API", version="1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
+app.add_middleware(GZipMiddleware, minimum_size=2000)   # the fraud map / catalogue JSON shrink ~6x
+app.include_router(fih26_api.router)
+from fedshield.fih26 import routes_how, routes_overview  # noqa: E402
+app.include_router(routes_overview.router)
+app.include_router(routes_how.router)
 AUDIT = WORK / "audit_log.jsonl"
 S = {}
 
@@ -166,6 +174,8 @@ def _view(r, s):
 
 
 def _own(sess, bank_name):
+    if sess.get("dataset") == "fih26":
+        raise HTTPException(403, "FIH26 bank logins use /api/fih26/*; NFPC accounts belong to other member banks")
     if sess["role"] != "bank":
         raise HTTPException(403, "only bank officers can open account-level data")
     if sess["bank"] != bank_name:
@@ -191,6 +201,9 @@ def personas():
 @app.get("/api/me")
 def me(sess=Depends(session)):
     probe = None
+    if sess.get("dataset") == "fih26":
+        return {**sess, "scope": SCOPE[sess["role"]], "deployed": True,
+                "probe_target": fih26_api.probe_target(sess) if sess["role"] == "bank" else None}
     if sess["role"] == "bank":     # an account at ANOTHER bank, for the live 403 privacy probe
         s = _load()
         names = s["art"]["bank_names"]
@@ -243,6 +256,8 @@ def summary():
 @app.get("/api/alerts")
 def alerts(limit: int = 200, include_clear: bool = False, sess=Depends(session)):
     need(sess, "bank")
+    if sess.get("dataset") == "fih26":
+        raise HTTPException(403, "FIH26 bank logins use /api/fih26/alerts")
     s = _load()
     names = s["art"]["bank_names"]
     sc = s["scores"]
@@ -517,7 +532,9 @@ def audit(sess=Depends(session)):
 
 
 @app.get("/api/federation")
-def federation():
+def federation(sess=Depends(opt_session)):
+    if is_fih(sess):
+        return fih_shared.federation()
     s = _load()
     nf = s["results"].get(f"nfpc_{MODE}", {})
     src = nf.get("registry", {}).get("fed") or nf.get("main") or {}
@@ -624,10 +641,12 @@ def _pools():
 
 
 @app.get("/api/simulator")
-def simulator(scenario: str = "arrest", seed: int = 0):
+def simulator(scenario: str = "arrest", seed: int = 0, sess=Depends(opt_session)):
     """A scam chain built from REAL held-out mule accounts (hashed): each hop is an account whose own-bank
     and federated scores put it in the scenario's category (caught only with FedShield, by both, by neither).
     `scenario=shuffle` builds a new random chain each time. Visible to every role."""
+    if is_fih(sess):
+        return fih_shared.simulator(SCENARIOS, scenario, seed)
     t, thr = _pools()
     rng = np.random.default_rng(seed)
     if scenario == "shuffle":
@@ -709,6 +728,8 @@ def experiments():
 def fstore(dataset: str = "nfpc", sess=Depends(session)):
     """Feature store catalogue: definitions, formulas, per-bank statistics, parity. Aggregates only."""
     cat = _load()["results"].get("feature_catalogue")
+    if dataset == "fih26":
+        return fih_shared.fstore(sess, (list(cat["datasets"]) if cat else []) + ["fih26"], cat["families"] if cat else {})
     if not cat:
         raise HTTPException(404, "run: python -m fedshield.fstore.build")
     d = cat["datasets"].get(dataset)
@@ -717,7 +738,7 @@ def fstore(dataset: str = "nfpc", sess=Depends(session)):
     feats = d["features"]
     if sess["role"] == "bank":      # a bank sees its own column of the per-bank statistics only
         feats = [{**f, "stats": {**f["stats"], "per_bank": {k: v for k, v in f["stats"]["per_bank"].items() if k == sess["bank"]}}} for f in feats]
-    return {"version": cat["version"], "families": cat["families"], "datasets": list(cat["datasets"]), "dataset": dataset,
+    return {"version": cat["version"], "families": cat["families"], "datasets": list(cat["datasets"]) + (["fih26"] if fih_shared.has_catalogue() else []), "dataset": dataset,
             "unit": d["unit"], "features": feats, "materialised": d.get("materialised"), "source": d.get("source")}
 
 
@@ -754,7 +775,12 @@ def fstore_overview(sess=Depends(session)):
                     "top": [{"name": f["name"], "title": f["title"], "importance": f.get("importance"),
                              "separation": (f.get("stats") or {}).get("separation")} for f in top],
                     "names": [f["name"] for f in fs]})
-    return {"families": cat["families"], "datasets": out}
+    fams = dict(cat["families"])
+    fo = fih_shared.fstore_overview()
+    if fo:
+        fams = {**fo["families"], **fams}
+        out = ([fo["entry"]] + out) if is_fih(sess) else (out + [fo["entry"]])
+    return {"families": fams, "datasets": out}
 
 
 @app.get("/api/lineage")
@@ -797,23 +823,26 @@ async def stream(ws: WebSocket):
         await ws.close(code=4401)
         return
     await ws.accept()
-    thr = float(_load()["art"]["threshold"])
+    fih = is_fih(sess)
+    thr = None if fih else float(_load()["art"]["threshold"])
     mine = sess["bank"] if sess["role"] == "bank" else None
-    counts = {b: {"payments": 0, "blocked": 0, "step_up": 0} for b in ["Bank-A", "Bank-B", "Bank-C"]}
+    names = fih_shared.BANK_IDS if fih else ["Bank-A", "Bank-B", "Bank-C"]
+    counts = {b: {"payments": 0, "blocked": 0, "step_up": 0} for b in names}
     speed = float(ws.query_params.get("rate", 10))
-    ev = _stream_events()
+    ev = fih_shared.stream_events() if fih else _stream_events()
     i0 = int(np.random.default_rng().integers(len(ev)))           # start somewhere new each visit
     try:
         for k in range(len(ev)):
             e = ev[(i0 + k) % len(ev)]
             if mine is not None and e["bank"] != mine:
                 continue                       # another bank's customer: never reaches this bank
-            d = _decide(e, thr)
+            et = float(e["thr"]) if fih else thr
+            d = fih_shared.decide(e) if fih else _decide(e, thr)
             if mine is not None:
                 await ws.send_json({
                     "t": float(e["t"]), "bank": e["bank"], "account": e["account_id"], "cp": e["cp"],
                     "dir": "in" if e["is_credit"] else "out", "amount": float(e["amount"]), "channel": e["channel"],
-                    "score": float(e["score"]), "threshold": thr, "decision": d, "reasons": e["reasons"],
+                    "score": float(e["score"]), "threshold": et, "decision": d, "reasons": e["reasons"],
                     "is_fraud": int(e["is_mule"])})
             else:
                 c = counts[e["bank"]]
@@ -831,6 +860,8 @@ async def stream(ws: WebSocket):
 @app.get("/api/rbi/overview")
 def rbi_overview(sess=Depends(session)):
     need(sess, "rbi", "admin")
+    if is_fih(sess):
+        return fih_shared.rbi_overview()
     s = _load()
     if "clusters" not in s:
         cached = WORK / "rbi_clusters.json"           # precomputed by scripts/make_deploy_bundle.py
@@ -870,14 +901,17 @@ def rbi_advisory(r: AdvisoryReq, sess=Depends(session)):
     """RBI issues an advisory on a cross-bank mule ring. Each member bank is told how many of its own
     accounts are in the ring (it can match the hashed ids against its own keys); no bank learns another's."""
     need(sess, "rbi")
-    s = _load()
-    cl = next((c for c in s.get("clusters") or json.loads((WORK / "rbi_clusters.json").read_text(encoding="utf-8")) if c["cluster"] == r.cluster), None)
+    if is_fih(sess):
+        cl = next((c for c in fih_shared.clusters() if c["cluster"] == r.cluster), None)
+    else:
+        s = _load()
+        cl = next((c for c in s.get("clusters") or json.loads((WORK / "rbi_clusters.json").read_text(encoding="utf-8")) if c["cluster"] == r.cluster), None)
     if cl is None:
         raise HTTPException(404, "unknown cluster")
     per = {}
     for m in cl["members"]:
         per[m["bank"]] = per.get(m["bank"], 0) + 1
-    rec = {"cluster": r.cluster, "action": r.action, "note": r.note[:300], "per_bank": per, "size": cl["size"],
+    rec = {"dataset": "fih26" if is_fih(sess) else "nfpc", "cluster": r.cluster, "action": r.action, "note": r.note[:300], "per_bank": per, "size": cl["size"],
            "issued_by": sess.get("sub", "rbi"), "ts": datetime.now(timezone.utc).isoformat()}
     with ADVISORIES.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(rec) + "\n")
@@ -886,7 +920,8 @@ def rbi_advisory(r: AdvisoryReq, sess=Depends(session)):
 
 @app.get("/api/advisories")
 def advisories(sess=Depends(session)):
-    rows = list(reversed(_advisories()))
+    ds = "fih26" if is_fih(sess) else "nfpc"
+    rows = [a for a in reversed(_advisories()) if a.get("dataset", "nfpc") == ds]
     if sess["role"] == "bank":                      # a bank sees only its own count in each ring
         return [{k: v for k, v in a.items() if k != "per_bank"} | {"your_accounts": a["per_bank"].get(sess["bank"], 0)}
                 for a in rows if a["per_bank"].get(sess["bank"])]
@@ -905,8 +940,11 @@ class RunReq(BaseModel):
 
 
 @app.get("/api/fraud-map")
-def fraud_map():
-    """Pins + density grid built offline by scripts/build_fraud_map.py from NFPC transaction GPS."""
+def fraud_map(sess=Depends(opt_session)):
+    """Pins + density grid built offline by scripts/build_fraud_map.py from NFPC transaction GPS
+    (FIH26 sessions: fedshield.fih26.extras, accounts placed at their home branch's location)."""
+    if is_fih(sess):
+        return fih_shared.fraud_map(sess)
     p = WORK / "fraud_map.json"
     if not p.exists():
         raise HTTPException(404, "run scripts/build_fraud_map.py first")
@@ -925,7 +963,7 @@ def datasets():
 def pipeline_run(r: RunReq, sess=Depends(session)):
     need(sess, "admin")
     from fedshield.api.pipeline import LIVE
-    LIVE.on_done = lambda: set_deployed(True)
+    LIVE.on_done = (lambda: set_deployed(True)) if r.dataset == "nfpc" else (lambda: None)   # the NFPC demo switch only
     if not LIVE.start(**r.model_dump()):
         raise HTTPException(409, "a run is already in progress")
     return {"started": True, "config": LIVE.cfg}

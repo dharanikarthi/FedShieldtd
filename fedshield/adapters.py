@@ -14,7 +14,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from fedshield.config import WORK
+from fedshield.config import FIH26_CONTRACT, WORK
 
 REGISTRY = {}
 # columns that must never be features, in any dataset (labels, label proxies, ids)
@@ -64,7 +64,8 @@ def available():
     out = {}
     for n, path in (("nfpc", WORK / "models" / "nfpc_full_features.parquet"),
                     ("aml", WORK / "aml" / "HI-Small" / "features.parquet"),
-                    ("baf", WORK / "baf" / "Base.parquet")):
+                    ("baf", WORK / "baf" / "Base.parquet"),
+                    ("fih26", FIH26_CONTRACT / "features.parquet")):
         out[n] = path.exists()
     return out
 
@@ -102,3 +103,29 @@ def _baf():
     f["entity"] = np.arange(len(f))
     names = [c for c in f.columns if c not in GLOBAL_BLOCK and c != "age_50plus"]
     return Prepared("baf", "application", f, names)
+
+
+@adapter("fih26")
+def _fih26():
+    """FIH26 (5 synthetic banks): the frozen contract. One row = one account as of a snapshot date T.
+    train = training dates T1+T2 (folds 0-4), test = holdout date T3; T4 has no labels and is not part of the frame.
+    Headline features only (no lien features); cross-bank (network-scope) features are excluded here because
+    they are PSI outputs, used only by the FedShield + PSI arm."""
+    c = FIH26_CONTRACT
+    sp = pd.read_parquet(c / "splits.parquet")
+    lab = pd.read_parquet(c / "labels.parquet", columns=["account_id", "snap", "y"])
+    fd = pd.read_csv(c / "feature_dict.csv")
+    names = [n for n in fd[(fd.scope == "local") & fd.headline].name]
+    f = pd.read_parquet(c / "features.parquet")
+    f = f.merge(sp[["account_id", "snap", "is_holdout", "is_test", "fold"]], on=["account_id", "snap"]).merge(lab, on=["account_id", "snap"])
+    f = f[~f.is_test].copy()
+    for col in [n for n in names if n in f and not pd.api.types.is_numeric_dtype(f[n])]:
+        cats = sorted(f.loc[~f.is_holdout, col].dropna().astype(str).unique())
+        f[col] = pd.Categorical(f[col].astype("string"), categories=cats).codes.astype("float64")
+        f.loc[f[col] < 0, col] = np.nan
+    f["split"] = np.where(f.is_holdout, "test", "train")
+    f["entity"] = f["account_id"] + "@" + f["snap"]
+    f["y"] = f["y"].astype(int)
+    f = f.drop(columns=["is_holdout", "is_test", "fold", "account_id", "snap"])
+    names = [n for n in names if n in f.columns and n not in GLOBAL_BLOCK]
+    return Prepared("fih26", "account-snapshot", f, names)

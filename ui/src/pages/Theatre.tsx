@@ -1,4 +1,6 @@
 import { Chapters } from "../components/layout";
+import { session as fihSession } from "../api";
+import { FihTheatre } from "./FihHow";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BANKS, BANK_COLOR, bn, get, pct } from "../api";
@@ -68,7 +70,7 @@ function FlowDiagram({ banks, phase, round }: { banks: string[]; phase: number; 
 }
 
 // ------------------------------------------------------------------ page
-export default function Theatre() {
+function TheatreNfpc() {
   const [d, setD] = useState<any>();
   const [err, setErr] = useState<string>();
   const [idx, setIdx] = useState(0);            // rounds revealed (index into d.rounds)
@@ -470,3 +472,6 @@ function FeedbackLoop() {
     </Section>
   );
 }
+
+/** FIH26 sessions see the 5-bank FIH26 run; NFPC sessions the original page. */
+export default function Theatre() { return fihSession()?.dataset === "fih26" ? <FihTheatre /> : <TheatreNfpc />; }

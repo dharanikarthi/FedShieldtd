@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { session as fihSession } from "../api";
+import { FihDatasetsLead } from "./FihHow";
 import { get } from "../api";
 import { Section } from "../components/ui";
 import { CountUp, GrowBar, Reveal } from "../components/motion";
@@ -41,7 +43,7 @@ const DATA: DS[] = [
 ];
 const STATUS = { headline: "Headline benchmark", validated: "Validated", adapter: "Adapter ready" };
 
-export default function Datasets() {
+function DatasetsNfpc() {
   const [k, setK] = useState(0);
   const [tick, setTick] = useState(0);
   useEffect(() => { const h = setInterval(() => setTick((t) => t + 1), 2200); return () => clearInterval(h); }, []);
@@ -177,6 +179,18 @@ function Pipeline({ active, tick, onPick }: { active: number; tick: number; onPi
         <text x={W - 25} y={agg.y + 22} textAnchor="end" fontSize={11} fontWeight={600} fill="var(--c-ink)">model</text>
       </svg>
       
+    </div>
+  );
+}
+
+/** FIH26 sessions: the FIH26 network leads, then the other datasets FedShield runs on (unchanged). */
+export default function Datasets() {
+  if (fihSession()?.dataset !== "fih26") return <DatasetsNfpc />;
+  return (
+    <div className="h-full overflow-y-auto space-y-3 pr-1">
+      <FihDatasetsLead />
+      <div className="label px-1">Other datasets the same federation runs on</div>
+      <div className="h-[86vh] min-h-[620px]"><DatasetsNfpc /></div>
     </div>
   );
 }

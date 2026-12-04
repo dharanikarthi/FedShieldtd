@@ -1,4 +1,6 @@
 import { DETAIL, type Detail } from "./processingDetail";
+import { session as fihSession } from "../api";
+import { FihProcessing } from "./FihHow";
 import { useEffect, useState } from "react";
 import { BANK_COLOR, bn, get } from "../api";
 import { CountUp } from "../components/motion";
@@ -39,7 +41,7 @@ function Example({ det }: { det?: Detail }) {
     </table></div></div>;
 }
 
-export default function Processing() {
+function ProcessingNfpc() {
   const [d, setD] = useState<any>(null);
   const [ds, setDs] = useState("nfpc");
   const [i, setI] = useState(0);
@@ -183,3 +185,6 @@ function Counts({ c, color }: { c: any; color: string }) {
     </div>
   );
 }
+
+/** FIH26 sessions see the FIH26 feature build; NFPC sessions the original page. */
+export default function Processing() { return fihSession()?.dataset === "fih26" ? <FihProcessing /> : <ProcessingNfpc />; }

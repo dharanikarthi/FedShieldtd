@@ -5,7 +5,10 @@ import { select } from "d3-selection";
 import "d3-transition";
 import { quadtree } from "d3-quadtree";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { cssColor, get, inr, pct } from "../api";
+import { cssColor, get, inr, pct, session } from "../api";
+const FIH = session()?.dataset === "fih26";
+const DSN = FIH ? "FIH26" : "NFPC";
+
 import { Stat, axis, tooltipStyle } from "../components/ui";
 import INDIA_GEO from "../india.json";
 
@@ -91,9 +94,10 @@ export default function FraudMap() {
     if (!d) return null;
     const find = (lon: number, lat: number) => STATES.find((f) => geoContains(f as GeoPermissibleObjects, [lon, lat]))?.properties.name ?? "";
     const pinState = new Map<string, string>();
-    for (const p of d.pins) pinState.set(p.id, find(p.lon, p.lat));
+    // FIH26 sends each pin's / cell's state (from the branch record): skip the slow point-in-polygon test
+    for (const p of d.pins) pinState.set(p.id, (p as any).state ?? find(p.lon, p.lat));
     const s = d.grid.size / 2;
-    const cellState = d.grid.cells.map((c) => find(c.glon + s, c.glat + s));
+    const cellState = d.grid.cells.map((c) => (c as any).state ?? find(c.glon + s, c.glat + s));
     return { pinState, cellState };
   }, [d]);
 
@@ -244,7 +248,7 @@ export default function FraudMap() {
     <div className="grid grid-cols-1 xl:grid-cols-[1fr_400px] gap-4 h-full min-h-0">
       <div className="card p-0 overflow-hidden flex flex-col min-h-[520px]">
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-line text-xs">
-          <span className="rounded-md bg-brand/10 text-brand px-2 py-1 font-medium" title="AMLworld and BAF have no geography, so only NFPC is mapped">NFPC only</span>
+          <span className="rounded-md bg-brand/10 text-brand px-2 py-1 font-medium" title={FIH ? "FIH26 accounts at their home branch location" : "AMLworld and BAF have no geography, so only NFPC is mapped"}>{FIH ? "FIH26 network" : "NFPC only"}</span>
           {(Object.keys(KIND) as Kind[]).map((k) => (
             <button key={k} onClick={() => setShow({ ...show, [k]: !show[k] })} aria-pressed={show[k]}
               className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 ${show[k] ? "border-line bg-raised" : "border-transparent text-ink-muted"}`}>
@@ -340,7 +344,7 @@ export default function FraudMap() {
             <Stat label="Mule accounts mapped" value={d?.counts.mule ?? 0} sub={`${rows.filter((r) => r.mule).length} states / UTs`} />
             <Stat label="Mule money moved" value={inr(rows.reduce((s, r) => s + r.money, 0))} sub="geotagged transactions" />
             <Stat label="New model flags" value={d?.counts.flagged ?? 0} sub={`unlabelled, score ≥ ${d ? pct(d.flag_threshold) : "…"}`} />
-            <Stat label="GPS coverage" value={d ? pct(d.geo_coverage, 0) : "…"} sub="of NFPC transactions" />
+            <Stat label={FIH ? "Located" : "GPS coverage"} value={d ? pct(d.geo_coverage, 0) : "…"} sub={FIH ? "of accounts (home branch)" : "of NFPC transactions"} />
           </div>
         )}
 
@@ -389,9 +393,9 @@ export default function FraudMap() {
         </section>
 
         <p className="text-xs text-ink-muted px-1">
-          {d?.source}. A pin is the median GPS position of an account's geotagged transactions; its state comes from that
-          position. "Mule share" compares mules with a random sample of 4,000 legitimate accounts, so compare it across states
-          rather than reading it as a true fraud rate. NFPC is synthetic competition data. Built {d?.generated}.
+          {d?.source}. {FIH ? "A pin is the account's home branch (small jitter so pins don't stack); its state comes from that position." : "A pin is the median GPS position of an account's geotagged transactions; its state comes from that position."}
+          "Mule share" compares mules with a random sample of 4,000 legitimate accounts, so compare it across states
+          rather than reading it as a true fraud rate. {DSN} is synthetic competition data. Built {d?.generated}.
         </p>
       </div>
     </div>

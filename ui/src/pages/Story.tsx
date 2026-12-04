@@ -2,7 +2,10 @@ import { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Chapters } from "../components/layout";
 import { Icon } from "../components/icons";
+import FedStory from "../components/FedStory";
+import { session } from "../api";
 import {
+  FIH_LOCAL_STEPS, FIH_RESULT_STEPS, FihLocalScene, FihResultScene,
   FED_STEPS, FedScene, LOCAL_STEPS, LocalScene, PROBLEM_STEPS, ProblemScene, RESULT_STEPS, ResultScene,
   Scene, TODAY_STEPS, TodayScene, WHAT_STEPS, WhatScene,
 } from "../components/StoryScenes";
@@ -29,6 +32,60 @@ function Page({ k, t, say, links, children }: { k: string; t: string; say: React
 }
 
 export default function Story() {
+  return session()?.dataset === "fih26" ? <FihStory /> : <NfpcStory />;
+}
+
+// FIH26 network (5 banks): chapters 1–3 are the same problem story; 4–6 use the FIH26 run's real numbers.
+function FihStory() {
+  return (
+    <Chapters chapters={[
+      {
+        key: "problem", title: "1 · The problem", sub: "Mule money crosses banks; each bank sees one hop", body: (
+          <Page k="Problem statement" t="Scam money hops across banks in hours. Each bank sees one ordinary-looking hop."
+            say={"Fraud is a network problem, but detection is done bank by bank. In the FIH26 data, 66% of training mules sit in rings that span two or more banks."}>
+            <Scene vb="0 0 1000 430" steps={PROBLEM_STEPS} ms={3400} render={(i) => <ProblemScene i={i} />} />
+          </Page>),
+      },
+      {
+        key: "today", title: "2 · What exists today", sub: "Rules, single-bank models, late reporting", body: (
+          <Page k="Existing approach" t="Today's three defences, and the wall between banks"
+            say={"A small co-op like Deccan has 36 mules to learn from on the holdout date. FedShield removes the wall: banks learn from each other's mules without sharing customers."}>
+            <Scene vb="0 0 1000 420" steps={TODAY_STEPS} ms={3800} render={(i) => <TodayScene i={i} />} />
+          </Page>),
+      },
+      {
+        key: "what", title: "3 · What FedShield does", sub: "One shared model, no shared data", body: (
+          <Page k="Our solution" t="Five banks build one model together; only masked sums ever move"
+            say={"Think of a locked box: every bank puts its numbers in, and only the total comes out. The model is built from the totals."}>
+            <Scene vb="0 0 1000 420" steps={WHAT_STEPS} ms={3200} render={(i) => <WhatScene i={i} />} />
+          </Page>),
+      },
+      {
+        key: "local", title: "4 · Local training", sub: "Five feeds → as-of-T features → one model per bank", body: (
+          <Page k="Inside each bank" t="Score every account as of a date, 6 months ahead" links={[["/data-processing", "Data processing"], ["/feature-store", "Feature store"]]}
+            say={"Everything is frozen at a date: features see only the past, the label is the next six months. Alone, the banks reach 0.002 to 0.189 PR-AUC. That is the ceiling federation has to break."}>
+            <Scene vb="0 0 1000 420" steps={FIH_LOCAL_STEPS} ms={4600} render={(i) => <FihLocalScene i={i} />} />
+          </Page>),
+      },
+      {
+        key: "fed", title: "5 · Local → federated", sub: "Contract, Gate 2, masks, Shamir, 300 trees", body: (
+          <Page k="Across banks" t="From five local models to one federated model" links={[["/how-it-works", "Training together"], ["/network", "Network health"]]}
+            say={"A tree only needs sums to choose a split, never rows. Five banks send masked sums, the ten pairwise masks cancel, and the aggregator grows the tree from the network total. Gate 2 left Deccan's updates out. 300 trees later, the model is done."}>
+            <div className="card p-4 h-[440px]"><FedStory /></div>
+          </Page>),
+      },
+      {
+        key: "impact", title: "6 · Results and decisions", sub: "3 of 5 banks gain; exceptions shown", body: (
+          <Page k="Impact" t="Better at three banks, honest about two, and rings only the network can see" links={[["/fih26/results", "Full results"], ["/supervision", "Supervisory view"]]}
+            say={"Three of five banks clearly gain and match the pooled model. Deccan is too small to call; Swift is slightly lower on PR-AUC but higher on ROC-AUC. Today the network raises about 2,000 alerts and the supervisor sees 40 cross-bank rings."}>
+            <Scene vb="0 0 1000 430" steps={FIH_RESULT_STEPS} ms={4800} render={(i) => <FihResultScene i={i} />} />
+          </Page>),
+      },
+    ]} />
+  );
+}
+
+function NfpcStory() {
   return (
     <Chapters chapters={[
       {

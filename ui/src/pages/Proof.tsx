@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { session as fihSession } from "../api";
+import { FihProof } from "./FihHow";
 import { BANK_COLOR, bn, get } from "../api";
 
 const LOCAL = "#d95926", FED = "#3987e5";
@@ -26,7 +28,7 @@ function Card({ n, title, sub, children }: { n: number; title: string; sub: stri
   );
 }
 
-export default function Proof() {
+function ProofNfpc() {
   const [r, setR] = useState<any>(null);
   const [sum, setSum] = useState<any>(null);
   useEffect(() => { get("/experiments").then(setR); get("/simulator?scenario=arrest&seed=0").then((d) => setSum(d.summary)); }, []);
@@ -112,3 +114,6 @@ export default function Proof() {
     </div>
   );
 }
+
+/** FIH26 sessions see the FIH26 holdout results; NFPC sessions the original page. */
+export default function Proof() { return fihSession()?.dataset === "fih26" ? <FihProof /> : <ProofNfpc />; }
