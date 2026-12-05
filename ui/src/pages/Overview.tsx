@@ -37,7 +37,7 @@ export default function Overview() {
 
 // ------------------------------------------------------------------ FIH26 network (5 banks; numbers from /api/fih26/overview)
 const FIH_STEPS = [
-  { icon: "bank", t: "Each bank scores its own accounts", d: "As of a date T, every account becomes one row of 147 label-free features built only from data before T." },
+  { icon: "bank", t: "Each bank scores its own accounts", d: "As of a date T, every account becomes one row of 138 label-free features built only from data before T." },
   { icon: "lock", t: "Only masked summaries leave", d: "Gradient histograms, masked pairwise (X25519 + Shamir), so no single bank's numbers can be read." },
   { icon: "network", t: "Aggregator decodes the sum", d: "Grows one shared tree from the network total: 300 trees make the FIH26 model. Gate 2 screens each member first." },
   { icon: "shield", t: "Every bank gets the network model", d: "Each bank scores today's accounts (31 Dec 2025) for mule risk over the next 6 months, with reasons." },
@@ -80,7 +80,7 @@ function FihOverview() {
               </h2>
               <p className="text-ink-2 mt-3 text-[15px] leading-relaxed">
                 A public-sector bank, a private bank, a small finance bank, an urban co-op and a payments bank train one shared
-                mule model. Trained on 30 Sep and 31 Dec 2024, tested once on 30 Jun 2025 (mules flagged Jul–Dec 2025), and scoring
+                mule model. Trained on 30 Sep and 30 Nov 2024, tested once on 31 May 2025 (mules flagged Mar–Sep 2025), and scoring
                 today's accounts as of 31 Dec 2025.
               </p>
               <div className="flex flex-wrap gap-2 mt-5">
@@ -117,7 +117,7 @@ function FihOverview() {
         </section>
         <section className="card p-6">
           <h3 className="font-semibold">Alone vs FedShield vs pooled, per bank</h3>
-          <p className="text-xs text-ink-muted mt-0.5">PR-AUC on the holdout date (30 Jun 2025 → mules flagged Jul–Dec 2025) · full scale from 0</p>
+          <p className="text-xs text-ink-muted mt-0.5">PR-AUC on the holdout date (31 May 2025 → mules flagged Mar–Sep 2025) · full scale from 0</p>
           <div className="mt-4 space-y-3">
             {banks.map((b, i) => (
               <div key={b.id}>
@@ -141,7 +141,7 @@ function FihOverview() {
           <h3 className="font-semibold">The FIH26 network</h3>
           <Link to="/fih26/results" className="text-sm text-brand inline-flex items-center gap-1">Full results <Icon name="arrow" size={14} /></Link>
         </div>
-        <p className="text-xs text-ink-muted mt-0.5">Five fictional banks from the RBIH FinTech Hackathon 2026 synthetic dataset. Holdout = accounts open on 30 Jun 2025.</p>
+        <p className="text-xs text-ink-muted mt-0.5">Five fictional banks from the RBIH FinTech Hackathon 2026 synthetic dataset. Holdout = accounts open on 31 May 2025.</p>
         <div className="grid md:grid-cols-3 xl:grid-cols-5 gap-3 mt-4">
           {banks.map((b, i) => (
             <Reveal key={b.id} delay={i * 100}>
@@ -150,7 +150,7 @@ function FihOverview() {
                   <div className="min-w-0"><div className="font-medium text-sm truncate">{b.name}</div><div className="text-[11px] text-ink-muted">{b.kind}</div></div></div>
                 <div className="grid grid-cols-2 gap-y-2 gap-x-2 mt-3 text-center">
                   <div><div className="font-semibold"><CountUp to={b.accounts_T3} /></div><div className="text-[10px] text-ink-muted">holdout accounts</div></div>
-                  <div><div className="font-semibold"><CountUp to={b.mules_T3} /></div><div className="text-[10px] text-ink-muted">mules (Jul–Dec 25)</div></div>
+                  <div><div className="font-semibold"><CountUp to={b.mules_T3} /></div><div className="text-[10px] text-ink-muted">mules (Mar–Sep 25)</div></div>
                   <div><div className="font-semibold">{f3(b.metrics.F?.auc)}</div><div className="text-[10px] text-ink-muted">ROC-AUC FedShield</div></div>
                   <div><div className="font-semibold">{pc0(b.metrics.L?.recall_at_5pct)} → {pc0(b.metrics.F?.recall_at_5pct)}</div><div className="text-[10px] text-ink-muted">mules in top 5%</div></div>
                 </div>

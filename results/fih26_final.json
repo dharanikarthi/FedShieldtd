@@ -1,0 +1,557 @@
+{
+ "leaderboard": {
+  "mule_accounts": {
+   "metric": "AP",
+   "teams": 6,
+   "rank_private": 4,
+   "rank_public": 1,
+   "public": 0.731,
+   "private": 0.14,
+   "private_auc": 0.676,
+   "leader": {
+    "team": "Cortex",
+    "public": 0.696,
+    "private": 0.551
+   }
+  },
+  "fraud_transactions": {
+   "metric": "AP",
+   "teams": 4,
+   "rank_private": 1,
+   "rank_public": 1,
+   "public": 0.745,
+   "private": 0.763,
+   "private_auc": 0.994,
+   "private_fraud_money_top1pct": 0.993,
+   "runner_up": {
+    "team": "Null Pointers",
+    "private": 0.58
+   }
+  },
+  "payment_sessions": {
+   "metric": "AP",
+   "teams": 3,
+   "rank_private": 2,
+   "rank_public": 2,
+   "public": 0.957,
+   "private": 0.959,
+   "private_auc": 0.992,
+   "leader": {
+    "team": "Cortex",
+    "public": 0.966,
+    "private": 0.962
+   }
+  },
+  "loan_default": {
+   "metric": "ROC AUC",
+   "teams": 2,
+   "rank_private": 1,
+   "rank_public": 1,
+   "public": 0.773,
+   "private": 0.779,
+   "runner_up": {
+    "team": "Cortex",
+    "private": 0.754
+   }
+  }
+ },
+ "engines": {
+  "mule": "132 account features from a 180-day look-back; 5 LightGBM bags, each with every mule and 120 normal accounts per mule; rank average. Submitted file: December snapshot, accounts with no money in or no money out in Oct-Dec moved last, March snapshot as tie-break within 0.1% bands.",
+  "payments": "46 payment features (payee history, new payees in 7 days, session context, receiver look-ahead); bag of 3 LightGBM models; scores only successful debits to a person (every reported fraud is one).",
+  "sessions": "Each session takes its riskiest payment score, cut slightly for sessions with many payments (score x (1 - 0.05 ln(1+n))).",
+  "loans": "70 features known on the disbursal day; 3 LightGBM + 3 CatBoost, blended 50/50."
+ },
+ "lessons": [
+  "Putting bank-flagged accounts on top cut mule public AP from 0.710 to 0.138: flagged accounts mostly stop acting as mules.",
+  "Rules that hold only for the public window (accounts quiet in Oct-Dec moved last) lifted public AP to 0.731 but the same file scored 0.140 on Jan-Mar: one file is scored on both windows, so it must not carry window-specific rules.",
+  "Bank flags are incomplete labels: holdout AP 0.219 against 0.71 on the leaderboard's activity labels."
+ ],
+ "fedshield": {
+  "holdout": "T3 = 31 May 2025, 1,058,097 accounts, 2,892 mules (bank flags); trained on T1 30 Sep 2024 + T2 30 Nov 2024",
+  "overall": {
+   "POOLED (ensemble)": {
+    "rows": 1058097,
+    "positives": 2892,
+    "AP": 0.2123,
+    "ROC_AUC": 0.8647,
+    "best_F1": {
+     "F1": 0.358,
+     "precision": 0.4104,
+     "recall": 0.3174
+    },
+    "top_1pct": {
+     "precision": 0.1118,
+     "recall": 0.4091,
+     "F1": 0.1756
+    },
+    "top_5pct": {
+     "precision": 0.0301,
+     "recall": 0.5501,
+     "F1": 0.057
+    }
+   },
+   "LOCAL (each bank alone)": {
+    "rows": 1058097,
+    "positives": 2892,
+    "AP": 0.1917,
+    "ROC_AUC": 0.8302,
+    "best_F1": {
+     "F1": 0.3396,
+     "precision": 0.3996,
+     "recall": 0.2953
+    },
+    "top_1pct": {
+     "precision": 0.1068,
+     "recall": 0.3907,
+     "F1": 0.1677
+    },
+    "top_5pct": {
+     "precision": 0.0285,
+     "recall": 0.5211,
+     "F1": 0.054
+    }
+   },
+   "FEDERATED (FedShield)": {
+    "rows": 1058097,
+    "positives": 2892,
+    "AP": 0.2061,
+    "ROC_AUC": 0.8615,
+    "best_F1": {
+     "F1": 0.3478,
+     "precision": 0.4082,
+     "recall": 0.3029
+    },
+    "top_1pct": {
+     "precision": 0.1118,
+     "recall": 0.4091,
+     "F1": 0.1756
+    },
+    "top_5pct": {
+     "precision": 0.0296,
+     "recall": 0.5418,
+     "F1": 0.0562
+    }
+   },
+   "FEDERATED + PSI (FedShield)": {
+    "rows": 1058097,
+    "positives": 2892,
+    "AP": 0.204,
+    "ROC_AUC": 0.8619,
+    "best_F1": {
+     "F1": 0.3439,
+     "precision": 0.3854,
+     "recall": 0.3105
+    },
+    "top_1pct": {
+     "precision": 0.111,
+     "recall": 0.4059,
+     "F1": 0.1743
+    },
+    "top_5pct": {
+     "precision": 0.0297,
+     "recall": 0.5429,
+     "F1": 0.0563
+    }
+   }
+  },
+  "per_bank_ap": {
+   "POOLED (ensemble)": {
+    "BNK_0D317PCJEW": 0.0443,
+    "BNK_1DKTCR5W5B": 0.257,
+    "BNK_1HVW7FN4W8": 0.2759,
+    "BNK_39NSYXAQ6V": 0.1594,
+    "BNK_3KC40AK69X": 0.0827
+   },
+   "LOCAL (each bank alone)": {
+    "BNK_0D317PCJEW": 0.0343,
+    "BNK_1DKTCR5W5B": 0.2296,
+    "BNK_1HVW7FN4W8": 0.2567,
+    "BNK_39NSYXAQ6V": 0.1496,
+    "BNK_3KC40AK69X": 0.0571
+   },
+   "FEDERATED (FedShield)": {
+    "BNK_0D317PCJEW": 0.0371,
+    "BNK_1DKTCR5W5B": 0.2476,
+    "BNK_1HVW7FN4W8": 0.2671,
+    "BNK_39NSYXAQ6V": 0.1627,
+    "BNK_3KC40AK69X": 0.0789
+   },
+   "FEDERATED + PSI (FedShield)": {
+    "BNK_0D317PCJEW": 0.042,
+    "BNK_1DKTCR5W5B": 0.2453,
+    "BNK_1HVW7FN4W8": 0.2673,
+    "BNK_39NSYXAQ6V": 0.1603,
+    "BNK_3KC40AK69X": 0.0712
+   }
+  },
+  "gap_closed_pct": {
+   "FEDERATED (FedShield)": {
+    "BNK_0D317PCJEW": 28.0,
+    "BNK_1DKTCR5W5B": 65.7,
+    "BNK_1HVW7FN4W8": 54.2,
+    "BNK_39NSYXAQ6V": 133.7,
+    "BNK_3KC40AK69X": 85.2
+   },
+   "FEDERATED + PSI (FedShield)": {
+    "BNK_0D317PCJEW": 77.0,
+    "BNK_1DKTCR5W5B": 57.3,
+    "BNK_1HVW7FN4W8": 55.2,
+    "BNK_39NSYXAQ6V": 109.2,
+    "BNK_3KC40AK69X": 55.1
+   }
+  },
+  "comparison": [
+   {
+    "bank": "D_Deccan",
+    "pos": 49,
+    "L": 0.03432879534217572,
+    "F": 0.03708699868268458,
+    "FP": 0.04199812662985954,
+    "F-L": 0.002758203340508858,
+    "F-L_ci": "[-0.0436, 0.0544]",
+    "FP-L": 0.007669331287683823,
+    "FP-L_ci": "[-0.0360, 0.0586]",
+    "FP-F": 0.004911127947174965,
+    "FP-F_ci": "[-0.0015, 0.0182]",
+    "R1": 0.0442777819865373,
+    "R1-L_ci": "[-0.0203, 0.0514]",
+    "gap_closed_F_vs_R1": "n/a (no gap)",
+    "gap_closed_FP_vs_R1": "n/a (no gap)"
+   },
+   {
+    "bank": "E_Swift",
+    "pos": 516,
+    "L": 0.22957748600572303,
+    "F": 0.24760258522545828,
+    "FP": 0.24530666373124796,
+    "F-L": 0.018025099219735247,
+    "F-L_ci": "[0.0002, 0.0336]",
+    "FP-L": 0.01572917772552493,
+    "FP-L_ci": "[-0.0001, 0.0317]",
+    "FP-F": -0.002295921494210318,
+    "FP-F_ci": "[-0.0134, 0.0097]",
+    "R1": 0.25698338696052575,
+    "R1-L_ci": "[0.0104, 0.0455]",
+    "gap_closed_F_vs_R1": "66%",
+    "gap_closed_FP_vs_R1": "57%"
+   },
+   {
+    "bank": "A_Sahyadri",
+    "pos": 1120,
+    "L": 0.2567296625234851,
+    "F": 0.26709243807685706,
+    "FP": 0.26730303357124013,
+    "F-L": 0.01036277555337195,
+    "F-L_ci": "[-0.0019, 0.0213]",
+    "FP-L": 0.01057337104775502,
+    "FP-L_ci": "[-0.0008, 0.0206]",
+    "FP-F": 0.00021059549438307013,
+    "FP-F_ci": "[-0.0093, 0.0091]",
+    "R1": 0.2758789073184948,
+    "R1-L_ci": "[0.0069, 0.0304]",
+    "gap_closed_F_vs_R1": "54%",
+    "gap_closed_FP_vs_R1": "55%"
+   },
+   {
+    "bank": "B_Meridian",
+    "pos": 953,
+    "L": 0.14957225025176743,
+    "F": 0.16269049374501032,
+    "FP": 0.16030526611667814,
+    "F-L": 0.013118243493242893,
+    "F-L_ci": "[0.0020, 0.0245]",
+    "FP-L": 0.010733015864910711,
+    "FP-L_ci": "[-0.0000, 0.0223]",
+    "FP-F": -0.0023852276283321816,
+    "FP-F_ci": "[-0.0111, 0.0076]",
+    "R1": 0.1593857565781747,
+    "R1-L_ci": "[-0.0018, 0.0215]",
+    "gap_closed_F_vs_R1": "n/a (no gap)",
+    "gap_closed_FP_vs_R1": "n/a (no gap)"
+   },
+   {
+    "bank": "C_Unnati",
+    "pos": 254,
+    "L": 0.057097051362492046,
+    "F": 0.0788665552600844,
+    "FP": 0.07121063121950075,
+    "F-L": 0.021769503897592357,
+    "F-L_ci": "[-0.0017, 0.0423]",
+    "FP-L": 0.014113579857008701,
+    "FP-L_ci": "[-0.0083, 0.0343]",
+    "FP-F": -0.007655924040583656,
+    "FP-F_ci": "[-0.0182, 0.0010]",
+    "R1": 0.08270250168068029,
+    "R1-L_ci": "[0.0039, 0.0473]",
+    "gap_closed_F_vs_R1": "85%",
+    "gap_closed_FP_vs_R1": "55%"
+   }
+  ],
+  "new_customers": {
+   "A_Sahyadri": {
+    "L": {
+     "auprc": 0.4870826929,
+     "mules": 171
+    },
+    "F": {
+     "auprc": 0.5245528249,
+     "mules": 171
+    },
+    "FP": {
+     "auprc": 0.5199450969,
+     "mules": 171
+    }
+   },
+   "B_Meridian": {
+    "L": {
+     "auprc": 0.31711947620000003,
+     "mules": 120
+    },
+    "F": {
+     "auprc": 0.3339212475,
+     "mules": 120
+    },
+    "FP": {
+     "auprc": 0.33280765900000003,
+     "mules": 120
+    }
+   },
+   "C_Unnati": {
+    "L": {
+     "auprc": 0.1400035507,
+     "mules": 35
+    },
+    "F": {
+     "auprc": 0.2120407609,
+     "mules": 35
+    },
+    "FP": {
+     "auprc": 0.19533129700000001,
+     "mules": 35
+    }
+   },
+   "D_Deccan": {
+    "L": {
+     "auprc": 0.3611111111,
+     "mules": 3
+    },
+    "F": {
+     "auprc": 0.5555555556,
+     "mules": 3
+    },
+    "FP": {
+     "auprc": 0.5777777778000001,
+     "mules": 3
+    }
+   },
+   "E_Swift": {
+    "L": {
+     "auprc": 0.3641616754,
+     "mules": 153
+    },
+    "F": {
+     "auprc": 0.4001026057,
+     "mules": 153
+    },
+    "FP": {
+     "auprc": 0.4055672743,
+     "mules": 153
+    }
+   }
+  }
+ },
+ "federated_bagging": {
+  "train_mules": {
+   "Sahyadri": 1643,
+   "Meridian": 1324,
+   "Unnati": 302,
+   "Deccan": 73,
+   "Swift": 675
+  },
+  "views": {
+   "all": {
+    "local": {
+     "overall": {
+      "ap": 0.1741,
+      "auc": 0.8505,
+      "precision": 0.37,
+      "recall": 0.278,
+      "f1": 0.317,
+      "top1pct_recall": 0.392,
+      "rows": 1058097,
+      "mules": 2892
+     },
+     "per_bank": {
+      "Sahyadri": 0.2555,
+      "Meridian": 0.152,
+      "Unnati": 0.0658,
+      "Deccan": 0.0062,
+      "Swift": 0.2349
+     }
+    },
+    "fed_equal": {
+     "overall": {
+      "ap": 0.1603,
+      "auc": 0.8483,
+      "precision": 0.352,
+      "recall": 0.246,
+      "f1": 0.29,
+      "top1pct_recall": 0.362,
+      "rows": 1058097,
+      "mules": 2892
+     },
+     "per_bank": {
+      "Sahyadri": 0.2086,
+      "Meridian": 0.1252,
+      "Unnati": 0.0643,
+      "Deccan": 0.0354,
+      "Swift": 0.2198
+     }
+    },
+    "fed_weighted": {
+     "overall": {
+      "ap": 0.1892,
+      "auc": 0.8568,
+      "precision": 0.417,
+      "recall": 0.27,
+      "f1": 0.328,
+      "top1pct_recall": 0.385,
+      "rows": 1058097,
+      "mules": 2892
+     },
+     "per_bank": {
+      "Sahyadri": 0.246,
+      "Meridian": 0.1424,
+      "Unnati": 0.0751,
+      "Deccan": 0.0341,
+      "Swift": 0.2509
+     }
+    }
+   },
+   "local": {
+    "local": {
+     "overall": {
+      "ap": 0.1737,
+      "auc": 0.8498,
+      "precision": 0.361,
+      "recall": 0.279,
+      "f1": 0.315,
+      "top1pct_recall": 0.392,
+      "rows": 1058097,
+      "mules": 2892
+     },
+     "per_bank": {
+      "Sahyadri": 0.2543,
+      "Meridian": 0.1478,
+      "Unnati": 0.0637,
+      "Deccan": 0.0175,
+      "Swift": 0.2353
+     }
+    },
+    "fed_equal": {
+     "overall": {
+      "ap": 0.1646,
+      "auc": 0.8483,
+      "precision": 0.323,
+      "recall": 0.267,
+      "f1": 0.292,
+      "top1pct_recall": 0.363,
+      "rows": 1058097,
+      "mules": 2892
+     },
+     "per_bank": {
+      "Sahyadri": 0.2163,
+      "Meridian": 0.1244,
+      "Unnati": 0.0623,
+      "Deccan": 0.0587,
+      "Swift": 0.2259
+     }
+    },
+    "fed_weighted": {
+     "overall": {
+      "ap": 0.1906,
+      "auc": 0.8567,
+      "precision": 0.407,
+      "recall": 0.274,
+      "f1": 0.328,
+      "top1pct_recall": 0.383,
+      "rows": 1058097,
+      "mules": 2892
+     },
+     "per_bank": {
+      "Sahyadri": 0.2472,
+      "Meridian": 0.1416,
+      "Unnati": 0.0749,
+      "Deccan": 0.0408,
+      "Swift": 0.2551
+     }
+    }
+   }
+  },
+  "pooled": {
+   "overall": {
+    "ap": 0.2123,
+    "auc": 0.8647,
+    "precision": 0.41,
+    "recall": 0.317,
+    "f1": 0.358,
+    "top1pct_recall": 0.409,
+    "rows": 1058097,
+    "mules": 2892
+   },
+   "per_bank": {
+    "Sahyadri": {
+     "ap": 0.2759,
+     "auc": 0.8755,
+     "precision": 0.455,
+     "recall": 0.372,
+     "f1": 0.41,
+     "top1pct_recall": 0.474,
+     "rows": 445906,
+     "mules": 1120
+    },
+    "Meridian": {
+     "ap": 0.1594,
+     "auc": 0.8546,
+     "precision": 0.416,
+     "recall": 0.254,
+     "f1": 0.315,
+     "top1pct_recall": 0.34,
+     "rows": 309327,
+     "mules": 953
+    },
+    "Unnati": {
+     "ap": 0.0827,
+     "auc": 0.8138,
+     "precision": 0.257,
+     "recall": 0.169,
+     "f1": 0.204,
+     "top1pct_recall": 0.26,
+     "rows": 123015,
+     "mules": 254
+    },
+    "Deccan": {
+     "ap": 0.0443,
+     "auc": 0.7965,
+     "precision": 0.148,
+     "recall": 0.163,
+     "f1": 0.155,
+     "top1pct_recall": 0.204,
+     "rows": 56034,
+     "mules": 49
+    },
+    "Swift": {
+     "ap": 0.257,
+     "auc": 0.8726,
+     "precision": 0.409,
+     "recall": 0.424,
+     "f1": 0.416,
+     "top1pct_recall": 0.494,
+     "rows": 123815,
+     "mules": 516
+    }
+   },
+   "matched_rows": 1058097
+  }
+ }
+}

@@ -27,8 +27,9 @@ from fedshield.fih26 import BANKS, SNAPS
 
 RAW = Path("D:/datasets/archive (8)")
 RNG = np.random.default_rng(7)
-WIN_PRE = ("2025-01-01", "2025-06-30")      # 180 days before the holdout date T3 (features window)
-WIN_POST = ("2025-07-01", "2025-09-30")     # after T3: replayed as "live" payments
+T3_DATE = SNAPS["T3"]                        # holdout date (v2 contract: 31 May 2025)
+WIN_PRE = ("2024-12-01", T3_DATE)            # about 180 days before the holdout date T3 (features window)
+WIN_POST = ("2025-06-01", "2025-09-30")     # after T3, up to the end of the labels: replayed as "live" payments
 
 
 def say(*a):
@@ -228,8 +229,8 @@ def rings(t3, raw, contract, out, limit=40):
     deg = cp.groupby("cp_identifier").account_id.nunique()
     cp = cp[cp.cp_identifier.isin(deg[(deg >= 2) & (deg <= 20)].index)]
     src = con.sql(f"""select account_id, list(distinct src) s from (
-            select account_id, 'Bank alert' src from read_parquet('{raw.as_posix()}/labels_train/alerts_*.parquet') where alert_date <= '2025-06-30'
-            union all select account_id, 'Complaint' from read_parquet('{raw.as_posix()}/labels_train/complaints.parquet') where complaint_ts <= '2025-06-30'
+            select account_id, 'Bank alert' src from read_parquet('{raw.as_posix()}/labels_train/alerts_*.parquet') where alert_date <= '{T3_DATE}'
+            union all select account_id, 'Complaint' from read_parquet('{raw.as_posix()}/labels_train/complaints.parquet') where complaint_ts <= '{T3_DATE}'
             union all select account_id, 'Lien' from read_parquet('{raw.as_posix()}/labels_train/liens.parquet')) group by 1""").df()
     src = dict(zip(src.account_id, src.s))
     out_cl = []
@@ -255,7 +256,7 @@ def rings(t3, raw, contract, out, limit=40):
     say(f"  rings {len(out_cl)} (largest {out_cl[0]['size'] if out_cl else 0})")
     # pattern library: the rule that raised each mule's last alert before T3, and how many FedShield catches
     al = con.sql(f"""select account_id, arg_max(reason, alert_date) reason, max(alert_date)::date::varchar last
-                     from read_parquet('{raw.as_posix()}/labels_train/alerts_*.parquet') where alert_date <= '2025-06-30' group by 1""").df()
+                     from read_parquet('{raw.as_posix()}/labels_train/alerts_*.parquet') where alert_date <= '{T3_DATE}' group by 1""").df()
     pm = t3[t3.y == 1].merge(al, on="account_id", how="left")
     pm["reason"] = pm.reason.fillna("No prior alert")
     pats = []
@@ -400,7 +401,7 @@ def catalogue(t3, contract, serve, out):
                       "about": f"{v[0]}. Computed as of the snapshot date T from data strictly before T. Scope: {x.get('scope')}."})
     fams = {k: {"title": k.replace("_", " ").title(), "about": FAMILY_ABOUT.get(k, "")} for k in sorted({x["family"] for x in feats})}
     d = {"unit": "account × snapshot date", "features": feats, "families": fams,
-         "source": "FIH26 frozen contract v1: 147 label-free features; statistics on the holdout date (all mules + 60,000 other accounts)",
+         "source": f"FIH26 frozen contract ({len(feats)} label-free features); statistics on the holdout date (all mules + 60,000 other accounts)",
          "materialised": {"rows": int(len(f)), "accounts": int(f.account_id.nunique())}}
     (out / "catalogue.json").write_text(json.dumps(d, default=float), encoding="utf-8")
     say(f"  features {len(feats)}")

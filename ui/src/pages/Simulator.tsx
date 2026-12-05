@@ -296,7 +296,7 @@ export default function Simulator() {
             </div>)}
         </div>
       </div>
-      <p className="text-[10.5px] text-ink-muted px-1 shrink-0">Every mule is a real held-out {session()?.dataset === "fih26" ? "FIH26 account (holdout date 30-Jun-2025, mule flagged Jul–Dec 2025)" : "NFPC account"} with its real scores; story, amounts and timings are illustrative. These chains are picked to show FedShield catching mules. Across all {sum.test_mules} held-out mules: {sum.rescued} caught only with FedShield, {sum.both} by both, {sum.local_only} only by the bank alone, {sum.neither} by neither (see What it achieves).</p>
+      <p className="text-[10.5px] text-ink-muted px-1 shrink-0">Every mule is a real held-out {session()?.dataset === "fih26" ? "FIH26 account (holdout date 31-May-2025, mule flagged Mar–Sep 2025)" : "NFPC account"} with its real scores; story, amounts and timings are illustrative. These chains are picked to show FedShield catching mules. Across all {sum.test_mules} held-out mules: {sum.rescued} caught only with FedShield, {sum.both} by both, {sum.local_only} only by the bank alone, {sum.neither} by neither (see What it achieves).</p>
     </div>
   );
 }

@@ -63,9 +63,9 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
           <ul className="mt-8 space-y-3 text-sm">
             {(net === "fih26" ? [
               ["0 customer records shared", "only masked model updates leave a bank"],
-              ["Beats working alone at 3 of 5 banks", "PR-AUC +0.02 to +0.04 (95% CI > 0), equal to the pooled model"],
-              ["Ranks mules well", "ROC-AUC 0.95 at Sahyadri, 0.96 at Unnati; their top 5% holds ~87% of mules"],
-              ["Small banks gain the most", "Unnati 0.070 → 0.113 PR-AUC (+61%); Deccan's top-5% catch 14% → 28%"],
+              ["Ahead of working alone at all 5 banks", "closes 70% of the gap to pooling; clear (95% CI > 0) at Meridian and Swift"],
+              ["Ranks mules well", "all banks: ROC-AUC 0.862 vs 0.830 alone; the top 1% holds 41% of mules, same as pooling"],
+              ["Small banks gain the most", "Unnati 0.057 → 0.079 PR-AUC (+38%), new customers 0.140 → 0.212"],
             ] : [
               ["0 customer records shared", "only masked model updates leave a bank"],
               ["Matches pooled accuracy", "0.779 vs 0.778 AUC-PR, without pooling any data"],

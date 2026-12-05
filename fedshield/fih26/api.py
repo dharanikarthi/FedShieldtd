@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fedshield.api.auth import mask_id, need, session
 from fedshield.api.reasons import LOW_IS_RISKY, TEMPLATES, explain, indicator_for
 from fedshield.config import FIH26_SERVE
-from fedshield.fih26 import BANKS, MODELS, SNAPS
+from fedshield.fih26 import BANKS, METRIC_BANK, MODELS, SNAPS
 
 router = APIRouter(prefix="/api/fih26")
 _C, _LOCK = {}, threading.Lock()
@@ -210,6 +210,31 @@ def results(sess=Depends(session)):
     return {"comparison": rows, "metrics": met, "banks": {b: {"name": v["name"], "metric_key": v["metric_key"], "accounts_T3": v["accounts_T3"],
             "mules_T3": v["mules_T3"], "accounts_T4": v["accounts_T4"], "alerts_T4": v["alerts_T4"]} for b, v in s["banks"].items()
             if sess.get("role") != "bank" or b == sess.get("bank")}, "models": {k: MODELS[k] for k in s["models"]}}
+
+
+@router.get("/final")
+def final(sess=Depends(session)):
+    """FIH 2026 outcome: final leaderboard (public + private), the four engines, the full-data FedShield comparison and
+    the federated-bagging experiment (results/fih26_final.json; aggregates only). A bank sees its own rows only."""
+    from fedshield.config import RESULTS
+    p = RESULTS / "fih26_final.json"
+    if not p.exists():
+        raise HTTPException(404, "results/fih26_final.json not found: run fih26_pipeline/submissions/build_final_results.py")
+    d = json.loads(p.read_text(encoding="utf-8"))
+    if sess.get("role") == "bank":
+        b = sess.get("bank")
+        mk, nm = METRIC_BANK.get(b), BANKS.get(b, {}).get("name", "").split(" ")[0]
+        fs = d.get("fedshield", {})
+        fs["per_bank_ap"] = {k: {bb: v for bb, v in x.items() if bb == b} for k, x in fs.get("per_bank_ap", {}).items()}
+        fs["gap_closed_pct"] = {k: {bb: v for bb, v in x.items() if bb == b} for k, x in (fs.get("gap_closed_pct") or {}).items()}
+        fs["comparison"] = [r for r in fs.get("comparison", []) if r.get("bank") == mk]
+        fs["new_customers"] = {k: v for k, v in fs.get("new_customers", {}).items() if k == mk}
+        for view in d.get("federated_bagging", {}).get("views", {}).values():
+            for sysd in view.values():
+                sysd["per_bank"] = {k: v for k, v in sysd.get("per_bank", {}).items() if k == nm}
+    else:
+        need(sess, "admin", "rbi")
+    return d
 
 
 @router.get("/network")

@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ErrorBar, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BANKS, FIH_BANKS, FIH_METRIC_KEY, get, num, pct, session } from "../api";
 import { Section, axis, tooltipStyle } from "../components/ui";
+import FihFinal from "../components/FihFinal";
 
-// FIH26 evaluation on the holdout date (30 Jun 2025 → mules flagged Jul–Dec 2025).
+// FIH26 evaluation on the holdout date (31 May 2025 → mules flagged from 90 days before to 120 days after: Mar–Sep 2025).
 // A bank sees only its own row (server-enforced); the operator and RBI see every bank.
 const M = [
   { k: "L", label: "Bank alone", color: "#9aa4b2" },
@@ -36,8 +37,9 @@ export default function FihResults() {
 
   return (
     <div className="h-full overflow-y-auto space-y-3">
+      <FihFinal />
       <Section title={s.role === "bank" ? "Your bank: alone vs FedShield vs pooled" : "Every member bank: alone vs FedShield vs pooled"}
-        sub="Holdout: accounts open on 30 Jun 2025, scored with behaviour up to that day, checked against mules flagged Jul–Dec 2025. PR-AUC with 95% bootstrap intervals. Random guessing ≈ the mule rate (~0.2%).">
+        sub="Holdout: accounts open on 31 May 2025, scored with behaviour up to that day, checked against mules flagged from 90 days before to 120 days after (Mar–Sep 2025). PR-AUC with 95% bootstrap intervals. Random guessing ≈ the mule rate (~0.2%).">
         <div className="h-72">
           <ResponsiveContainer>
             <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>

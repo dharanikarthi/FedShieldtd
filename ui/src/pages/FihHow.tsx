@@ -234,7 +234,7 @@ export function FihTheatre() {
                     <td className={`text-right ${out(b) ? "text-critical" : "text-good"}`}>{out(b) ? "✕ left out" : "✓ trained"}</td>
                   </tr>))}</tbody>
               </table>
-              <p className="text-[11px] text-ink-muted mt-2">Deccan was left out of training but still received the shared model, and gained the most from it relative to working alone (PR-AUC 0.002 → 0.010, ROC-AUC 0.70 → 0.77). "—" = not kept in the run log.</p>
+              <p className="text-[11px] text-ink-muted mt-2">Deccan was left out of training but still received the shared model, and still gains on PR-AUC (0.034 → 0.037; 0.042 with PSI), though its ROC-AUC falls (0.772 → 0.737). "—" = not kept in the run log.</p>
             </Card>
           )}
         </div>
@@ -262,7 +262,7 @@ export function FihDatasetsLead() {
       <div className="flex flex-wrap items-baseline gap-2">
         <span className="font-semibold">FIH26 network</span>
         <span className="text-xs text-ink-muted">RBIH FinTech Hackathon 2026 · synthetic · 5 fictional member banks · this login's network</span>
-        <span className="ml-auto text-[11px] px-2 py-0.5 rounded bg-brand/10 text-brand">Task: is the account a mule, flagged within 6 months after date T?</span>
+        <span className="ml-auto text-[11px] px-2 py-0.5 rounded bg-brand/10 text-brand">Task: is the account a mule, first flagged from 90 days before to 120 days after date T?</span>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2 mt-3">
         {[["Account × date rows", (rows.features ?? 0).toLocaleString("en-IN")], ["Features", `${m.n_features ?? 147} label-free`], ["Member banks", "5"],
@@ -281,10 +281,10 @@ export function FihDatasetsLead() {
         <div>
           <div className="label mb-1">Dates (one row per account per date)</div>
           <div className="grid grid-cols-4 gap-1.5 text-[11.5px]">
-            {[["T1 · 30 Sep 2024", "train", "#3987e5"], ["T2 · 31 Dec 2024", "train", "#3987e5"], ["T3 · 30 Jun 2025", "holdout (scored once)", "#d95926"], ["T4 · 31 Dec 2025", "test (no labels)", "#9aa4b2"]].map(([a, b, c]) => (
+            {[["T1 · 30 Sep 2024", "train", "#3987e5"], ["T2 · 30 Nov 2024", "train", "#3987e5"], ["T3 · 31 May 2025", "holdout (scored once)", "#d95926"], ["T4 · 31 Dec 2025", "test (no labels)", "#9aa4b2"]].map(([a, b, c]) => (
               <div key={a} className="rounded-md px-2 py-1.5" style={{ background: `${c}18`, borderLeft: `3px solid ${c}` }}><div className="font-medium">{a}</div><div className="text-ink-muted">{b}</div></div>))}
           </div>
-          <p className="text-[11px] text-ink-muted mt-2">Features use only data before T; the label looks 6 months after T. Folds are grouped by mule ring so one ring never sits in both training and validation.</p>
+          <p className="text-[11px] text-ink-muted mt-2">Features use only data before T; the label is a first mule flag from 90 days before to 120 days after T. Folds are grouped by mule ring so one ring never sits in both training and validation.</p>
         </div>
         <div>
           <div className="label mb-1">Holdout result per bank (PR-AUC: alone → FedShield)</div>
@@ -321,7 +321,7 @@ const STEPS = [
     d: "Only 5 network-scope features, used only in R2 and the FedShield + PSI arm: in how many other banks the same hashed PAN / Aadhaar / mobile appears, and how many banks pay the same payee. In production these come from private set intersection.",
     ex: "net_n_other_banks_pan = count(distinct bank_id) with the same pan_hash − 1" },
   { k: "contract", t: "Assemble, split, contract", c: "#d55181", build: ["assemble", "write"],
-    d: "One row per account × date (147 features + derived ratios), then splits (T1/T2 train with 5 ring-grouped folds, fold 4 = validation; T3 holdout; T4 test), a frozen contract with hashes, and 11 checks.",
+    d: "One row per account × date (138 features + derived ratios), then splits (T1/T2 train with 5 ring-grouped folds, fold 4 = validation; T3 holdout; T4 test), a frozen contract with hashes, and 11 checks.",
     ex: "recent_vs_base_amt = (sum_cr_30 + sum_dr_30) / ((sum_cr_180 + sum_dr_180) / 6 + 1)" },
 ];
 const CHECKS = ["y binary, no nulls on eligible rows", "y null on the test date", "no label or fold columns among features", "one row per (account, date)",
@@ -333,7 +333,7 @@ const HOW: Record<string, string[]> = {
   ctx: ["Account and customer profile as of T.", "Sessions and devices: active calls, screen share, new payees; NaN plus has_sessions = 0 where a bank has no feed.", "Alerts, complaints and liens before T (existence only); loans, FDs, mandates, EMI bounces."],
   graph: ["Within one bank only: payees and devices shared with accounts flagged as mules in the 6 months before T.", "Branch prior mule rate, and how many own-bank payers each payee has.", "Strictly time-gated, so a later flag never leaks into an earlier row."],
   net: ["Five network-scope features: in how many other banks the same hashed PAN, Aadhaar or mobile appears, and how many banks pay the same payee.", "Used only in R2 and the FedShield + PSI arm.", "In production these counts come from private set intersection: no bank sees another bank's identifiers."],
-  contract: ["Join everything into one row per account × snapshot (147 features plus derived ratios).", "Split: T1/T2 train in 5 ring-grouped folds (fold 4 = validation), T3 holdout, T4 test.", "Freeze a contract with hashes and run 11 checks; the build fails if any one fails."],
+  contract: ["Join everything into one row per account × snapshot (138 features plus derived ratios).", "Split: T1/T2 train in 5 ring-grouped folds (fold 4 = validation), T3 holdout, T4 test.", "Freeze a contract with hashes and run 11 checks; the build fails if any one fails."],
 };
 
 /** Rows from 5 bank tables flow into one account × snapshot row; the current step's segment fills. */
@@ -366,7 +366,7 @@ function ProcAnim({ i, color }: { i: number; color: string }) {
       {STEPS.map((x, j) => (
         <rect key={x.k} x={RX + j * segW} y={H / 2 - 14} width={segW - 2} height={28} rx={3} fill={j <= i ? x.c : "var(--c-raised)"} opacity={j === i ? 0.3 + 0.7 * t : j < i ? 0.85 : 1} />
       ))}
-      <text x={RX + RW / 2} y={H / 2 + 34} textAnchor="middle" fontSize={10.5} fill="var(--c-muted)">{i === STEPS.length - 1 ? "147 features + y, split and frozen" : `${i + 1} of ${STEPS.length} parts built`}</text>
+      <text x={RX + RW / 2} y={H / 2 + 34} textAnchor="middle" fontSize={10.5} fill="var(--c-muted)">{i === STEPS.length - 1 ? "138 features + y, split and frozen" : `${i + 1} of ${STEPS.length} parts built`}</text>
     </svg>
   );
 }
@@ -432,7 +432,7 @@ export function FihProcessing() {
               {s.build.map((k) => <div key={k} className="rounded-lg bg-raised p-3"><div className="text-[11px] text-ink-muted">{k.replace(/_/g, " ")}</div><div className="text-xl font-semibold tabular-nums mt-0.5">{steps[k] != null ? fmt(steps[k]) : "—"}</div></div>)}
             </div> : <p className="text-sm text-ink-muted">No compute of its own: this step defines what the next ones read.</p>}
           </div>
-          {s.k === "tx" && fam.length > 0 && <div><div className="label mb-1.5">147 features by family</div>
+          {s.k === "tx" && fam.length > 0 && <div><div className="label mb-1.5">138 features by family</div>
             <div className="flex flex-wrap gap-1.5">{fam.map(([k, v]) => <span key={k} className="text-[11px] px-2 py-0.5 rounded-full border border-line">{k} · <b>{v}</b></span>)}</div></div>}
           {s.k === "contract" && <div><div className="label mb-1.5">Rows and mules per date and bank (mules / rows)</div>
             <table className="data w-full"><thead><tr><th>Bank</th>{["T1", "T2", "T3"].map((x) => <th key={x} className="text-right">{x}</th>)}</tr></thead>
@@ -465,7 +465,7 @@ export function FihProof() {
   const tot = pools.reduce((a, x) => a + x.v, 0) || 1;
   return (
     <div className="h-full overflow-y-auto pr-1 grid grid-cols-1 xl:grid-cols-2 gap-3 content-start">
-      <Card title="1 · Better than working alone at 3 of 5 banks" sub="Holdout PR-AUC per bank (30 Jun 2025 → mules flagged Jul–Dec 2025), with the 95% bootstrap interval of the gain F − L. Random guessing scores the mule rate (~0.2%).">
+      <Card title="1 · Ahead of working alone at all 5 banks, clearly at 2" sub="Holdout PR-AUC per bank (31 May 2025 → mules flagged Mar–Sep 2025), with the 95% bootstrap interval of the gain F − L. Random guessing scores the mule rate (~0.2%).">
         <div className="space-y-3">
           {FIH_BANKS.map((b) => { const m = d.metrics[MK(b)] ?? {}, r = row(b), s = sig(r["F-L_ci"]); return (
             <div key={b}>
@@ -486,9 +486,9 @@ export function FihProof() {
         </Card>
         <Card title="3 · Where it does not win (stated plainly)" accent={BAD}>
           <ul className="text-[12px] text-ink-2 space-y-1.5 list-disc pl-4">
-            <li><b>Swift</b>: PR-AUC 0.083 alone vs 0.074 with FedShield (gain −0.009, interval −0.023 to +0.006: not significant). Its ROC-AUC still rises 0.811 → 0.831: better overall ranking, slightly worse at the very top. Swift has no session data and behaves like a payments bank.</li>
-            <li><b>Deccan</b>: 0.002 → 0.010 (5×) but only 36 holdout mules; the interval includes 0. Its updates were left out by Gate 2; it still uses the shared model.</li>
-            <li><b>PSI cross-bank features add nothing measurable</b> on top of FedShield: every FP − F interval contains 0, although 79–94% of accounts carry some cross-bank signal.</li>
+            <li><b>Sahyadri and Unnati</b>: ahead of working alone (+0.010 and +0.022 PR-AUC, Unnati +38%), but both 95% intervals just touch 0, so neither is a statistically clear gain.</li>
+            <li><b>Deccan</b>: 0.034 → 0.037 (0.042 with PSI) but only 49 holdout mules; the interval includes 0 and its ROC-AUC falls 0.772 → 0.737. Its updates were left out by Gate 2; it still uses the shared model.</li>
+            <li><b>PSI cross-bank features add nothing measurable</b> on top of FedShield: every FP − F interval contains 0 (best case Deccan +0.005, worst Unnati −0.008), although 89–97% of accounts carry some cross-bank signal.</li>
           </ul>
         </Card>
         <Card title="4 · Privacy and cost" accent={GOOD}>

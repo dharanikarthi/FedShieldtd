@@ -12,5 +12,5 @@ BANKS = {   # bank_id -> display profile (fictional banks of the synthetic datas
 }
 METRIC_BANK = {"BNK_1HVW7FN4W8": "A_Sahyadri", "BNK_39NSYXAQ6V": "B_Meridian", "BNK_3KC40AK69X": "C_Unnati",
                "BNK_0D317PCJEW": "D_Deccan", "BNK_1DKTCR5W5B": "E_Swift"}
-SNAPS = {"T1": "2024-09-30", "T2": "2024-12-31", "T3": "2025-06-30", "T4": "2025-12-31"}
+SNAPS = {"T1": "2024-09-30", "T2": "2024-11-30", "T3": "2025-05-31", "T4": "2025-12-31"}   # v2 contract; "T4" = today (contract T5)
 MODELS = {"L": "Your bank alone", "F": "FedShield federated", "FP": "FedShield + PSI cross-bank", "R1": "Pooled (reference only)"}

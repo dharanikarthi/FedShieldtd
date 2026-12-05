@@ -21,6 +21,7 @@ import Story from "./pages/Story";
 import FihDesk from "./pages/FihDesk";
 import FihResults from "./pages/FihResults";
 import FihNetwork from "./pages/FihNetwork";
+import Deployment from "./pages/Deployment";
 import { PartnerStrip } from "./components/Brand";
 import { SpeakerNotes, useNotes } from "./components/Notes";
 
@@ -38,6 +39,7 @@ const SHARED: Record<string, Item> = {
 };
 const HOW: Item[] = [
   { to: "/how-it-works", label: "Training together", icon: "play", el: <Theatre />, hint: "Animated: how banks train one model without sharing data", full: true },
+  { to: "/running-in-india", label: "Running in India", icon: "network", el: <Deployment />, hint: "Banks train at home; only masked totals and trees travel over INFINET (IFTAS, for RBI)", full: true },
   { to: "/data-sources", label: "Data sources", icon: "layers", el: <Datasets />, hint: "The datasets, how each plugs into the same federation, and its results", full: true },
   { to: "/data-processing", label: "Data processing", icon: "cpu", el: <Processing />, hint: "Step by step: raw transactions to one row per account", full: true },
   { to: "/results", label: "What it achieves", icon: "chart", el: <Proof />, hint: "Gains per bank, wins and losses, privacy, safety", full: true },

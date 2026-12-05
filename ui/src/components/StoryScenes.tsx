@@ -794,19 +794,19 @@ export function ResultScene({ i }: { i: number }) {
 // ================================================================== FIH26 network (5 banks). Numbers: FIH26 full run
 // (reports/stage1_validation.md, reports/stage2_results.md, work/fih26/summary.json, federation.json, clusters.json).
 const F5 = [
-  { n: "Sahyadri", k: "Public-sector", c: "#3987e5", acc: 447202, mules: 798, L: 0.189, F: 0.211, FP: 0.209, R1: 0.210, aucL: 0.942, aucF: 0.950, t5L: 0.85, t5F: 0.87, lift: "+0.022 [0.007, 0.035]", sig: true, alerts: 884 },
-  { n: "Meridian", k: "Private", c: "#d95926", acc: 311082, mules: 717, L: 0.075, F: 0.092, FP: 0.094, R1: 0.092, aucL: 0.876, aucF: 0.891, t5L: 0.52, t5F: 0.54, lift: "+0.017 [0.008, 0.028]", sig: true, alerts: 370 },
-  { n: "Unnati SFB", k: "Small finance", c: "#199e70", acc: 124102, mules: 127, L: 0.070, F: 0.113, FP: 0.106, R1: 0.100, aucL: 0.960, aucF: 0.960, t5L: 0.88, t5F: 0.89, lift: "+0.043 [0.021, 0.077]", sig: true, alerts: 26 },
-  { n: "Deccan UCB", k: "Urban co-op", c: "#9b59d0", acc: 56139, mules: 36, L: 0.002, F: 0.010, FP: 0.009, R1: 0.011, aucL: 0.699, aucF: 0.772, t5L: 0.14, t5F: 0.28, lift: "+0.008 [−0.001, 0.062]", sig: false, alerts: 481 },
-  { n: "Swift PB", k: "Payments", c: "#c2a000", acc: 125725, mules: 436, L: 0.083, F: 0.074, FP: 0.079, R1: 0.087, aucL: 0.811, aucF: 0.831, t5L: 0.32, t5F: 0.37, lift: "−0.009 [−0.023, 0.006]", sig: false, alerts: 197 },
+  { n: "Sahyadri", k: "Public-sector", c: "#3987e5", acc: 445906, mules: 1120, L: 0.257, F: 0.267, FP: 0.267, R1: 0.276, aucL: 0.858, aucF: 0.875, t5L: 0.58, t5F: 0.59, lift: "+0.010 [−0.002, 0.021]", sig: false, alerts: 1017 },
+  { n: "Meridian", k: "Private", c: "#d95926", acc: 309327, mules: 953, L: 0.150, F: 0.163, FP: 0.160, R1: 0.159, aucL: 0.847, aucF: 0.854, t5L: 0.46, t5F: 0.48, lift: "+0.013 [0.002, 0.025]", sig: true, alerts: 870 },
+  { n: "Unnati SFB", k: "Small finance", c: "#199e70", acc: 123015, mules: 254, L: 0.057, F: 0.079, FP: 0.071, R1: 0.083, aucL: 0.765, aucF: 0.805, t5L: 0.37, t5F: 0.41, lift: "+0.022 [−0.002, 0.042]", sig: false, alerts: 174 },
+  { n: "Deccan UCB", k: "Urban co-op", c: "#9b59d0", acc: 56034, mules: 49, L: 0.034, F: 0.037, FP: 0.042, R1: 0.044, aucL: 0.772, aucF: 0.737, t5L: 0.35, t5F: 0.27, lift: "+0.003 [−0.044, 0.054]", sig: false, alerts: 29 },
+  { n: "Swift PB", k: "Payments", c: "#c2a000", acc: 123815, mules: 516, L: 0.230, F: 0.248, FP: 0.245, R1: 0.257, aucL: 0.862, aucF: 0.869, t5L: 0.59, t5F: 0.59, lift: "+0.018 [0.000, 0.034]", sig: true, alerts: 556 },
 ];
 
 export const FIH_LOCAL_STEPS: SceneStep[] = [
   { t: "Five banks, five different feeds", d: "Each bank has its own transaction partitions, customers, account snapshots and mule flags. Swift (payments bank) has no app-session data at all; Deccan (urban co-op) is small." },
-  { t: "Freeze time: score as of a date T", d: "Every feature uses only data strictly before T; the label is 'flagged as a mule in the 6 months after T'. Train on T1 30 Sep 2024 and T2 31 Dec 2024, test once on T3 30 Jun 2025, score T4 31 Dec 2025 (today)." },
-  { t: "147 label-free features, one contract", d: "Volumes, pass-through speed, counterparties, channels, timing, balances, devices, prior alerts, payee graph. Contract v1: 4.2 million account-dates, 11 of 11 checks passed; each ring sits in one fold, so no ring leaks across folds." },
+  { t: "Freeze time: score as of a date T", d: "Every feature uses only data strictly before T; the label is 'first flagged as a mule from 90 days before to 120 days after T'. Train on T1 30 Sep 2024 and T2 30 Nov 2024, test once on T3 31 May 2025, score T4 31 Dec 2025 (today)." },
+  { t: "138 label-free features, one contract", d: "Volumes, pass-through speed, counterparties, channels, timing, balances, devices, prior alerts, payee graph. Contract v1: 5.3 million account-dates, 9 of 9 checks passed; each ring sits in one fold, so no ring leaks across folds." },
   { t: "Each bank trains its own model", d: "Gradient-boosted trees on the bank's own accounts only, tuned on its own validation fold. The holdout date is looked at exactly once." },
-  { t: "Alone, every bank hits a ceiling", d: "Holdout PR-AUC alone: Sahyadri 0.189, Meridian 0.075, Unnati 0.070, Deccan 0.002 (36 mules), Swift 0.083. Random guessing scores the mule rate, about 0.2%." },
+  { t: "Alone, every bank hits a ceiling", d: "Holdout PR-AUC alone: Sahyadri 0.257, Meridian 0.150, Unnati 0.057, Deccan 0.034 (49 mules), Swift 0.230. Random guessing scores the mule rate, about 0.3%." },
 ];
 
 export function FihLocalScene({ i }: { i: number }) {
@@ -833,7 +833,7 @@ export function FihLocalScene({ i }: { i: number }) {
       <Fade on={i === 1}>
         <g transform="translate(80,250)">
           <line x1={0} y1={0} x2={840} y2={0} stroke={C.line} strokeWidth={5} strokeLinecap="round" />
-          {[["T1", "30 Sep 2024", "train", C.brand, 110], ["T2", "31 Dec 2024", "train", C.brand, 290], ["T3", "30 Jun 2025", "holdout (once)", "#d95926", 560], ["T4", "31 Dec 2025", "today: score", C.good, 800]].map(([t, dte, role, c, x], k) => (
+          {[["T1", "30 Sep 2024", "train", C.brand, 110], ["T2", "30 Nov 2024", "train", C.brand, 290], ["T3", "31 May 2025", "holdout (once)", "#d95926", 560], ["T4", "31 Dec 2025", "today: score", C.good, 800]].map(([t, dte, role, c, x], k) => (
             <Pop key={`t${k}${i}`} x={x as number} y={0} delay={k * 0.3}>
               <circle r={13} fill={c as string} />
               <T x={0} y={-26} s={16} w={700} a="middle" c={c as string}>{t}</T>
@@ -841,8 +841,8 @@ export function FihLocalScene({ i }: { i: number }) {
               <T x={0} y={54} s={11} a="middle" c={C.muted}>{role}</T>
             </Pop>))}
           <path d="M560 -60 L760 -60" stroke="#d95926" strokeWidth={3} strokeDasharray="6 5" />
-          <T x={660} y={-70} s={12} w={600} a="middle" c="#d95926">label window: flagged Jul–Dec 2025</T>
-          <T x={420} y={110} s={13} a="middle" c={C.muted}>features use data strictly before T · label = mule flag in the 6 months after T</T>
+          <T x={660} y={-70} s={12} w={600} a="middle" c="#d95926">label window: flagged Mar–Sep 2025</T>
+          <T x={420} y={110} s={13} a="middle" c={C.muted}>features use data strictly before T · label = first mule flag from T − 90 days to T + 120 days</T>
         </g>
       </Fade>
       <Fade on={i === 2}>
@@ -879,11 +879,11 @@ export function FihLocalScene({ i }: { i: number }) {
 }
 
 export const FIH_RESULT_STEPS: SceneStep[] = [
-  { t: "FedShield vs alone vs pooled, per bank", d: "Holdout PR-AUC. At Sahyadri, Meridian and Unnati FedShield beats working alone and matches the pooled model (which no regulator would allow)." },
-  { t: "3 of 5 banks clearly gain", d: "Lift with 95% bootstrap intervals. Deccan's interval includes 0 (only 36 mules); Swift is slightly lower, not significant." },
-  { t: "It ranks mules well", d: "ROC-AUC 0.95 at Sahyadri and 0.96 at Unnati: reviewing a bank's riskiest 5% of accounts finds about 9 in 10 of its mules. Deccan's top-5% catch doubles, 14% → 28%." },
-  { t: "The exceptions, honestly", d: "Gate 2 left Deccan's updates out (peer score 0.004): it still uses the shared model. Swift has no session data. PSI cross-bank signals cover 79–94% of accounts but add nothing measurable on top." },
-  { t: "Today: alerts and rings", d: "Scoring 31 Dec 2025: Sahyadri 884, Meridian 370, Unnati 26, Deccan 481, Swift 197 alerts. The supervisor sees 40 rings spanning 2+ banks (largest 48 accounts); each bank learns only its own count." },
+  { t: "FedShield vs alone vs pooled, per bank", d: "Holdout PR-AUC. FedShield is ahead of working alone at all five banks and closes 70% of the gap to the pooled model (which no regulator would allow); at Meridian it matches it." },
+  { t: "All 5 ahead, 2 clearly", d: "Lift with 95% bootstrap intervals: clear at Meridian (+0.013) and Swift (+0.018). Sahyadri and Unnati (+38%) intervals just touch 0; Deccan has only 49 mules." },
+  { t: "It ranks mules well", d: "ROC-AUC rises at four banks (Unnati 0.765 → 0.805). Reviewing a bank's riskiest 5% of accounts finds 41–59% of its mules at Sahyadri, Meridian, Unnati and Swift." },
+  { t: "The exceptions, honestly", d: "Gate 2 left Deccan's updates out (peer score 0.053): it still uses the shared model, but its ROC-AUC falls 0.772 → 0.737. PSI cross-bank signals cover 89–97% of accounts but add nothing measurable on top, except a small gain at Deccan." },
+  { t: "Today: alerts and rings", d: "Scoring 31 Dec 2025: Sahyadri 1,017, Meridian 870, Unnati 174, Deccan 29, Swift 556 alerts. The supervisor sees 40 rings spanning 2+ banks (largest 29 accounts); each bank learns only its own count." },
 ];
 
 export function FihResultScene({ i }: { i: number }) {
@@ -922,12 +922,12 @@ export function FihResultScene({ i }: { i: number }) {
             <T x={0} y={92} s={12} a="middle">ROC-AUC {b.aucF.toFixed(3)}</T>
             <T x={0} y={110} s={11} a="middle" c={C.muted}>alone {b.aucL.toFixed(3)} · {Math.round(b.t5L * 100)}%</T>
           </g>))}
-        <T x={500} y={400} s={11} a="middle" c={C.muted}>share of each bank's holdout mules found in its riskiest 5% of accounts (FedShield) · all banks pooled ROC-AUC 0.923</T>
+        <T x={500} y={400} s={11} a="middle" c={C.muted}>share of each bank's holdout mules found in its riskiest 5% of accounts (FedShield) · all banks pooled ROC-AUC 0.865</T>
       </Fade>
       <Fade on={i === 3}>
-        {[["Deccan · Gate 2", "Peer score 0.004 on the other banks' data (robust z −0.87): its updates were left out of training. It still receives the shared model.", "#9b59d0"],
-          ["Swift · no sessions", "The session block is declared missing in the contract. PR-AUC 0.083 → 0.074 (not significant); ROC-AUC improves 0.811 → 0.831.", "#c2a000"],
-          ["PSI · nothing extra", "Cross-bank identifier signals cover 79–94% of accounts, but every F+PSI − F interval contains 0. The PSI protocol matched the hashed join exactly on 30 pairs (~384 bytes, 0.046 s per identifier).", C.brand]].map(([h, txt, c], k) => (
+        {[["Deccan · Gate 2", "Peer score 0.053 on the other banks' data (robust z −4.0): its updates were left out of training. It still receives the shared model.", "#9b59d0"],
+          ["Swift · no sessions", "The session block is declared missing in the contract, yet Swift still gains clearly: PR-AUC 0.230 → 0.248 (interval 0.000 to 0.034); ROC-AUC 0.862 → 0.869.", "#c2a000"],
+          ["PSI · nothing extra", "Cross-bank identifier signals cover 89–97% of accounts, but every F+PSI − F interval contains 0 (best case: Deccan +0.005). The PSI protocol matched the hashed join exactly on 30 pairs (~384 bytes, 0.046 s per identifier).", C.brand]].map(([h, txt, c], k) => (
           <Pop key={`x${k}${i}`} x={60 + k * 310} y={90} delay={k * 0.3}>
             <rect width={290} height={250} rx={14} fill={C.raised} stroke={c} strokeWidth={2} />
             <T x={18} y={38} s={16} w={700} c={c}>{h}</T>
@@ -951,7 +951,7 @@ export function FihResultScene({ i }: { i: number }) {
             return <g key={`n${k}${i}`}><line x1={x} y1={y} x2={x2} y2={y2} stroke={C.line} strokeWidth={2} /><Pop x={x} y={y} delay={k * 0.08}><circle r={10} fill={F5[bk].c} /></Pop></g>;
           })}
           <T x={150} y={126} s={26} w={700} a="middle">40 rings</T>
-          <T x={150} y={232} s={12} a="middle" c={C.muted}>span 2+ banks · largest 48 accounts</T>
+          <T x={150} y={232} s={12} a="middle" c={C.muted}>span 2+ banks · largest 29 accounts</T>
           <T x={150} y={256} s={11} a="middle" c={C.muted}>each bank sees only its own count</T>
         </g>
       </Fade>

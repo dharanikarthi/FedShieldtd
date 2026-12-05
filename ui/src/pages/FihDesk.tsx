@@ -64,7 +64,7 @@ export default function FihDesk() {
               <span className="ml-auto text-[11px] text-ink-muted">j / k to move</span>
             </div>
             <div className="inline-flex w-full rounded-md border border-line overflow-hidden text-[11px]" role="tablist">
-              {([["T4", "Today · 31 Dec 2025"], ["T3", "Backtest · 30 Jun 2025"]] as const).map(([k, l]) => (
+              {([["T4", "Today · 31 Dec 2025"], ["T3", "Backtest · 31 May 2025"]] as const).map(([k, l]) => (
                 <button key={k} onClick={() => setSnap(k)} className={`flex-1 px-2 py-1 ${snap === k ? "bg-brand text-white" : "hover:bg-raised"}`}>{l}</button>))}
             </div>
             <div className="grid grid-cols-3 gap-1.5 text-center">
@@ -165,7 +165,7 @@ function Case({ id, snap, short, actions, history, onAction }: { id: string; sna
             </table>)}
           {tab === "truth" && (
             <div className="text-sm space-y-2">
-              <p className="text-xs text-ink-muted">Backtest only: what happened in the 6 months after 30 Jun 2025. An officer would not see this live.</p>
+              <p className="text-xs text-ink-muted">Backtest only: mule flags from 90 days before to 120 days after 31 May 2025. An officer would not see this live.</p>
               <div className={`inline-block px-3 py-1.5 rounded-md ${d.outcome ? "bg-critical/10 text-critical" : "bg-good/10 text-good"}`}>{d.outcome ? "Flagged as a mule between Jul and Dec 2025" : "Not flagged within 6 months"}</div>
             </div>)}
         </div>

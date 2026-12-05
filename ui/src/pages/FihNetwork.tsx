@@ -21,7 +21,7 @@ export default function FihNetwork() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Stat label="Member banks" value={banks.length} sub="FIH26 network · synthetic data" />
         <Stat label="Accounts scored today" value={tot("accounts_T4")} sub="31 Dec 2025, all members" />
-        <Stat label="Backtest mules" value={tot("mules_T3")} sub="flagged Jul–Dec 2025" />
+        <Stat label="Backtest mules" value={tot("mules_T3")} sub="flagged Mar–Sep 2025" />
         <Stat label="PSI check" value={demo ? (demo.all_identical ? "identical" : "MISMATCH") : "—"}
           sub={demo ? `${demo.pairs} bank pairs · ${Math.round(demo.bytes_per_item)} bytes per ID` : "not run"} />
       </div>

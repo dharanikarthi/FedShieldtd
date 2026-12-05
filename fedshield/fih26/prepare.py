@@ -2,7 +2,10 @@
 from each trained model; per-bank thresholds from each bank's own validation slice; per-bank typical values;
 feature rows for the top alerts (for reason codes); and one summary.json with the evaluation results.
 
-    python -m fedshield.fih26.prepare [--contract DIR] [--models DIR] [--top 3000]
+    python -m fedshield.fih26.prepare [--contract DIR] [--models DIR] [--top 3000] [--today T5]
+
+--today names the contract snapshot served as "today" (key T4 in the app, 31 Dec 2025). The v2 contract has two
+scored dates, T5 (31 Dec 2025) and T6 (31 Mar 2026); T5 is the same calendar date as the v1 contract's T4.
 
 Reads the frozen contract (never rebuilds features) and the models saved by the FIH26 NB1/NB2/NB3 runs.
 """
@@ -72,7 +75,7 @@ def metrics_table(models_dir):
     return out
 
 
-def main(contract=FIH26_CONTRACT, models_dir=FIH26_MODELS, out=FIH26_SERVE, top=3000):
+def main(contract=FIH26_CONTRACT, models_dir=FIH26_MODELS, out=FIH26_SERVE, top=3000, today="T4"):
     contract, models_dir, out = Path(contract), Path(models_dir), Path(out)
     out.mkdir(parents=True, exist_ok=True); (out / "models").mkdir(exist_ok=True)
     M = {}
@@ -82,6 +85,10 @@ def main(contract=FIH26_CONTRACT, models_dir=FIH26_MODELS, out=FIH26_SERVE, top=
             M[name] = pickle.load(open(p, "rb")); shutil.copy(p, out / "models" / f"{name}.pkl")
     assert "F" in M, f"federated model not found under {models_dir}/nb23/models"
     df = load(contract, "is_val or is_holdout or is_test")
+    if today != "T4":   # serve one scored date as "today" (key T4); other scored dates are not served
+        df["snap"] = df.snap.astype(str)
+        df = df[~df.is_test | (df.snap == today)].copy()
+        df.loc[df.snap == today, "snap"] = "T4"
     print("rows", len(df), "models", list(M), flush=True)
     for k, m in M.items():
         df[f"score_{k}"] = predict(m, df).astype("float32")
@@ -135,4 +142,5 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--contract", default=str(FIH26_CONTRACT)); a.add_argument("--models", default=str(FIH26_MODELS))
     a.add_argument("--out", default=str(FIH26_SERVE)); a.add_argument("--top", type=int, default=3000)
-    x = a.parse_args(); main(x.contract, x.models, x.out, x.top)
+    a.add_argument("--today", default="T4", help="contract snapshot served as today (T4 for the v1 contract, T5 for v2)")
+    x = a.parse_args(); main(x.contract, x.models, x.out, x.top, x.today)

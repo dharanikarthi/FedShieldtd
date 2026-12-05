@@ -37,6 +37,24 @@ export function RbiLogo({ height = 30, dark = false }: { height?: number; dark?:
   );
 }
 
+/** Logo slot for an existing system/organisation: shows ui/public/logos/<file> when present (official artwork,
+ *  dropped in by the team), otherwise a neutral text badge. Nominative use only (naming the system we'd run on). */
+export function LogoSlot({ file, label, sub, color = "var(--c-brand)", height = 28 }: { file: string; label: string; sub?: string; color?: string; height?: number }) {
+  const [img, setImg] = useState(true);
+  return (
+    <span className="inline-flex items-center gap-2">
+      {img ? (
+        <span className="inline-flex items-center rounded-md bg-white" style={{ padding: "3px 6px", boxShadow: "inset 0 0 0 1px var(--c-line)" }}>
+          <img src={`/logos/${file}`} alt={label} style={{ height, width: "auto", display: "block" }} onError={() => setImg(false)} />
+        </span>
+      ) : (
+        <span className="inline-grid place-items-center rounded-md px-2 font-bold tracking-wide text-white" style={{ height, background: color, fontSize: height * 0.42 }}>{label}</span>
+      )}
+      {sub && <span className="text-[11px] leading-tight text-ink-2">{sub}</span>}
+    </span>
+  );
+}
+
 /** Partner strip: consortium + RBI. */
 export function PartnerStrip({ dark = false, net = "nfpc", compact = false }: { dark?: boolean; net?: string; compact?: boolean }) {
   const sub = dark ? "text-white/60" : "text-ink-muted";

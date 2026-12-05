@@ -28,7 +28,7 @@ const NETS: Record<string, Net> = {
     { id: "BNK_1HVW7FN4W8", n: "Sahyadri", g: 312 }, { id: "BNK_39NSYXAQ6V", n: "Meridian", g: 248 },
     { id: "BNK_3KC40AK69X", n: "Unnati", g: 96 }, { id: "BNK_0D317PCJEW", n: "Deccan", g: 21 }, { id: "BNK_1DKTCR5W5B", n: "Swift", g: 173 }],
     [4817, 9203, 6150, 2741, 7388, 5012, 3569, 8124, 1977, 6630],
-    { bad: 3, badWhy: "peer score 0.004", badMode: "gate2", drop: 4, quorum: "3 of 5", rounds: 300, agree: [0.96, 0.95, 0.93, 0, 0.91],
+    { bad: 3, badWhy: "peer score 0.053", badMode: "gate2", drop: 4, quorum: "3 of 5", rounds: 300, agree: [0.96, 0.95, 0.93, 0, 0.91],
       okNote: { i: 4, text: "✓ ok · sessions: declared missing" } }),
 };
 let N: Net = NETS.nfpc;
@@ -42,7 +42,7 @@ const STEPS: Step[] = [
     d: () => <>Every bank runs the current shared model on its <b>own</b> accounts and measures how wrong it is, summed per feature bin. Example bin: <i>"payees shared with earlier mules ≥ 2"</i>. {N.B.map((b, i) => <span key={b.id}>{i ? (i === N.B.length - 1 ? " and " : ", ") : ""}{b.n}'s sum is {b.g}</span>)}. <b>No account leaves the bank</b>; only these sums will, and only masked.</> },
   { k: "quality", tag: "before joining", t: "Quality gate",
     d: () => N.key === "fih26"
-      ? <>Before a bank's numbers are used, it checks its own table against the shared <b>FIH26 feature contract v1</b>: 147 features, valid ranges, expected missing rates. In the real run all five banks passed. <b>Swift</b> has no app-session data at all: that block is <b>declared missing</b> in the contract, so Swift still joins and the model learns to work without it. A feed that breaks the contract (e.g. balances in paise instead of rupees) would sit out until fixed.</>
+      ? <>Before a bank's numbers are used, it checks its own table against the shared <b>FIH26 feature contract v1</b>: 138 features, valid ranges, expected missing rates. In the real run all five banks passed. <b>Swift</b> has no app-session data at all: that block is <b>declared missing</b> in the contract, so Swift still joins and the model learns to work without it. A feed that breaks the contract (e.g. balances in paise instead of rupees) would sit out until fixed.</>
       : <>Before a bank's numbers are used, it checks its own table against the shared <b>feature contract</b>: same features, valid ranges, expected missing rates. Example: Banyan sends balances in <b>paise instead of rupees</b> (100× too large). The check fails and Banyan sits out until it fixes the feed, so one broken feed can't spoil everyone's model.</> },
   { k: "byz", tag: "every round", t: "Byzantine gates",
     d: () => N.key === "fih26"
@@ -136,7 +136,7 @@ function Local({ t }: { t: number }) {
 function Quality({ t }: { t: number }) {
   return <>
     <Links dim={t > 4 && N.badMode === "quality" ? [N.bad] : []} />
-    <Agg line={N.badMode === "quality" ? (t > 4 ? "uses Aster + Cedar this round" : "feature contract: names · ranges · missing") : (t > 5.6 ? "all 5 feeds pass contract v1" : "contract v1: 147 features · ranges · missing")} color={N.badMode !== "quality" && t > 5.6 ? GREEN : undefined} />
+    <Agg line={N.badMode === "quality" ? (t > 4 ? "uses Aster + Cedar this round" : "feature contract: names · ranges · missing") : (t > 5.6 ? "all 5 feeds pass contract v1" : "contract v1: 138 features · ranges · missing")} color={N.badMode !== "quality" && t > 5.6 ? GREEN : undefined} />
     {N.B.map((_, i) => {
       const step = N.B.length > 3 ? 1.0 : 1.1, a = 0.4 + i * step, p = POS[i], u = seg(t, a, a + 0.9), doneI = t > a + 0.9, bad = N.badMode === "quality" && i === N.bad;
       const shake = bad && doneI && t < a + 1.6 ? Math.sin(t * 60) * 4 : 0;

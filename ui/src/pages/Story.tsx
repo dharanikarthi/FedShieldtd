@@ -49,7 +49,7 @@ function FihStory() {
       {
         key: "today", title: "2 · What exists today", sub: "Rules, single-bank models, late reporting", body: (
           <Page k="Existing approach" t="Today's three defences, and the wall between banks"
-            say={"A small co-op like Deccan has 36 mules to learn from on the holdout date. FedShield removes the wall: banks learn from each other's mules without sharing customers."}>
+            say={"A small co-op like Deccan has 49 mules on the holdout date. FedShield removes the wall: banks learn from each other's mules without sharing customers."}>
             <Scene vb="0 0 1000 420" steps={TODAY_STEPS} ms={3800} render={(i) => <TodayScene i={i} />} />
           </Page>),
       },
@@ -63,7 +63,7 @@ function FihStory() {
       {
         key: "local", title: "4 · Local training", sub: "Five feeds → as-of-T features → one model per bank", body: (
           <Page k="Inside each bank" t="Score every account as of a date, 6 months ahead" links={[["/data-processing", "Data processing"], ["/feature-store", "Feature store"]]}
-            say={"Everything is frozen at a date: features see only the past, the label is the next six months. Alone, the banks reach 0.002 to 0.189 PR-AUC. That is the ceiling federation has to break."}>
+            say={"Everything is frozen at a date: features see only the past, the label is a mule flag around the date (90 days before to 120 days after). Alone, the banks reach 0.034 to 0.257 PR-AUC. That is the ceiling federation has to break."}>
             <Scene vb="0 0 1000 420" steps={FIH_LOCAL_STEPS} ms={4600} render={(i) => <FihLocalScene i={i} />} />
           </Page>),
       },
@@ -75,9 +75,9 @@ function FihStory() {
           </Page>),
       },
       {
-        key: "impact", title: "6 · Results and decisions", sub: "3 of 5 banks gain; exceptions shown", body: (
-          <Page k="Impact" t="Better at three banks, honest about two, and rings only the network can see" links={[["/fih26/results", "Full results"], ["/supervision", "Supervisory view"]]}
-            say={"Three of five banks clearly gain and match the pooled model. Deccan is too small to call; Swift is slightly lower on PR-AUC but higher on ROC-AUC. Today the network raises about 2,000 alerts and the supervisor sees 40 cross-bank rings."}>
+        key: "impact", title: "6 · Results and decisions", sub: "All 5 banks ahead, 2 clearly; exceptions shown", body: (
+          <Page k="Impact" t="Ahead at all five banks, clearly at two, and rings only the network can see" links={[["/fih26/results", "Full results"], ["/supervision", "Supervisory view"]]}
+            say={"FedShield is ahead of working alone at all five banks and closes 70% of the gap to pooling; the gain is clear at Meridian and Swift, Sahyadri and Unnati just miss significance, and Deccan is too small to call. Today the network raises about 2,600 alerts and the supervisor sees 40 cross-bank rings."}>
             <Scene vb="0 0 1000 430" steps={FIH_RESULT_STEPS} ms={4800} render={(i) => <FihResultScene i={i} />} />
           </Page>),
       },
