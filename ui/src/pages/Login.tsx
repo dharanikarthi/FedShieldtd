@@ -21,8 +21,8 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
   const [err, setErr] = useState<string>();
   const [busy, setBusy] = useState(false);
   // which member network the bank logins belong to: the NFPC demo (3 banks) or the FIH26 network (5 banks)
-  const [net, setNet] = useState<"nfpc" | "fih26">(() => (localStorage.getItem("fedshield.net") as any) || "nfpc");
-  useEffect(() => { try { localStorage.setItem("fedshield.net", net); } catch { /* private mode */ } }, [net]);
+  const [net, setNet] = useState<"nfpc" | "fih26">(() => (localStorage.getItem("fedshield.network") as any) || "fih26");
+  useEffect(() => { try { localStorage.setItem("fedshield.network", net); } catch { /* private mode */ } }, [net]);
   useEffect(() => { get<Persona[]>("/personas").then(setPs).catch((e) => setErr(String(e.message))); }, []);
 
   useEffect(() => {
@@ -85,13 +85,13 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
       </aside>
 
       {/* Sign-in panel */}
-      <main className="flex flex-col p-6 md:px-10 md:py-7 bg-page min-h-0 overflow-y-auto">
+      <main className="flex flex-col p-5 md:px-10 md:py-5 bg-page min-h-0 overflow-y-auto lg:overflow-hidden">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 lg:invisible"><Logo /><span className="font-semibold">FedShield</span></div>
           <div className="hidden md:block ml-auto mr-3"><PartnerStrip net={net} compact /></div>
           <button className="btn text-xs px-2" onClick={toggleTheme} aria-label="Toggle theme"><Icon name={theme === "light" ? "moon" : "sun"} /></button>
         </div>
-        <div className="flex-1 flex flex-col justify-center max-w-2xl w-full mx-auto py-2">
+        <div className="flex-1 min-h-0 flex flex-col justify-center max-w-2xl w-full mx-auto py-1">
           <h2 className="text-2xl font-semibold tracking-tight">Choose a role</h2>
           <p className="text-ink-2 text-sm mt-1">Each role sees a different, server-enforced slice of the system.</p>
           <details className="mt-3 text-xs text-ink-2">
@@ -101,23 +101,23 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
           </details>
           {err && !ps.length && <div className="card p-3 mt-4 text-sm text-critical">API unreachable: {err}</div>}
 
-          <div className="mt-4 inline-flex rounded-lg border border-line p-0.5 bg-surface text-sm self-start" role="tablist" aria-label="Member network">
-            {([["nfpc", "NFPC demo · 3 banks"], ["fih26", "FIH26 network · 5 banks"]] as const).map(([k, l]) => (
+          <div className="mt-3 inline-flex rounded-lg border border-line p-0.5 bg-surface text-sm self-start" role="tablist" aria-label="Member network">
+            {([["fih26", "FIH26 network · 5 banks"], ["nfpc", "NFPC demo · 3 banks"]] as const).map(([k, l]) => (
               <button key={k} role="tab" aria-selected={net === k} onClick={() => { setNet(k); setSel(null); }}
                 className={`px-3 py-1 rounded-md transition-colors ${net === k ? "bg-brand text-white" : "text-ink-2 hover:text-ink"}`}>{l}</button>
             ))}
           </div>
 
-          <div className="mt-3 space-y-3">
+          <div className="mt-3 grid sm:grid-cols-2 gap-x-3 gap-y-2.5">
             {GROUPS.map((g) => {
               const items = ps.filter((p) => p.role === g.role && (p.dataset ?? "nfpc") === net);
               if (!items.length) return null;
               return (
-                <div key={g.role}>
-                  <div className="flex items-center gap-2 mb-2">
+                <div key={g.role} className={g.role === "bank" ? "sm:col-span-2" : "min-w-0"}>
+                  <div className="flex items-center gap-2 mb-1.5 min-w-0">
                     <Icon name={g.icon} className="text-ink-muted" />
                     <span className="text-sm font-medium">{g.title}</span>
-                    <span className="text-xs text-ink-muted">· {g.d}</span>
+                    <span className="text-xs text-ink-muted truncate">· {g.role === "bank" ? g.d : g.d.split(";")[0]}</span>
                   </div>
                   <div className={`grid gap-2 ${g.role === "bank" ? (net === "fih26" ? "sm:grid-cols-2 md:grid-cols-3" : "sm:grid-cols-3") : "sm:grid-cols-1"}`}>
                     {items.map((p) => {
@@ -125,7 +125,7 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
                       const b = p.bank ? BANKS[p.bank] : null;
                       return (
                         <button key={p.user} onClick={() => setSel(p)} aria-pressed={on}
-                          className={`card relative text-left px-4 py-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-axis ${on ? "ring-2 ring-brand border-brand bg-brand/10 shadow-md -translate-y-0.5" : ""}`}>
+                          className={`card relative text-left px-3.5 py-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-axis ${on ? "ring-2 ring-brand border-brand bg-brand/10 shadow-md -translate-y-0.5" : ""}`}>
                           {on && <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-brand text-white grid place-items-center" style={{ animation: "fadein .2s ease both" }}><Icon name="check" size={12} /></span>}
                           {b ? (
                             <>
@@ -136,14 +136,12 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
                                   <div className="text-[11px] text-ink-muted">{b.kind}</div>
                                 </div>
                               </div>
-                              <div className="text-[11px] text-ink-2 mt-2">{b.city} · {b.tier}</div>
-                              <div className="text-[11px] text-ink-muted mt-0.5">Fraud risk officer · <span className="font-mono">{p.user}</span></div>
+                              <div className="text-[11px] text-ink-muted mt-1.5 truncate">Fraud risk officer · <span className="font-mono">{p.user}</span></div>
                             </>
                           ) : (
                             <div className="flex items-center gap-2.5">
                               {p.role === "admin" ? <ConsortiumMark size={30} n={net === "fih26" ? 5 : 3} /> : p.role === "rbi" ? <RbiLogo height={26} /> : <span className="w-2.5 h-2.5 rounded-full" style={{ background: accent(p) }} />}
-                              <span className="font-medium text-sm">{p.name}</span>
-                              <span className="text-[11px] text-ink-muted font-mono ml-auto">{p.user}</span>
+                              <span className="font-medium text-sm truncate">{p.name.split(" · ")[0]}</span>
                             </div>
                           )}
                         </button>
@@ -156,7 +154,7 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
           </div>
 
           {/* fixed-height action bar: choosing a role swaps its content, so the page never grows */}
-          <div className={`card sticky bottom-0 z-10 mt-3 px-4 py-3 h-[124px] flex flex-col transition-colors shadow-lg ${sel ? "border-brand ring-1 ring-brand/40" : ""}`}>
+          <div className={`card sticky bottom-0 z-10 mt-3 px-4 py-2.5 h-[122px] shrink-0 flex flex-col transition-colors shadow-lg ${sel ? "border-brand ring-1 ring-brand/40" : ""}`}>
             {sel ? (
               <div key={sel.user} className="flex flex-col h-full" style={{ animation: "fadein .25s ease both" }}>
                 <div className="grid grid-cols-2 gap-4 flex-1 min-h-0 overflow-hidden">

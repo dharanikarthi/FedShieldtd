@@ -32,6 +32,7 @@ def login(page, persona):
     page.goto(BASE + "/")
     page.evaluate("localStorage.clear()")
     page.goto(BASE + "/")
+    page.get_by_role("tab", name=__import__("re").compile("NFPC demo")).click()   # the login page opens on FIH26
     page.get_by_role("button", name=persona).first.click()
     page.get_by_role("button", name=__import__("re").compile("^Sign in as")).click()
     page.wait_for_selector("main", timeout=10000)
