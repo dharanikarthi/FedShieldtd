@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BANK_COLOR, bn, get, post, wsUrl } from "../api";
+import { BANK_COLOR, bn, get, post, session, wsUrl } from "../api";
 import { axis, tooltipStyle } from "../components/ui";
 import FedStory, { FED_STEPS } from "../components/FedStory";
 
@@ -8,7 +8,7 @@ type Ev = Record<string, any>;
 
 export default function Pipeline() {
   const [ds, setDs] = useState<{ registered: string[]; available: Record<string, boolean> }>();
-  const [cfg, setCfg] = useState({ dataset: "nfpc", attack: "", n_trees: 40 });
+  const [cfg, setCfg] = useState({ dataset: session()?.dataset === "fih26" ? "fih26" : "nfpc", attack: "", n_trees: 40 });
   const [events, setEvents] = useState<Ev[]>([]);
   const [err, setErr] = useState<string>();
   const [step, setStep] = useState(0);

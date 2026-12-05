@@ -13,6 +13,12 @@ AML_DIR = Path(os.environ.get("FEDSHIELD_AML_DIR", DATA / "archive (2)"))
 BAF_DIR = Path(os.environ.get("FEDSHIELD_BAF_DIR", DATA / "archive (3)"))
 PAYSIM_FILE = Path(os.environ.get("FEDSHIELD_PAYSIM_FILE", DATA / "archive (4)" / "PS_20174392719_1491204439457_log.csv"))
 
+# FIH26 (RBIH FinTech Hackathon 2026, 5 synthetic banks): the frozen feature contract built in the
+# FIH26 workflow and the serving artefacts made from it by `python -m fedshield.fih26.prepare`
+FIH26_CONTRACT = Path(os.environ.get("FEDSHIELD_FIH26_CONTRACT", "D:/datasets/work/win/full/shared/v1"))
+FIH26_MODELS = Path(os.environ.get("FEDSHIELD_FIH26_MODELS", "D:/datasets/work/win/full"))
+FIH26_SERVE = WORK / "fih26"
+
 NFPC_SHARDS = WORK / "nfpc" / "shards"     # per-account-range transaction shards
 NFPC_FEATS = WORK / "nfpc" / "features.parquet"
 AML_WORK = WORK / "aml"

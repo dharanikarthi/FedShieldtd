@@ -20,7 +20,13 @@ write_files:
       SECRET=$(cat /opt/fedshield/secret 2>/dev/null || (head -c 48 /dev/urandom | base64 | tr -d '\n' | tee /opt/fedshield/secret))
       CKEY=$(cat /opt/fedshield/consortium_key 2>/dev/null || (head -c 32 /dev/urandom | base64 | tr -d '\n' | tee /opt/fedshield/consortium_key))
       docker rm -f fedshield caddy 2>/dev/null || true
-      docker run -d --name fedshield --restart unless-stopped -p 127.0.0.1:7860:7860 -e FEDSHIELD_SECRET="$SECRET" -e FEDSHIELD_CONSORTIUM_KEY="$CKEY" -e FEDSHIELD_ENV=production fedshield
+      # optional FIH26 serving files (not in git or the release; copied to the VM by hand): /opt/fedshield/fih26/{serve,contract}
+      FIH=""
+      if [ -d /opt/fedshield/fih26/serve ]; then
+        chown -R 1000:1000 /opt/fedshield/fih26
+        FIH="-v /opt/fedshield/fih26/serve:/app/work/fih26 -v /opt/fedshield/fih26/contract:/app/fih26_contract:ro -e FEDSHIELD_FIH26_CONTRACT=/app/fih26_contract"
+      fi
+      docker run -d --name fedshield --restart unless-stopped -p 127.0.0.1:7860:7860 $FIH -e FEDSHIELD_SECRET="$SECRET" -e FEDSHIELD_CONSORTIUM_KEY="$CKEY" -e FEDSHIELD_ENV=production fedshield
       docker volume create caddy_data >/dev/null
       docker run -d --name caddy --restart unless-stopped --network host -v caddy_data:/data \
         caddy:2 caddy reverse-proxy --from "$FQDN" --to localhost:7860

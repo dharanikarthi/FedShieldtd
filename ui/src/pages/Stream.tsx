@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Stat } from "../components/ui";
 import { BANK_COLOR, bn, session, wsUrl } from "../api";
 
+
 type Ev = {
   t: number; bank: string; account: string; cp: string; dir: "in" | "out"; amount: number; channel: string;
   score: number; threshold: number; decision: string; reasons: string; is_fraud: number;
@@ -71,7 +72,7 @@ export default function Stream() {
           </div></>}
         <span className="text-[11px] text-ink-muted ml-auto max-w-[620px] leading-snug text-right">
           {bankView
-            ? <>Real NFPC transactions of <b>{myBank}</b>'s own held-out customers, each checked against the account's FedShield risk. The other side of each payment is outside {myBank} and appears only as a hashed counterparty. Other banks' transactions never reach this screen.</>
+            ? <>Real {session()?.dataset === "fih26" ? "FIH26 transactions (Jul–Sep 2025, after the holdout date)" : "NFPC transactions"} of <b>{myBank}</b>'s own held-out customers, each checked against the account's FedShield risk. The other side of each payment is outside {myBank} and appears only as a hashed counterparty. Other banks' transactions never reach this screen.</>
             : "Transactions stay inside each bank. The network operator and RBI see counts per bank only."}
         </span>
       </div>
@@ -121,7 +122,7 @@ export default function Stream() {
                   <div className="flex items-center"><span className="font-mono">{a}</span><span className="ml-auto font-semibold text-critical">{Math.round(h.score * 100)}%</span></div>
                   <div className="text-ink-muted mt-0.5">{h.out} payment{h.out === 1 ? "" : "s"} out stopped · {inr(h.amount)}</div>
                   <div className="text-ink-2 mt-0.5 truncate" title={h.reasons}>{h.reasons}</div>
-                  <div className={`mt-1 text-[10px] font-medium ${h.mule ? "text-good" : "text-ink-muted"}`}>{h.mule ? "✓ confirmed mule in NFPC labels" : "not a labelled mule (false alert)"}</div>
+                  <div className={`mt-1 text-[10px] font-medium ${h.mule ? "text-good" : "text-ink-muted"}`}>{h.mule ? `✓ confirmed mule in ${session()?.dataset === "fih26" ? "FIH26" : "NFPC"} labels` : "not a labelled mule (false alert)"}</div>
                 </div>))}
               {!heldList.length && <div className="text-xs text-ink-muted">None yet.</div>}
             </div>

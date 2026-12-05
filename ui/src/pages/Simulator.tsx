@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { BANKS, BANK_COLOR, bn, get, inr } from "../api";
+import { BANKS, BANK_COLOR, bn, get, inr, session } from "../api";
 import { Icon } from "../components/icons";
 
 type Hop = { bank: string; account: string; kind?: string; local_score: number; local_threshold: number; fed_score: number; fed_threshold: number; typology?: string };
 type Sc = { key: string; name: string; victim: string; amount: number; story: string; minutes: number[]; cashout: number };
 
 const GOLDEN = 60;
-const W = 1000, H = 210;
+const W = 1000, H = 250;
 const KIND_LABEL: Record<string, string> = { rescued: "caught only with FedShield", both: "caught by both", neither: "caught by neither", local_only: "caught only alone" };
 
 /** Where the money is at minute t, and whether this lane stopped it. */
@@ -23,8 +23,8 @@ function laneState(hops: Hop[], sc: Sc, mode: "local" | "fed", t: number) {
 }
 
 function nodeXY(i: number, n: number) {
-  const x = 70 + (i / (n - 1)) * (W - 140);
-  const y = H / 2 + (i % 2 === 0 ? 18 : -22) * (i === 0 || i === n - 1 ? 0 : 1);
+  const x = 80 + (i / (n - 1)) * (W - 160);
+  const y = H / 2 + 22 + (i % 2 === 0 ? 16 : -16) * (i === 0 || i === n - 1 ? 0 : 1);
   return [x, y];
 }
 
@@ -32,11 +32,11 @@ function Map({ hops, sc, mode, t, sel, onSel }: { hops: Hop[]; sc: Sc; mode: "lo
   const st = laneState(hops, sc, mode, t);
   const n = hops.length + 2;
   const pts = Array.from({ length: n }, (_, i) => nodeXY(i, n));
-  const path = (i: number) => { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1]; return `M${x1},${y1} Q${(x1 + x2) / 2},${Math.min(y1, y2) - 46} ${x2},${y2}`; };
+  const path = (i: number) => { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1]; return `M${x1},${y1} Q${(x1 + x2) / 2},${Math.min(y1, y2) - 60} ${x2},${y2}`; };
   // coin position on the current segment (quadratic bezier)
   const coin = (() => {
     const i = Math.min(st.seg, n - 2), f = st.seg >= n - 1 ? 1 : st.frac;
-    const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], cx = (x1 + x2) / 2, cy = Math.min(y1, y2) - 46;
+    const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], cx = (x1 + x2) / 2, cy = Math.min(y1, y2) - 60;
     const u = 1 - f;
     return st.seg >= (st.stopAt >= 0 ? st.stopAt + 1 : n - 1) ? pts[st.stopAt >= 0 ? st.stopAt + 1 : n - 1] : [u * u * x1 + 2 * u * f * cx + f * f * x2, u * u * y1 + 2 * u * f * cy + f * f * y2];
   })();
@@ -46,12 +46,12 @@ function Map({ hops, sc, mode, t, sel, onSel }: { hops: Hop[]; sc: Sc; mode: "lo
     <div className={`card p-3 flex flex-col min-h-0 transition-shadow duration-500 ${st.stopped ? "shadow-[0_0_0_2px_#12a15066]" : st.cashed ? "shadow-[0_0_0_2px_#d03b3b66]" : ""}`}>
       <div className="flex items-start gap-3">
         <div>
-          <div className="font-semibold text-sm">{fed ? "With FedShield" : "Today: each bank alone"}</div>
+          <div className="font-semibold text-base">{fed ? "With FedShield" : "Today: each bank alone"}</div>
           <div className="text-[11px] text-ink-muted">{fed ? "Same banks, same accounts; each model has learned from the whole network" : "Each bank's own model, trained only on its own accounts"}</div>
         </div>
         <div className="ml-auto text-right">
-          {st.stopped && <div className="text-good font-semibold" style={{ animation: "fadein .4s ease both" }}>Frozen at minute {st.at} · {inr(sc.amount)} saved</div>}
-          {st.cashed && <div className="text-critical font-semibold" style={{ animation: "fadein .4s ease both" }}>Cashed out at minute {sc.cashout} · {inr(sc.amount)} lost</div>}
+          {st.stopped && <div className="text-good font-semibold text-base" style={{ animation: "fadein .4s ease both" }}>Frozen at minute {st.at} · {inr(sc.amount)} saved</div>}
+          {st.cashed && <div className="text-critical font-semibold text-base" style={{ animation: "fadein .4s ease both" }}>Cashed out at minute {sc.cashout} · {inr(sc.amount)} lost</div>}
           {!st.stopped && !st.cashed && <div className="text-ink-2 text-sm tabular-nums">{t > 0 ? `money moving · minute ${Math.floor(t)}` : "waiting"}</div>}
         </div>
       </div>
@@ -77,31 +77,31 @@ function Map({ hops, sc, mode, t, sel, onSel }: { hops: Hop[]; sc: Sc; mode: "lo
           const score = h ? (fed ? h.fed_score : h.local_score) : 0;
           const thr = h ? (fed ? h.fed_threshold : h.local_threshold) : 1;
           const flag = h && reached && score >= thr;
-          const r = 26, c = 2 * Math.PI * (r + 7);
+          const r = 36, c = 2 * Math.PI * (r + 8);
           const freezeHere = st.stopped && i === st.stopAt + 1;
           return (
             <g key={i} transform={`translate(${x},${y})`} onClick={() => isHop && onSel(i - 1)} style={{ cursor: isHop ? "pointer" : "default" }}>
               {freezeHere && <circle r={r + 22} fill={`url(#g${mode})`} style={{ animation: "burst 1.2s ease-out infinite" }} />}
               {i === n - 1 && st.cashed && <circle r={r + 22} fill="#d03b3b33" style={{ animation: "burst 1s ease-out infinite" }} />}
               <circle r={r} fill="var(--c-surface)" stroke={isHop ? BANK_COLOR[h!.bank] ?? "#888" : "var(--c-axis)"} strokeWidth={sel === i - 1 && isHop ? 5 : 3} opacity={reached || i === 0 ? 1 : .45} />
-              {isHop && <circle r={r + 7} fill="none" stroke="var(--c-line)" strokeWidth={4} />}
-              {isHop && reached && <circle r={r + 7} fill="none" stroke={flag ? "#d03b3b" : "var(--c-muted)"} strokeWidth={4} strokeLinecap="round"
+              {isHop && <circle r={r + 8} fill="none" stroke="var(--c-line)" strokeWidth={5} />}
+              {isHop && reached && <circle r={r + 8} fill="none" stroke={flag ? "#d03b3b" : "var(--c-muted)"} strokeWidth={5} strokeLinecap="round"
                 strokeDasharray={`${c * score} ${c}`} transform="rotate(-90)" style={{ transition: "stroke-dasharray .8s ease" }} />}
-              {isHop && <line x1={0} y1={-(r + 3)} x2={0} y2={-(r + 11)} stroke="var(--c-ink)" strokeWidth={2} transform={`rotate(${thr * 360})`} />}
-              <text textAnchor="middle" y={5} fontSize={i === 0 || i === n - 1 ? 18 : 13} fontWeight={700} fill="var(--c-ink)">
+              {isHop && <line x1={0} y1={-(r + 3)} x2={0} y2={-(r + 13)} stroke="var(--c-ink)" strokeWidth={2.5} transform={`rotate(${thr * 360})`} />}
+              <text textAnchor="middle" y={6} fontSize={i === 0 || i === n - 1 ? 22 : 16} fontWeight={700} fill="var(--c-ink)">
                 {i === 0 ? "₹" : i === n - 1 ? "ATM" : BANKS[h!.bank]?.mono ?? "?"}</text>
-              <text textAnchor="middle" y={r + 26} fontSize={12} fill="var(--c-ink-2)">
+              <text textAnchor="middle" y={r + 30} fontSize={15} fontWeight={600} fill="var(--c-ink-2)">
                 {i === 0 ? sc.victim.split(",")[0] : i === n - 1 ? "cash-out" : `${bn(h!.bank, true)} · ${reached ? Math.round(score * 100) + "%" : "…"}`}</text>
-              {flag && !freezeHere && <text textAnchor="middle" y={-(r + 16)} fontSize={11} fontWeight={700} fill="#d03b3b" style={{ animation: "fadein .3s ease both" }}>FLAG</text>}
-              {freezeHere && <g style={{ animation: "stamp .5s cubic-bezier(.2,1.6,.4,1) both" }}><rect x={-44} y={-r - 44} width={88} height={22} rx={5} fill="#12a150" /><text textAnchor="middle" y={-r - 28} fontSize={12} fontWeight={800} fill="#fff">FROZEN</text></g>}
-              {i === n - 1 && st.cashed && <g style={{ animation: "stamp .5s cubic-bezier(.2,1.6,.4,1) both" }}><rect x={-50} y={-r - 44} width={100} height={22} rx={5} fill="#d03b3b" /><text textAnchor="middle" y={-r - 28} fontSize={12} fontWeight={800} fill="#fff">CASHED OUT</text></g>}
+              {flag && !freezeHere && <text textAnchor="middle" y={-(r + 20)} fontSize={13} fontWeight={700} fill="#d03b3b" style={{ animation: "fadein .3s ease both" }}>FLAG</text>}
+              {freezeHere && <g style={{ animation: "stamp .5s cubic-bezier(.2,1.6,.4,1) both" }}><rect x={-52} y={-r - 48} width={104} height={26} rx={6} fill="#12a150" /><text textAnchor="middle" y={-r - 30} fontSize={14} fontWeight={800} fill="#fff">FROZEN</text></g>}
+              {i === n - 1 && st.cashed && <g style={{ animation: "stamp .5s cubic-bezier(.2,1.6,.4,1) both" }}><rect x={-60} y={-r - 48} width={120} height={26} rx={6} fill="#d03b3b" /><text textAnchor="middle" y={-r - 30} fontSize={14} fontWeight={800} fill="#fff">CASHED OUT</text></g>}
             </g>
           );
         })}
         {t > 0 && !st.cashed && (
           <g transform={`translate(${coin[0]},${coin[1]})`}>
-            <circle r={13} fill={st.stopped ? "#12a150" : "#f2b705"} stroke="#fff" strokeWidth={2.5} style={{ filter: "drop-shadow(0 2px 4px rgba(0,0,0,.3))" }} />
-            <text textAnchor="middle" y={5} fontSize={13} fontWeight={800} fill="#3b2a00">₹</text>
+            <circle r={17} fill={st.stopped ? "#12a150" : "#f2b705"} stroke="#fff" strokeWidth={3} style={{ filter: "drop-shadow(0 2px 4px rgba(0,0,0,.3))" }} />
+            <text textAnchor="middle" y={6} fontSize={17} fontWeight={800} fill="#3b2a00">₹</text>
           </g>
         )}
       </svg>
@@ -150,7 +150,7 @@ export default function Simulator() {
   const [play, setPlay] = useState(false);
   const [auto, setAuto] = useState(true);
   const [count, setCount] = useState(0);
-  const [speed, setSpeed] = useState(4);
+  const [speed, setSpeed] = useState(8);
   const [sel, setSel] = useState<number | null>(null);
   const [guess, setGuess] = useState<number | null>(null);
   const [score, setScore] = useState({ right: 0, played: 0 });
@@ -165,9 +165,13 @@ export default function Simulator() {
     setPlay(false); setT(0); setSel(null); setGuess(null);
     get(`/simulator?scenario=${key}&seed=${seed}`).then((d) => {
       setHops(d.hops); setSc(d.scenario); setList(d.scenarios); setSum(d.summary);
-      setTimeout(() => setPlay(true), 2600);                     // a moment to make a guess first
     }).catch((e) => setErr(e.message));
   }, [key, seed]);
+  useEffect(() => {                                              // a moment to make a guess first, then play
+    if (!sc) return;
+    const id = window.setTimeout(() => setPlay(true), 1200);
+    return () => window.clearTimeout(id);
+  }, [sc]);
   useEffect(() => {
     if (!play || !sc) return;
     let last = performance.now();
@@ -187,13 +191,23 @@ export default function Simulator() {
     if (!finished) return;
     setSel(fedStop >= 0 ? fedStop : 0);
     if (guess != null) setScore((s) => ({ right: s.right + (guess === fedStop ? 1 : 0), played: s.played + 1 }));
-    setCount(14);
+    setCount(6);
   }, [finished]);
   useEffect(() => {
     if (!finished || !auto) return;
     if (count <= 0) { nextScenario(); return; }
     const id = setTimeout(() => setCount((c) => c - 1), 1000); return () => clearTimeout(id);
   }, [finished, auto, count]);
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement)?.tagName)) return;
+      if (e.key === "ArrowRight") { e.preventDefault(); nextScenario(); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); setT(0); setPlay(true); }
+      if (e.key === " ") { e.preventDefault(); setPlay((p) => !p); }
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  });
   const nextScenario = () => {
     const ks = list_.filter((x) => x.key !== "shuffle" && x.key !== key);
     setKey(ks[Math.floor(Math.random() * ks.length)].key); setSeed(Math.floor(Math.random() * 1e6));
@@ -210,14 +224,14 @@ export default function Simulator() {
     : { t: `FedShield froze it at minute ${F.at}, ${L.at! - F.at!} minutes before the bank alone (minute ${L.at}).`, c: "text-good" };
 
   return (
-    <div className="h-full flex flex-col gap-3 min-h-0 overflow-hidden">
+    <div className="h-full flex flex-col gap-2.5 min-h-0 overflow-hidden">
       {/* scam header */}
       <section className="card px-4 py-3 shrink-0">
         <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
           <div className="flex-1 min-w-[320px]" key={sc.key + seed} style={{ animation: "fadein .4s ease both" }}>
             <div className="label">{sc.victim}</div>
             <h2 className="font-semibold mt-0.5">{sc.name}: {inr(sc.amount)} through {hops.length} mule account{hops.length > 1 ? "s" : ""}</h2>
-            <p className="text-xs text-ink-2 mt-0.5 leading-relaxed line-clamp-2">{sc.story}</p>
+            <p className="text-xs text-ink-2 mt-0.5 leading-relaxed line-clamp-1" title={sc.story}>{sc.story}</p>
           </div>
           <div className="w-[300px]">
             <div className="flex items-baseline justify-between"><span className="label">Clock</span>
@@ -227,7 +241,7 @@ export default function Simulator() {
             <div className="flex gap-1.5 mt-1">
               <button className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 text-xs" onClick={() => { if (t >= end) setT(0); setPlay(!play); }}>
                 <Icon name="play" size={13} />{play ? "Pause" : t > 0 && t < end ? "Resume" : t >= end ? "Replay" : "Start now"}</button>
-              {[2, 4, 8].map((s) => <button key={s} onClick={() => setSpeed(s)} className={`btn text-xs px-2 ${speed === s ? "bg-raised border-ink-muted" : ""}`}>{s / 4}×</button>)}
+              {[4, 8, 16].map((s) => <button key={s} onClick={() => setSpeed(s)} className={`btn text-xs px-2 ${speed === s ? "bg-raised border-ink-muted" : ""}`}>{s / 8}×</button>)}
               <button className="btn text-xs px-2" onClick={nextScenario}>Next scam ⟶</button>
             </div>
           </div>
@@ -247,7 +261,7 @@ export default function Simulator() {
         </div>
       </section>
 
-      <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-3">
+      <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-3">
         <div className="min-h-0 grid grid-rows-2 gap-3">
           <Map hops={hops} sc={sc} mode="local" t={t} sel={sel} onSel={setSel} />
           <Map hops={hops} sc={sc} mode="fed" t={t} sel={sel} onSel={setSel} />
@@ -282,7 +296,7 @@ export default function Simulator() {
             </div>)}
         </div>
       </div>
-      <p className="text-[10.5px] text-ink-muted px-1 shrink-0">Every mule is a real held-out NFPC account with its real scores; story, amounts and timings are illustrative. These chains are picked to show FedShield catching mules. Across all {sum.test_mules} held-out mules: {sum.rescued} caught only with FedShield, {sum.both} by both, {sum.local_only} only by the bank alone, {sum.neither} by neither (see What it achieves).</p>
+      <p className="text-[10.5px] text-ink-muted px-1 shrink-0">Every mule is a real held-out {session()?.dataset === "fih26" ? "FIH26 account (holdout date 31-May-2025, mule flagged Mar–Sep 2025)" : "NFPC account"} with its real scores; story, amounts and timings are illustrative. These chains are picked to show FedShield catching mules. Across all {sum.test_mules} held-out mules: {sum.rescued} caught only with FedShield, {sum.both} by both, {sum.local_only} only by the bank alone, {sum.neither} by neither (see What it achieves).</p>
     </div>
   );
 }

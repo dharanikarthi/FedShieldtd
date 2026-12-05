@@ -790,3 +790,172 @@ export function ResultScene({ i }: { i: number }) {
     </g>
   );
 }
+
+// ================================================================== FIH26 network (5 banks). Numbers: FIH26 full run
+// (reports/stage1_validation.md, reports/stage2_results.md, work/fih26/summary.json, federation.json, clusters.json).
+const F5 = [
+  { n: "Sahyadri", k: "Public-sector", c: "#3987e5", acc: 445906, mules: 1120, L: 0.257, F: 0.267, FP: 0.267, R1: 0.276, aucL: 0.858, aucF: 0.875, t5L: 0.58, t5F: 0.59, lift: "+0.010 [−0.002, 0.021]", sig: false, alerts: 1017 },
+  { n: "Meridian", k: "Private", c: "#d95926", acc: 309327, mules: 953, L: 0.150, F: 0.163, FP: 0.160, R1: 0.159, aucL: 0.847, aucF: 0.854, t5L: 0.46, t5F: 0.48, lift: "+0.013 [0.002, 0.025]", sig: true, alerts: 870 },
+  { n: "Unnati SFB", k: "Small finance", c: "#199e70", acc: 123015, mules: 254, L: 0.057, F: 0.079, FP: 0.071, R1: 0.083, aucL: 0.765, aucF: 0.805, t5L: 0.37, t5F: 0.41, lift: "+0.022 [−0.002, 0.042]", sig: false, alerts: 174 },
+  { n: "Deccan UCB", k: "Urban co-op", c: "#9b59d0", acc: 56034, mules: 49, L: 0.034, F: 0.037, FP: 0.042, R1: 0.044, aucL: 0.772, aucF: 0.737, t5L: 0.35, t5F: 0.27, lift: "+0.003 [−0.044, 0.054]", sig: false, alerts: 29 },
+  { n: "Swift PB", k: "Payments", c: "#c2a000", acc: 123815, mules: 516, L: 0.230, F: 0.248, FP: 0.245, R1: 0.257, aucL: 0.862, aucF: 0.869, t5L: 0.59, t5F: 0.59, lift: "+0.018 [0.000, 0.034]", sig: true, alerts: 556 },
+];
+
+export const FIH_LOCAL_STEPS: SceneStep[] = [
+  { t: "Five banks, five different feeds", d: "Each bank has its own transaction partitions, customers, account snapshots and mule flags. Swift (payments bank) has no app-session data at all; Deccan (urban co-op) is small." },
+  { t: "Freeze time: score as of a date T", d: "Every feature uses only data strictly before T; the label is 'first flagged as a mule from 90 days before to 120 days after T'. Train on T1 30 Sep 2024 and T2 30 Nov 2024, test once on T3 31 May 2025, score T4 31 Dec 2025 (today)." },
+  { t: "138 label-free features, one contract", d: "Volumes, pass-through speed, counterparties, channels, timing, balances, devices, prior alerts, payee graph. Contract v1: 5.3 million account-dates, 9 of 9 checks passed; each ring sits in one fold, so no ring leaks across folds." },
+  { t: "Each bank trains its own model", d: "Gradient-boosted trees on the bank's own accounts only, tuned on its own validation fold. The holdout date is looked at exactly once." },
+  { t: "Alone, every bank hits a ceiling", d: "Holdout PR-AUC alone: Sahyadri 0.257, Meridian 0.150, Unnati 0.057, Deccan 0.034 (49 mules), Swift 0.230. Random guessing scores the mule rate, about 0.3%." },
+];
+
+export function FihLocalScene({ i }: { i: number }) {
+  const X = (k: number) => 110 + k * 195;
+  return (
+    <g>
+      {F5.map((b, k) => (
+        <g key={`b${k}`} transform={`translate(${X(k)},70)`}>
+          <rect x={-80} y={-30} width={160} height={60} rx={12} fill={C.surface} stroke={b.c} strokeWidth={2.5} />
+          <T x={0} y={-6} s={15} w={700} a="middle" c={b.c}>{b.n}</T>
+          <T x={0} y={14} s={11} a="middle" c={C.muted}>{b.k} bank</T>
+        </g>))}
+      <Fade on={i === 0}>
+        {F5.map((b, k) => (
+          <g key={`f${k}${i}`} transform={`translate(${X(k)},140)`}>
+            {["transactions", "customers · accounts", "mule flags", k === 4 ? "no sessions ✕" : "app sessions"].map((r, j) => (
+              <Pop key={j} x={0} y={j * 40} delay={0.15 * j + 0.1 * k}>
+                <rect x={-76} y={0} width={152} height={30} rx={6} fill={j === 3 && k === 4 ? "#fdecec" : C.raised} stroke={j === 3 && k === 4 ? C.red : C.line} />
+                <T x={0} y={20} s={12} a="middle" c={j === 3 && k === 4 ? C.red : C.ink}>{r}</T>
+              </Pop>))}
+            <T x={0} y={190} s={11} a="middle" c={C.muted}>{b.acc.toLocaleString("en-IN")} accounts</T>
+          </g>))}
+      </Fade>
+      <Fade on={i === 1}>
+        <g transform="translate(80,250)">
+          <line x1={0} y1={0} x2={840} y2={0} stroke={C.line} strokeWidth={5} strokeLinecap="round" />
+          {[["T1", "30 Sep 2024", "train", C.brand, 110], ["T2", "30 Nov 2024", "train", C.brand, 290], ["T3", "31 May 2025", "holdout (once)", "#d95926", 560], ["T4", "31 Dec 2025", "today: score", C.good, 800]].map(([t, dte, role, c, x], k) => (
+            <Pop key={`t${k}${i}`} x={x as number} y={0} delay={k * 0.3}>
+              <circle r={13} fill={c as string} />
+              <T x={0} y={-26} s={16} w={700} a="middle" c={c as string}>{t}</T>
+              <T x={0} y={36} s={12} a="middle">{dte}</T>
+              <T x={0} y={54} s={11} a="middle" c={C.muted}>{role}</T>
+            </Pop>))}
+          <path d="M560 -60 L760 -60" stroke="#d95926" strokeWidth={3} strokeDasharray="6 5" />
+          <T x={660} y={-70} s={12} w={600} a="middle" c="#d95926">label window: flagged Mar–Sep 2025</T>
+          <T x={420} y={110} s={13} a="middle" c={C.muted}>features use data strictly before T · label = first mule flag from T − 90 days to T + 120 days</T>
+        </g>
+      </Fade>
+      <Fade on={i === 2}>
+        {[["volume & value", 0.9], ["pass-through 24/48 h", 0.8], ["counterparties", 0.7], ["devices & sessions", 0.6], ["prior alerts & flags", 0.75], ["payee graph", 0.65]].map(([n, w], k) => (
+          <g key={`c${k}${i}`} transform={`translate(150,${150 + k * 34})`}>
+            <T x={0} y={16} s={13} w={600}>{n}</T>
+            <rect x={200} y={4} width={360 * (w as number)} height={16} rx={4} fill={C.brand} opacity={0.8} className="fs-left" style={{ animation: `fs-growx .7s ${0.2 + k * 0.15}s both` }} />
+          </g>))}
+        <g transform="translate(760,170)">
+          <rect width={200} height={170} rx={14} fill={C.raised} />
+          <T x={100} y={50} s={40} w={700} a="middle" c={C.brand}>147</T>
+          <T x={100} y={74} s={12} a="middle" c={C.muted}>label-free features</T>
+          <T x={100} y={112} s={22} w={700} a="middle" c={C.good}>11 / 11</T>
+          <T x={100} y={134} s={12} a="middle" c={C.muted}>contract checks</T>
+          <T x={100} y={156} s={11} a="middle" c={C.muted}>4.2 M account-dates</T>
+        </g>
+      </Fade>
+      <Fade on={i === 3}>
+        {F5.map((b, k) => <g key={`t${k}${i}`}><TreeGlyph x={X(k)} y={170} w={110} levels={3} c={b.c} delay={k * 0.35} /><T x={X(k)} y={300} s={12} a="middle" c={C.muted}>own data only</T></g>)}
+      </Fade>
+      <Fade on={i === 4}>
+        {F5.map((b, k) => {
+          const h = (b.L / 0.22) * 200;
+          return <g key={`l${k}${i}`} transform={`translate(${X(k)},0)`}>
+            <rect x={-40} y={340 - h} width={80} height={h} rx={8} fill={b.c} className="fs-bottom" style={{ animation: `fs-grow 1s ${k * 0.2}s both` }} />
+            <T x={0} y={332 - h} s={15} w={700} a="middle">{b.L.toFixed(3)}</T>
+            <T x={0} y={362} s={11} a="middle" c={C.muted}>{b.mules} holdout mules</T>
+          </g>;
+        })}
+        <T x={500} y={400} s={11} a="middle" c={C.muted}>PR-AUC alone on the holdout date · full scale from 0 · random ≈ 0.002</T>
+      </Fade>
+    </g>
+  );
+}
+
+export const FIH_RESULT_STEPS: SceneStep[] = [
+  { t: "FedShield vs alone vs pooled, per bank", d: "Holdout PR-AUC. FedShield is ahead of working alone at all five banks and closes 70% of the gap to the pooled model (which no regulator would allow); at Meridian it matches it." },
+  { t: "All 5 ahead, 2 clearly", d: "Lift with 95% bootstrap intervals: clear at Meridian (+0.013) and Swift (+0.018). Sahyadri and Unnati (+38%) intervals just touch 0; Deccan has only 49 mules." },
+  { t: "It ranks mules well", d: "ROC-AUC rises at four banks (Unnati 0.765 → 0.805). Reviewing a bank's riskiest 5% of accounts finds 41–59% of its mules at Sahyadri, Meridian, Unnati and Swift." },
+  { t: "The exceptions, honestly", d: "Gate 2 left Deccan's updates out (peer score 0.053): it still uses the shared model, but its ROC-AUC falls 0.772 → 0.737. PSI cross-bank signals cover 89–97% of accounts but add nothing measurable on top, except a small gain at Deccan." },
+  { t: "Today: alerts and rings", d: "Scoring 31 Dec 2025: Sahyadri 1,017, Meridian 870, Unnati 174, Deccan 29, Swift 556 alerts. The supervisor sees 40 rings spanning 2+ banks (largest 29 accounts); each bank learns only its own count." },
+];
+
+export function FihResultScene({ i }: { i: number }) {
+  const X = (k: number) => 110 + k * 195;
+  return (
+    <g>
+      <Fade on={i === 0}>
+        {F5.map((b, k) => (
+          <g key={`a${k}${i}`} transform={`translate(${X(k)},0)`}>
+            {([["L", "#d95926"], ["F", C.brand], ["R1", C.muted]] as const).map(([m, c], j) => {
+              const v = b[m], h = (v / 0.22) * 260;
+              return <g key={m}><rect x={-54 + j * 37} y={340 - h} width={32} height={h} rx={5} fill={c} className="fs-bottom" style={{ animation: `fs-grow .9s ${k * 0.15 + j * 0.1}s both` }} />
+                <T x={-38 + j * 37} y={334 - h} s={10} w={700} a="middle">{v.toFixed(3)}</T></g>;
+            })}
+            <T x={0} y={362} s={13} w={700} a="middle" c={b.c}>{b.n}</T>
+          </g>))}
+        <g transform="translate(330,400)">{[["alone", "#d95926"], ["FedShield", C.brand], ["pooled (not allowed)", C.muted]].map(([n, c], k) => <g key={k} transform={`translate(${k * 130},0)`}><rect width={12} height={12} rx={2} fill={c} /><T x={18} y={11} s={11}>{n}</T></g>)}</g>
+      </Fade>
+      <Fade on={i === 1}>
+        {F5.map((b, k) => (
+          <g key={`g${k}${i}`} transform={`translate(120,${70 + k * 66})`}>
+            <T x={0} y={26} s={16} w={700} c={b.c}>{b.n}</T>
+            <T x={180} y={26} s={15} w={700} c={b.sig ? C.good : C.muted}>{b.lift}</T>
+            <Pop x={600} y={18} delay={0.3 + k * 0.2}><rect x={0} y={-14} width={170} height={26} rx={13} fill={b.sig ? C.good : C.raised} /><T x={85} y={4} s={12} w={700} a="middle" c={b.sig ? "#fff" : C.muted}>{b.sig ? "clear gain" : "not significant"}</T></Pop>
+          </g>))}
+        <T x={120} y={420} s={11} c={C.muted}>FedShield − alone, holdout PR-AUC, 95% stratified bootstrap interval (1,000 resamples)</T>
+      </Fade>
+      <Fade on={i === 2}>
+        {F5.map((b, k) => (
+          <g key={`r${k}${i}`} transform={`translate(${X(k)},210)`}>
+            <circle r={62} fill="none" stroke={C.line} strokeWidth={14} />
+            <circle r={62} fill="none" stroke={b.c} strokeWidth={14} strokeDasharray={390} strokeDashoffset={390 * (1 - b.t5F)} transform="rotate(-90)" style={{ animation: `fs-arc 1.4s ease ${k * 0.2}s both` }} />
+            <T x={0} y={6} s={24} w={700} a="middle">{Math.round(b.t5F * 100)}%</T>
+            <T x={0} y={24} s={10} a="middle" c={C.muted}>in top 5%</T>
+            <T x={0} y={-80} s={14} w={700} a="middle" c={b.c}>{b.n}</T>
+            <T x={0} y={92} s={12} a="middle">ROC-AUC {b.aucF.toFixed(3)}</T>
+            <T x={0} y={110} s={11} a="middle" c={C.muted}>alone {b.aucL.toFixed(3)} · {Math.round(b.t5L * 100)}%</T>
+          </g>))}
+        <T x={500} y={400} s={11} a="middle" c={C.muted}>share of each bank's holdout mules found in its riskiest 5% of accounts (FedShield) · all banks pooled ROC-AUC 0.865</T>
+      </Fade>
+      <Fade on={i === 3}>
+        {[["Deccan · Gate 2", "Peer score 0.053 on the other banks' data (robust z −4.0): its updates were left out of training. It still receives the shared model.", "#9b59d0"],
+          ["Swift · no sessions", "The session block is declared missing in the contract, yet Swift still gains clearly: PR-AUC 0.230 → 0.248 (interval 0.000 to 0.034); ROC-AUC 0.862 → 0.869.", "#c2a000"],
+          ["PSI · nothing extra", "Cross-bank identifier signals cover 89–97% of accounts, but every F+PSI − F interval contains 0 (best case: Deccan +0.005). The PSI protocol matched the hashed join exactly on 30 pairs (~384 bytes, 0.046 s per identifier).", C.brand]].map(([h, txt, c], k) => (
+          <Pop key={`x${k}${i}`} x={60 + k * 310} y={90} delay={k * 0.3}>
+            <rect width={290} height={250} rx={14} fill={C.raised} stroke={c} strokeWidth={2} />
+            <T x={18} y={38} s={16} w={700} c={c}>{h}</T>
+            <foreignObject x={18} y={54} width={256} height={190}><div style={{ fontSize: 14, lineHeight: 1.45, color: "var(--c-ink-2)" }}>{txt}</div></foreignObject>
+          </Pop>))}
+      </Fade>
+      <Fade on={i === 4}>
+        {F5.map((b, k) => {
+          const w = (b.alerts / 900) * 360;
+          return <g key={`t${k}${i}`} transform={`translate(70,${80 + k * 56})`}>
+            <T x={0} y={22} s={14} w={700} c={b.c}>{b.n}</T>
+            <rect x={130} y={6} width={w} height={24} rx={6} fill={b.c} className="fs-left" style={{ animation: `fs-growx .9s ${k * 0.15}s both` }} />
+            <T x={138 + w} y={24} s={14} w={700}>{b.alerts}</T>
+          </g>;
+        })}
+        <T x={70} y={380} s={11} c={C.muted}>FedShield alerts on 31 Dec 2025 (each bank's own line, at most 1% of its accounts)</T>
+        <g transform="translate(640,80)">
+          <rect width={300} height={280} rx={14} fill={C.raised} />
+          {Array.from({ length: 10 }, (_, k) => { const a = (k / 10) * Math.PI * 2; return [150 + 80 * Math.cos(a), 120 + 80 * Math.sin(a), k % 5] as const; }).map(([x, y, bk], k, arr) => {
+            const [x2, y2] = arr[(k + 1) % arr.length];
+            return <g key={`n${k}${i}`}><line x1={x} y1={y} x2={x2} y2={y2} stroke={C.line} strokeWidth={2} /><Pop x={x} y={y} delay={k * 0.08}><circle r={10} fill={F5[bk].c} /></Pop></g>;
+          })}
+          <T x={150} y={126} s={26} w={700} a="middle">40 rings</T>
+          <T x={150} y={232} s={12} a="middle" c={C.muted}>span 2+ banks · largest 29 accounts</T>
+          <T x={150} y={256} s={11} a="middle" c={C.muted}>each bank sees only its own count</T>
+        </g>
+      </Fade>
+    </g>
+  );
+}
+

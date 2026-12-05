@@ -15,8 +15,8 @@ BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8077"
 OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "ui_test_shots")
 OUT.mkdir(parents=True, exist_ok=True)
 PAGES = {
-    "Bank A · Fraud officer": ["/", "/alerts", "/stream", "/scam-simulator", "/how-it-works", "/evidence", "/trust"],
-    "FedShield aggregation server": ["/training", "/network"],
+    "Aster Bank": ["/", "/alerts", "/stream", "/scam-simulator", "/how-it-works", "/evidence", "/trust"],
+    "Consortium network operator": ["/training", "/network"],
     "RBI supervisory desk": ["/supervision"],
 }
 problems = []
@@ -33,7 +33,7 @@ def login(page, persona):
     page.evaluate("localStorage.clear()")
     page.goto(BASE + "/")
     page.get_by_role("button", name=persona).first.click()
-    page.get_by_role("button", name=f"Sign in as {persona}").click()
+    page.get_by_role("button", name=__import__("re").compile("^Sign in as")).click()
     page.wait_for_selector("main", timeout=10000)
 
 
@@ -59,9 +59,9 @@ with sync_playwright() as p:
                 sw = page.evaluate("document.documentElement.scrollWidth")
                 check(sw <= w + 1, f"[{tag}] {path} no horizontal scroll (scrollWidth {sw} vs {w})")
         # interactive checks as Bank A
-        login(page, "Bank A · Fraud officer")
+        login(page, "Aster Bank")
         page.goto(BASE + "/alerts")
-        page.wait_for_selector("text=Why this alert", timeout=10000)
+        page.wait_for_selector("text=Draft STR for FIU-IND", timeout=15000)
         page.get_by_role("button", name="हिंदी").click()
         page.wait_for_timeout(1500)
         check(page.locator("text=सामान्य").count() > 0, f"[{tag}] Hindi reasons render")
@@ -73,8 +73,9 @@ with sync_playwright() as p:
         page.screenshot(path=str(OUT / f"{tag}_str_dialog.png"))
         page.get_by_role("button", name="Close", exact=True).click()
         page.goto(BASE + "/scam-simulator")
-        page.get_by_role("button", name="Launch scam", exact=True).click()
-        page.wait_for_timeout(7000)
+        page.get_by_role("button", name="2×", exact=True).click()
+        page.get_by_role("button", name="Start now", exact=True).click()
+        page.wait_for_function("document.body.innerText.includes('Cashed out at minute')", timeout=60000)
         check(page.locator("text=Frozen at minute").count() > 0, f"[{tag}] simulator freezes in FedShield lane")
         check(page.locator("text=Cashed out at minute").count() > 0, f"[{tag}] simulator cashes out in alone lane")
         if tag == "desktop":

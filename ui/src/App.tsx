@@ -18,6 +18,11 @@ import FeatureStore from "./pages/FeatureStore";
 import FraudMap from "./pages/FraudMap";
 import { Fit } from "./components/layout";
 import Story from "./pages/Story";
+import FihDesk from "./pages/FihDesk";
+import FihResults from "./pages/FihResults";
+import FihNetwork from "./pages/FihNetwork";
+import Deployment from "./pages/Deployment";
+import { PartnerStrip } from "./components/Brand";
 import { SpeakerNotes, useNotes } from "./components/Notes";
 
 type Item = { to: string; label: string; icon: string; el: JSX.Element; hint: string; full?: boolean };
@@ -34,6 +39,7 @@ const SHARED: Record<string, Item> = {
 };
 const HOW: Item[] = [
   { to: "/how-it-works", label: "Training together", icon: "play", el: <Theatre />, hint: "Animated: how banks train one model without sharing data", full: true },
+  { to: "/running-in-india", label: "Running in India", icon: "network", el: <Deployment />, hint: "Banks train at home; only masked totals and trees travel over INFINET (IFTAS, for RBI)", full: true },
   { to: "/data-sources", label: "Data sources", icon: "layers", el: <Datasets />, hint: "The datasets, how each plugs into the same federation, and its results", full: true },
   { to: "/data-processing", label: "Data processing", icon: "cpu", el: <Processing />, hint: "Step by step: raw transactions to one row per account", full: true },
   { to: "/results", label: "What it achieves", icon: "chart", el: <Proof />, hint: "Gains per bank, wins and losses, privacy, safety", full: true },
@@ -53,6 +59,14 @@ const OPERATE: Record<Session["role"], Item[]> = {
     SHARED.stream, SHARED.map, SHARED.sim, SHARED.fs,
   ],
 };
+// FIH26 member network (5 banks): its bank logins get their own pages; operator and RBI get one network page
+const FIH: Record<string, Item> = {
+  desk: { to: "/", label: "Triage desk", icon: "inbox", el: <FihDesk />, hint: "Your bank's alerts today and the backtest, with reasons", full: true },
+  results: { to: "/fih26/results", label: "Your results", icon: "chart", el: <FihResults />, hint: "Your bank alone vs FedShield vs pooled, on the holdout date", full: true },
+  network: { to: "/fih26/network", label: "FIH26 network", icon: "network", el: <FihNetwork />, hint: "5-bank FIH26 network: members, PSI coverage and results (aggregates only)", full: true },
+};
+OPERATE.admin.splice(2, 0, FIH.network);
+OPERATE.rbi.splice(1, 0, FIH.network);
 const ROLE_NAME = { bank: "Bank fraud officer", admin: "Network operator", rbi: "RBI supervisor" };
 
 // Presentation mode: a captioned auto-tour that doubles as the backup if a live demo fails
@@ -97,18 +111,26 @@ export default function App() {
   if (!s) return <Login theme={theme} toggleTheme={toggle} />;
 
   const accent = ROLE_ACCENT(s);
-  const groups: Group[] = [
-    { title: "", items: [OVERVIEW, STORY] },
-    { title: "Operate", items: OPERATE[s.role] },
-    { title: "How it works", items: HOW },
-  ];
+  const fih = s.dataset === "fih26";
+  const fihOps: Record<string, Item[]> = {
+    bank: [FIH.desk, FIH.results, SHARED.stream, SHARED.map, SHARED.sim, SHARED.fs],
+    admin: [{ ...FIH.network, to: "/" }, FIH.results, ...OPERATE.admin.filter((i) => ["/training", "/network"].includes(i.to)), SHARED.stream, SHARED.map, SHARED.sim, SHARED.fs],
+    rbi: [{ ...FIH.network, to: "/" }, FIH.results, ...OPERATE.rbi.filter((i) => i.to === "/supervision"), SHARED.stream, SHARED.map, SHARED.sim, SHARED.fs],
+  };
+  const groups: Group[] = fih
+    ? [{ title: "", items: [OVERVIEW, STORY] }, { title: "Operate", items: fihOps[s.role].map((i) => (i.to === "/" ? { ...i, to: i === FIH.desk ? "/fih26/desk" : "/fih26/network-home" } : i)) }, { title: "How it works", items: HOW }]
+    : [
+      { title: "", items: [OVERVIEW, STORY] },
+      { title: "Operate", items: OPERATE[s.role] },
+      { title: "How it works", items: HOW },
+    ];
   const all = groups.flatMap((g) => g.items);
-  const current = all.find((i) => i.to === loc.pathname) ?? OVERVIEW;
+  const current = all.find((i) => i.to === loc.pathname) ?? (fih ? all[0] : OVERVIEW);
 
   async function runProbe() {
     const t = me?.probe_target;
     if (!t) return;
-    try { await get(`/accounts/${t.account_id}`); setProbe(`Unexpected: ${bn(t.bank)} account was returned`); }
+    try { await get(t.dataset === "fih26" ? `/fih26/accounts/${t.account_id}?snap=T4` : `/accounts/${t.account_id}`); setProbe(`Unexpected: ${bn(t.bank)} account was returned`); }
     catch (e: any) { setProbe(`${e.status} Forbidden — ${bn(s!.bank)} asked for ${t.account_id} (${bn(t.bank)}) and the server refused.`); }
     setTimeout(() => setProbe(undefined), 7000);
   }
@@ -138,6 +160,7 @@ export default function App() {
             </div>
           ))}
         </nav>
+        <div className="px-4 py-2 border-t border-line"><PartnerStrip net={fih ? "fih26" : "nfpc"} compact /></div>
         <div className="p-3 border-t border-line">
           <div className="rounded-lg bg-raised p-3">
             <div className="flex items-center gap-2">
@@ -171,7 +194,7 @@ export default function App() {
               {all.map((n) => <option key={n.to} value={n.to}>{n.label}</option>)}
             </select>
             <div className="ml-auto hidden md:flex items-center gap-2">
-              <span className="text-[11px] px-2 py-1 rounded-md border border-line text-ink-2">NFPC Phase-2 · 96,091 accounts · fictional banks</span>
+              <span className="text-[11px] px-2 py-1 rounded-md border border-line text-ink-2">{fih ? "FIH26 · 5 banks · synthetic data" : "NFPC Phase-2 · 96,091 accounts · fictional banks"}</span>
               {s.role === "bank" && (
                 <span className={`text-[11px] px-2 py-1 rounded-md border ${me?.deployed ? "border-good/50 text-good bg-good/5" : "border-line text-ink-2"}`}>
                   {me?.deployed ? "● Federated model live" : "○ Local model only"}

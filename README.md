@@ -7,10 +7,10 @@
   <img alt="Pooled" src="https://img.shields.io/badge/pooled%20data-0.778-1f6feb?style=flat-square">
   <img alt="Rows shared" src="https://img.shields.io/badge/customer%20rows%20shared-0-8250df?style=flat-square">
   <img alt="Datasets" src="https://img.shields.io/badge/datasets-NFPC%20·%20AMLworld%20·%20BAF-orange?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-11%20passing-2ea44f?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-13%20passing-2ea44f?style=flat-square">
 </p>
 
-<b><a href="https://fedshield-demo.indiasouthcentral.cloudapp.azure.com">▶ Live demo</a></b> · <b><a href="video/FedShield_explainer.mp4">🎬 3-min explainer video</a></b> · <a href="docs/guide.html">Page guide</a> · <a href="#-results">Results</a> · <a href="#-how-it-works">How it works</a> · <a href="#-the-product">Product</a> · <a href="#-run-it">Run it</a> · <a href="#%EF%B8%8F-deployment">Deploy</a> · <a href="#-limits">Limits</a>
+<b><a href="https://fedshield-demo.indiasouthcentral.cloudapp.azure.com">▶ Live demo</a></b> · <b><a href="video/FedShield_explainer.mp4">🎬 3-min explainer video</a></b> · <a href="docs/guide.html">Page guide</a> · <a href="#-results">Results</a> · <a href="#-fih-2026-five-bank-network-and-competition-results">FIH 2026</a> · <a href="#-how-it-works">How it works</a> · <a href="#-the-product">Product</a> · <a href="#-run-it">Run it</a> · <a href="#%EF%B8%8F-deployment">Deploy</a> · <a href="#-limits">Limits</a>
 
 </div>
 
@@ -96,6 +96,54 @@ On application data the shared model matches each bank alone rather than beating
 **Cross-bank links without a registry.** Banks run private set intersection (`fedshield/psi.py`) to find counterparties they share with mules confirmed elsewhere. With two or more such links, 83–92% of link alerts are real mules (base rate about 3%); they find 5–7% of a bank's mules, a precise signal beside the model.
 
 Large banks gain little in accuracy (+0.02). The case for FedShield is small banks, the cross-bank chain and time saved. All of it is on the **Impact** page.
+
+## 🏁 FIH 2026: five-bank network and competition results
+
+The RBIH FinTech Hackathon 2026 data has five fictional banks: Sahyadri (public sector), Meridian (private), Unnati
+(small finance), Deccan (urban co-op) and Swift (payments bank). We entered the official leaderboards with our own
+engines, then ran FedShield on the same full data. The code is in [`fih26_pipeline/`](fih26_pipeline/) and the aggregate numbers in
+[`results/fih26_final.json`](results/fih26_final.json). No competition data, submission files or trained models are in this repo: the dataset is licensed "do not redistribute".
+
+**Final leaderboard** (revealed 5 Dec 2026). Each board ranks teams on the private window (Jan–Mar 2026) score of their best public (Oct–Dec 2025) file.
+
+| Board | Metric | Public | Private (final) | Final rank |
+|---|---|---:|---:|---|
+| Fraud transactions | AP | 0.745 | **0.763** | **1st** of 4 (next 0.580) |
+| Loan default | ROC AUC | 0.773 | **0.779** | **1st** of 2 (next 0.754) |
+| Payment sessions | AP | 0.957 | 0.959 | 2nd of 3 (leader 0.962) |
+| Mule accounts | AP | 0.731 | 0.140 | 4th of 6 (leader 0.551) |
+
+The mule file ranked accounts with the 31 Dec 2025 snapshot and moved accounts with no money in or out during
+Oct–Dec to the bottom. That rule lifted the public score but failed on Jan–Mar, where many mules were exactly those
+quiet or new accounts. One file is scored on both windows, so it must not carry rules that only hold for one of them.
+
+**FedShield on the full data.** Holdout T3 = 31 May 2025: 1,058,097 accounts and 2,892 mules (first flagged from 90 days before to 120 days after). Training snapshots: 30 Sep and 30 Nov 2024.
+
+| Model | AP | ROC AUC | Top 1% catches | Customer data shared |
+|---|---:|---:|---:|---|
+| Each bank alone | 0.192 | 0.830 | 39.1% | none |
+| **FedShield federated** | **0.206** | **0.862** | **40.9%** | **none** |
+| FedShield + PSI cross-bank features | 0.204 | 0.862 | 40.6% | none |
+| Pooled ensemble (not legally possible) | 0.212 | 0.865 | 40.9% | everything |
+
+FedShield closes **70% of the gap** between working alone and pooling, and matches pooling on the top 1% that
+investigators review. It is ahead of working alone at **all five banks**; the gain is statistically clear (95%
+bootstrap interval above 0) at Meridian (+0.013) and Swift (+0.018), while the Sahyadri and Unnati intervals just touch 0:
+
+| Bank | Holdout mules | Alone | FedShield | + PSI | Best gain | New customers: alone → FedShield |
+|---|---:|---:|---:|---:|---:|---|
+| Sahyadri | 1,120 | 0.257 | 0.267 | 0.267 | +4% | 0.487 → 0.525 |
+| Meridian | 953 | 0.150 | 0.163 | 0.160 | +9% | 0.317 → 0.334 |
+| Unnati | 254 | 0.057 | 0.079 | 0.071 | **+38%** | 0.140 → **0.212** |
+| Deccan | 49 | 0.034 | 0.037 | 0.042 | **+22%** (PSI) | 3 mules, too few |
+| Swift | 516 | 0.230 | 0.248 | 0.245 | +8% | 0.364 → 0.400 |
+
+Deccan has only 49 holdout mules, so its numbers are noisy: its AP rises, but its ROC AUC falls (0.772 → 0.737).
+Gate 2 again kept Deccan's updates out of training (peer AP 0.053, 4 robust deviations below the others); Deccan still receives and uses the shared model.
+
+**Sharing finished models instead** (federated bagging: each bank trains alone, the banks share trained models): weighted by mule count it reaches AP 0.189 against 0.174 alone. It lifts Deccan from 0.006 to 0.034 but costs the largest banks (Sahyadri 0.256 → 0.246). Training one model together helps every bank.
+
+In the app, log in as a FIH26 bank officer (`sahyadri`, `meridian`, `unnati`, `deccan`, `swift`), the network operator (`fih_admin`) or the RBI desk (`fih_rbi`). **Results** shows the leaderboard, the full-data comparison and federated bagging. Every FIH26 page (triage desk, fraud map, live stream, simulator, rings, network health, feature store) is built from this run.
 
 ## ⚙️ How it works
 

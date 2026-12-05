@@ -21,6 +21,8 @@ export default function Federation() {
   const byz = f.byzantine ?? {};
   const ga = (k: string) => byz[k]?.overall?.auprc ?? 0;
   const dp: any[] = f.dp ?? [];
+  const byzMax = Math.max(0.001, ...Object.values(byz).map((v: any) => v?.overall?.auprc ?? 0));
+  const dpMax = Math.max(0.001, ...dp.map((d) => d.auprc ?? 0));
   const ls = f.label_shield ?? {};
   const lsTotal = Object.values(ls).reduce((a: number, b: any) => a + b, 0) as number;
   const fair = f.fairness?.branch_type ?? {};
@@ -37,7 +39,8 @@ export default function Federation() {
       <div className="xl:col-span-3 card px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         <span className="font-semibold">Network status</span>
         {checks.map(([l, v]) => <span key={l} className="inline-flex items-center gap-1.5">{ok(v)}{l}</span>)}
-        <span className="ml-auto text-xs text-ink-muted">{banks.length} members · {(f.rounds ?? []).length} rounds (1 round = 1 tree) · last full run {cfg.seconds ? `${Math.round(cfg.seconds / 60)} min` : ""}</span>
+        {f.note_gate2 && <span className="text-xs text-ink-2 basis-full">{f.note_gate2}</span>}
+        <span className="ml-auto text-xs text-ink-muted">{banks.length} members · {(f.rounds ?? []).length} rounds (1 round = 1 tree) · last full run {cfg.seconds ? `${Math.round(cfg.seconds / 60)} min` : ""}{f.dataset === "fih26" ? " · curve = shared model after k trees" : ""}</span>
       </div>
 
       {/* members */}
@@ -75,23 +78,27 @@ export default function Federation() {
 
       {/* safety */}
       <Card title="Can a bad member break it?" sub="One bank attacks; network AUC-PR with the gates off vs on">
+        {!Object.keys(byz).length ? <p className="text-xs text-ink-muted mt-2">The attack test has not been run on the FIH26 network yet (it was run on NFPC). Byzantine gates were on in the FIH26 training run: Gate 2 is what excluded Deccan's update.</p> :
         <div className="space-y-3 mt-1">
+          {f.robust?.config?.attacker && <div className="text-[11px] text-ink-2">Attacker: {f.robust.config.attacker}. Bars are AUC-PR on the full T3 holdout.</div>}
           {[["Flips its labels", "label_flip"], ["Sends huge updates", "gradient_scale"]].map(([l, k]) => (
             <div key={k}><div className="text-xs font-medium mb-1">{l}</div>
               {[["gates off", ga(`${k}_gates_off`), "#d03b3b"], ["gates on", ga(`${k}_gates_on`), "#12a150"]].map(([n, v, c]: any) => (
                 <div key={n} className="flex items-center gap-2 text-[11px] mb-0.5"><span className="w-14 text-ink-muted">{n}</span>
-                  <div className="flex-1 h-3.5 rounded bg-raised"><div className="h-3.5 rounded" style={{ width: `${v * 100}%`, background: c }} /></div><span className="w-10 text-right tabular-nums">{v.toFixed(3)}</span></div>))}
+                  <div className="flex-1 h-3.5 rounded bg-raised"><div className="h-3.5 rounded" style={{ width: `${(v / byzMax) * 100}%`, background: c }} /></div><span className="w-10 text-right tabular-nums">{v.toFixed(3)}</span></div>))}
             </div>))}
-        </div>
+        </div>}
       </Card>
 
       {/* privacy budget */}
       <Card title="Extra privacy has a cost" sub="Optional differential-privacy noise vs model quality (AUC-PR)">
+        {!dp.length && <p className="text-xs text-ink-muted mt-2">Differential-privacy runs have not been done on FIH26 yet; the FIH26 model trained without noise (secure aggregation on).</p>}
         <div className="space-y-1 mt-1">
           {dp.map((d) => (
             <div key={String(d.epsilon_target)} className="flex items-center gap-2 text-[11px]"><span className="w-20 text-ink-muted">{d.epsilon_target == null ? "no noise" : `ε = ${d.epsilon_target}`}</span>
-              <div className="flex-1 h-3.5 rounded bg-raised"><div className="h-3.5 rounded" style={{ width: `${d.auprc * 100}%`, background: d.epsilon_target == null ? "#3987e5" : "#9aa5b8" }} /></div><span className="w-10 text-right tabular-nums">{d.auprc.toFixed(3)}</span></div>))}
+              <div className="flex-1 h-3.5 rounded bg-raised"><div className="h-3.5 rounded" style={{ width: `${(d.auprc / dpMax) * 100}%`, background: d.epsilon_target == null ? "#3987e5" : "#9aa5b8" }} /></div><span className="w-10 text-right tabular-nums">{d.auprc.toFixed(3)}</span></div>))}
         </div>
+        {f.robust?.latency && <p className="text-[11px] text-ink-2 mt-2">Scoring speed: {f.robust.latency.single_row_ms} ms per transaction, {f.robust.latency.rows_per_second.toLocaleString("en-IN")} rows/s in batch (one CPU core).</p>}
         <p className="text-[11px] text-ink-muted mt-2">Measured in a separate, smaller experiment. Production runs without noise: secure aggregation already hides each bank's numbers.</p>
       </Card>
 
@@ -104,6 +111,8 @@ export default function Federation() {
         <table className="w-full text-[11px] mt-3"><thead><tr className="text-ink-muted"><th className="text-left font-normal">Branch</th><th className="text-right font-normal">Mules caught</th><th className="text-right font-normal">False alerts</th></tr></thead>
           <tbody>{Object.entries(fair).filter(([, v]: any) => typeof v === "object").map(([k, v]: any) => (
             <tr key={k} className="border-t border-line"><td className="py-1 capitalize">{k}</td><td className="text-right tabular-nums">{pc(v.tpr, 0)}</td><td className="text-right tabular-nums">{pc(v.fpr, 2)}</td></tr>))}</tbody></table>
+        {f.robust?.gender && (() => { const g = f.robust.gender; const w = g.with.overall, o = g.without.overall; return (
+          <div className="text-[11px] text-ink-2 mt-3 border-t border-line pt-2"><span className="font-medium">Gender removed from the model:</span> AUC-PR {w.auprc.toFixed(3)} → {o.auprc.toFixed(3)}, ROC-AUC {w.auc.toFixed(3)} → {o.auc.toFixed(3)}. False-alert rate by gender group: {Object.entries(g.without.fpr_parity).map(([k, v]: any) => `${k.replace("code_", "group ")} ${pc(v.fpr, 2)}`).join(" · ")}.</div>); })()}
       </Card>
     </div>
   );

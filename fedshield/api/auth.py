@@ -19,11 +19,19 @@ PASSWORD = os.environ.get("FEDSHIELD_DEMO_PASSWORD", "fedshield")
 TTL = 8 * 3600
 
 USERS = {
-    "bank_a": {"role": "bank", "bank": "Bank-A", "name": "Aster Bank · Fraud risk officer"},
-    "bank_b": {"role": "bank", "bank": "Bank-B", "name": "Banyan Bank · Fraud risk officer"},
-    "bank_c": {"role": "bank", "bank": "Bank-C", "name": "Cedar Co-operative Bank · Fraud risk officer"},
-    "admin": {"role": "admin", "bank": None, "name": "Consortium network operator"},
-    "rbi": {"role": "rbi", "bank": None, "name": "RBI supervisory desk"},
+    "bank_a": {"role": "bank", "bank": "Bank-A", "dataset": "nfpc", "name": "Aster Bank · Fraud risk officer"},
+    "bank_b": {"role": "bank", "bank": "Bank-B", "dataset": "nfpc", "name": "Banyan Bank · Fraud risk officer"},
+    "bank_c": {"role": "bank", "bank": "Bank-C", "dataset": "nfpc", "name": "Cedar Co-operative Bank · Fraud risk officer"},
+    # FIH26 member network: 5 synthetic banks (RBIH FinTech Hackathon 2026); each login sees only its own bank
+    "sahyadri": {"role": "bank", "bank": "BNK_1HVW7FN4W8", "dataset": "fih26", "name": "Sahyadri Bank · Fraud risk officer"},
+    "meridian": {"role": "bank", "bank": "BNK_39NSYXAQ6V", "dataset": "fih26", "name": "Meridian Bank · Fraud risk officer"},
+    "unnati": {"role": "bank", "bank": "BNK_3KC40AK69X", "dataset": "fih26", "name": "Unnati Small Finance Bank · Fraud risk officer"},
+    "deccan": {"role": "bank", "bank": "BNK_0D317PCJEW", "dataset": "fih26", "name": "Deccan Urban Co-op Bank · Fraud risk officer"},
+    "swift": {"role": "bank", "bank": "BNK_1DKTCR5W5B", "dataset": "fih26", "name": "Swift Payments Bank · Fraud risk officer"},
+    "admin": {"role": "admin", "bank": None, "dataset": "nfpc", "name": "Consortium network operator"},
+    "rbi": {"role": "rbi", "bank": None, "dataset": "nfpc", "name": "RBI supervisory desk"},
+    "fih_admin": {"role": "admin", "bank": None, "dataset": "fih26", "name": "FIH26 consortium network operator"},
+    "fih_rbi": {"role": "rbi", "bank": None, "dataset": "fih26", "name": "RBI supervisory desk · FIH26 network"},
 }
 
 # what each role can and cannot see — shown verbatim in the UI
@@ -77,6 +85,18 @@ def session(authorization: str = Header(None), token: str = Query(None)):
     if not raw:
         raise HTTPException(401, "login required")
     return verify(raw)
+
+
+def opt_session(authorization: str = Header(None), token: str = Query(None)):
+    """The caller's session if one is sent, else None (for pages every visitor may open)."""
+    try:
+        return session(authorization, token)
+    except HTTPException:
+        return None
+
+
+def is_fih(s):
+    return bool(s) and s.get("dataset") == "fih26"
 
 
 def need(s, *roles):

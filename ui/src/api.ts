@@ -6,7 +6,7 @@ export const wsUrl = (path: string) => {
   return base.replace(/^http/, "ws") + path;
 };
 export type Session = {
-  token: string; user: string; role: "bank" | "admin" | "rbi"; bank: string | null; name: string;
+  token: string; user: string; role: "bank" | "admin" | "rbi"; bank: string | null; name: string; dataset?: "nfpc" | "fih26";
   scope: { can: string[]; cannot: string[] };
 };
 const KEY = "fedshield.session";
@@ -44,7 +44,13 @@ export const inr = (v: number) =>
   v >= 1e7 ? `₹${(v / 1e7).toFixed(2)} Cr` : v >= 1e5 ? `₹${(v / 1e5).toFixed(2)} L` : `₹${Math.round(v).toLocaleString("en-IN")}`;
 // categorical slots (dark, validated): banks / model families
 export const SERIES = ["#3987e5", "#d95926", "#199e70"];
-export const BANK_COLOR: Record<string, string> = { "Bank-A": SERIES[0], "Bank-B": SERIES[1], "Bank-C": SERIES[2] };
+export const BANK_COLOR: Record<string, string> = { "Bank-A": SERIES[0], "Bank-B": SERIES[1], "Bank-C": SERIES[2],
+  // FIH26 member network (5 banks)
+  BNK_1HVW7FN4W8: "#3987e5", BNK_39NSYXAQ6V: "#d95926", BNK_3KC40AK69X: "#199e70", BNK_0D317PCJEW: "#9b59d0", BNK_1DKTCR5W5B: "#c2a000" };
+/** FIH26 bank ids in display order, and the key the evaluation files use for each. */
+export const FIH_BANKS = ["BNK_1HVW7FN4W8", "BNK_39NSYXAQ6V", "BNK_3KC40AK69X", "BNK_0D317PCJEW", "BNK_1DKTCR5W5B"];
+export const FIH_METRIC_KEY: Record<string, string> = { BNK_1HVW7FN4W8: "A_Sahyadri", BNK_39NSYXAQ6V: "B_Meridian",
+  BNK_3KC40AK69X: "C_Unnati", BNK_0D317PCJEW: "D_Deccan", BNK_1DKTCR5W5B: "E_Swift" };
 // role accents: banks wear their series colour, aggregator neutral, RBI slot 5 (validated)
 export const ROLE_ACCENT = (s: Session | null) =>
   !s ? "var(--c-muted)" : s.role === "bank" ? BANK_COLOR[s.bank!] : s.role === "admin" ? "var(--c-ink)" : "#d55181";
@@ -60,6 +66,12 @@ export const BANKS: Record<string, BankProfile> = {
   "Bank-C": { name: "Cedar Co-operative Bank", short: "Cedar Co-op", kind: "Urban co-operative bank", city: "Karnataka", tier: "Small bank · few labelled mules", mono: "CD" },
   "Bank-D": { name: "Deodar Bank", short: "Deodar", kind: "Regional bank", city: "simulated", tier: "", mono: "DD" },
   "Bank-E": { name: "Elm Small Finance Bank", short: "Elm SFB", kind: "Small finance bank", city: "simulated", tier: "", mono: "EL" },
+  // FIH26 (RBIH FinTech Hackathon 2026, synthetic data): fictional banks of the dataset
+  BNK_1HVW7FN4W8: { name: "Sahyadri Bank", short: "Sahyadri", kind: "Public-sector bank", city: "FIH26 network", tier: "~474k accounts", mono: "SH" },
+  BNK_39NSYXAQ6V: { name: "Meridian Bank", short: "Meridian", kind: "Private bank", city: "FIH26 network", tier: "~334k accounts", mono: "MR" },
+  BNK_3KC40AK69X: { name: "Unnati Small Finance Bank", short: "Unnati SFB", kind: "Small finance bank", city: "FIH26 network", tier: "~135k accounts", mono: "UN" },
+  BNK_0D317PCJEW: { name: "Deccan Urban Co-op Bank", short: "Deccan UCB", kind: "Urban co-operative bank", city: "FIH26 network", tier: "~58k accounts · few mules", mono: "DC" },
+  BNK_1DKTCR5W5B: { name: "Swift Payments Bank", short: "Swift PB", kind: "Payments bank", city: "FIH26 network", tier: "~144k accounts", mono: "SW" },
 };
 /** Display name for an internal bank id; passes anything else through. */
 export const bn = (id?: string | null, short = false) => (id && BANKS[id] ? (short ? BANKS[id].short : BANKS[id].name) : id ?? "");

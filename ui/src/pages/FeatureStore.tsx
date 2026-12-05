@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
-import { BANK_COLOR, bn, get } from "../api";
+import { BANK_COLOR, bn, get, session } from "../api";
 import { Tabs } from "../components/layout";
 import { GrowBar } from "../components/motion";
 
 type F = any;
-const DS: Record<string, string> = { overview: "All datasets", nfpc: "NFPC", aml: "AMLworld", baf: "BAF" };
-const POS: Record<string, string> = { nfpc: "mules", aml: "launderers", baf: "fraud" };
+const DS: Record<string, string> = { overview: "All datasets", nfpc: "NFPC", aml: "AMLworld", baf: "BAF", fih26: "FIH26" };
+const POS: Record<string, string> = { nfpc: "mules", aml: "launderers", baf: "fraud", fih26: "mules" };
 const FAM_COLOR: Record<string, string> = {
   volume: "#3987e5", velocity: "#d03b3b", counterparty: "#8b5cf6", flow: "#d95926", channel: "#199e70", timing: "#e0a10b",
   amount: "#0ea5a4", balance: "#64748b", device: "#a855f7", kyc: "#475569", network: "#1e40af", lifecycle: "#b45309",
+  digital: "#a855f7", history: "#b45309", profile: "#475569", sessions: "#a855f7", payee: "#8b5cf6",
 };
 const fmt = (v: any) => v == null ? "—" : Math.abs(v) >= 1e5 ? Intl.NumberFormat("en-IN", { notation: "compact" }).format(v) : Math.abs(v) >= 100 ? Math.round(v).toLocaleString("en-IN") : (+v).toFixed(Math.abs(v) < 1 ? 3 : 2);
 
 export default function FeatureStore() {
-  const [ds, setDs] = useState("nfpc");
+  const [ds, setDs] = useState(session()?.dataset === "fih26" ? "fih26" : "nfpc");
   const [d, setD] = useState<any>(null);
-  const [dsList, setDsList] = useState<string[]>(["nfpc", "aml", "baf"]);
+  const [dsList, setDsList] = useState<string[]>(["nfpc", "aml", "baf", "fih26"]);
   const [fam, setFam] = useState<string>("all");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<"importance" | "separation" | "name">("importance");
