@@ -5,7 +5,7 @@ This folder holds the code that produced our FIH 2026 leaderboard files and the 
 redistribute", and `.gitignore` blocks `*.csv`, `*.parquet` and `*.pkl`. The aggregate results (no account,
 transaction or session ids) are in [`../results/fih26_final.json`](../results/fih26_final.json).
 
-The scripts were run on two Windows PCs (DuckDB + pandas + LightGBM/CatBoost/XGBoost, Python 3.12). Paths inside
+The scripts were run on two Windows PCs (DuckDB + pandas + LightGBM/CatBoost/XGBoost, Python 3.12). Kaggle sources are listed in the main README (Data). Paths inside
 them point at our local copies of the data (`C:/fih_v3/...`, `D:/datasets/...`). Change them, or the `FIH_*`
 environment variables, before running.
 
@@ -32,6 +32,7 @@ Each board's final rank uses the private window (Jan to Mar 2026), scored on our
 | `fedshield_runs/` | `nb23_local_fed.py`, `nb1_r1.py`, `make_r1_reference.py`, `compare_fed.py` | FedShield on the full data: each bank alone (L), federated (F), federated + PSI cross-bank features (FP), against the pooled ensemble (R1) on the T3 holdout |
 | `federated_bagging/` | `fed_exp.py` | Alternative: banks train their own models and share the finished models (equal or mule-weighted) |
 | `orchestration/` | `run_win_local.sh`, `run_ens_stage.sh`, `run_t2.sh`, `run_fed_fast.sh` | The order the steps ran in; `run_fed_fast.sh` runs F and FP in parallel, then L, the comparison and federated bagging |
+| `dev_history/` | everything else from development: early data checks (`01_inventory.py` … `06_figs.py`), feature patches and ablations (`nb0/`), earlier label versions (`v3a/`, `v3b/`), the Kaggle notebook builder, run scripts and run logs | Reference only; the folders above are the final versions |
 
 ## FedShield on the full data (T3 holdout: 1,058,097 accounts, 2,892 mules)
 

@@ -1,0 +1,106 @@
+{
+ "rows": {
+  "features": 4179148,
+  "train": 1623323,
+  "val": 406461,
+  "holdout": 1063900,
+  "test": 1085464
+ },
+ "checks": {
+  "y_binary_no_nulls_eligible": true,
+  "test_y_null": true,
+  "no_label_or_fold_columns": true,
+  "one_row_per_entity": true,
+  "splits_cover_features": true,
+  "every_feature_has_scope": true,
+  "group_single_fold": true,
+  "customer_single_bank": true,
+  "positives_every_bank_fold": true,
+  "positives_every_bank_val": true,
+  "positives_every_bank_holdout": true
+ },
+ "samples": {
+  "final": {
+   "rows": 165082,
+   "pos": 3193,
+   "neg_kept": 161889
+  },
+  "dev": {
+   "rows": 35714,
+   "pos": 3193,
+   "neg_kept": 32521
+  }
+ },
+ "has_sessions_auc": {
+  "overall": 0.5412794815628892,
+  "BNK_0D317PCJEW": {
+   "auc": null,
+   "note": "no session data at this bank"
+  },
+  "BNK_1DKTCR5W5B": {
+   "auc": null,
+   "note": "no session data at this bank"
+  },
+  "BNK_1HVW7FN4W8": {
+   "auc": 0.5308725391352223,
+   "pos_rate_with": 0.00241251083633709,
+   "pos_rate_without": 0.0017050224720233749,
+   "share_with": 0.2015924024581635
+  },
+  "BNK_39NSYXAQ6V": {
+   "auc": 0.5641561360849494,
+   "pos_rate_with": 0.0027962788967525326,
+   "pos_rate_without": 0.0016427032182852299,
+   "share_with": 0.5241825275292353
+  },
+  "BNK_3KC40AK69X": {
+   "auc": 0.5003087140853743,
+   "pos_rate_with": 0.0013910969793322733,
+   "pos_rate_without": 0.001380301131001845,
+   "share_with": 0.08633994638069704
+  }
+ },
+ "adversarial": {
+  "auc": 0.9935594948223705,
+  "top_drift": {
+   "days_since_kyc_update": 344978.7,
+   "max_payee_own_payers": 223499.5,
+   "net_mean_payee_n_banks": 147731.2,
+   "tenure_days": 136417.0,
+   "n_payees_shared_with_prior_mules": 59346.9,
+   "days_since_last_txn": 48537.0,
+   "branch_prior_mule_rate": 42854.1,
+   "net_max_payee_n_banks": 37724.2,
+   "n_payees": 14068.4,
+   "mean_payee_own_payers": 6507.1
+  },
+  "auc_without_clock_features": 0.951976979763691,
+  "top_drift_without_clock": {
+   "max_payee_own_payers": 274098.7,
+   "net_mean_payee_n_banks": 157527.2,
+   "n_payees_shared_with_prior_mules": 77791.4,
+   "branch_prior_mule_rate": 68856.3,
+   "days_since_last_txn": 56471.4,
+   "net_max_payee_n_banks": 48618.5,
+   "n_payees": 23610.8,
+   "mean_payee_own_payers": 14106.7,
+   "n_devices_180": 7290.8,
+   "cp_merchant_share": 6720.0
+  },
+  "clock_features": [
+   "acct_age_days",
+   "cust_age_years",
+   "tenure_days",
+   "days_since_kyc_update",
+   "days_since_last_binding",
+   "days_since_mobile_change",
+   "days_since_alert",
+   "days_since_lien"
+  ]
+ },
+ "suspect_labels": {
+  "positive with <3 txns in 90d before T": 420,
+  "positive flagged >150d after T and inactive in last 30d before T": 63
+ }
+}
+CONTRACT OK

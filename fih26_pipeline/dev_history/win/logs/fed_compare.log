@@ -1,0 +1,134 @@
+{
+ "overall": {
+  "POOLED (ensemble)": {
+   "rows": 1058097,
+   "positives": 2892,
+   "AP": 0.2123,
+   "ROC_AUC": 0.8647,
+   "best_F1": {
+    "F1": 0.358,
+    "precision": 0.4104,
+    "recall": 0.3174
+   },
+   "top_1pct": {
+    "precision": 0.1118,
+    "recall": 0.4091,
+    "F1": 0.1756
+   },
+   "top_5pct": {
+    "precision": 0.0301,
+    "recall": 0.5501,
+    "F1": 0.057
+   }
+  },
+  "LOCAL (each bank alone)": {
+   "rows": 1058097,
+   "positives": 2892,
+   "AP": 0.1917,
+   "ROC_AUC": 0.8302,
+   "best_F1": {
+    "F1": 0.3396,
+    "precision": 0.3996,
+    "recall": 0.2953
+   },
+   "top_1pct": {
+    "precision": 0.1068,
+    "recall": 0.3907,
+    "F1": 0.1677
+   },
+   "top_5pct": {
+    "precision": 0.0285,
+    "recall": 0.5211,
+    "F1": 0.054
+   }
+  },
+  "FEDERATED (FedShield)": {
+   "rows": 1058097,
+   "positives": 2892,
+   "AP": 0.2061,
+   "ROC_AUC": 0.8615,
+   "best_F1": {
+    "F1": 0.3478,
+    "precision": 0.4082,
+    "recall": 0.3029
+   },
+   "top_1pct": {
+    "precision": 0.1118,
+    "recall": 0.4091,
+    "F1": 0.1756
+   },
+   "top_5pct": {
+    "precision": 0.0296,
+    "recall": 0.5418,
+    "F1": 0.0562
+   }
+  },
+  "FEDERATED + PSI (FedShield)": {
+   "rows": 1058097,
+   "positives": 2892,
+   "AP": 0.204,
+   "ROC_AUC": 0.8619,
+   "best_F1": {
+    "F1": 0.3439,
+    "precision": 0.3854,
+    "recall": 0.3105
+   },
+   "top_1pct": {
+    "precision": 0.111,
+    "recall": 0.4059,
+    "F1": 0.1743
+   },
+   "top_5pct": {
+    "precision": 0.0297,
+    "recall": 0.5429,
+    "F1": 0.0563
+   }
+  }
+ },
+ "per_bank_AP": {
+  "POOLED (ensemble)": {
+   "BNK_0D317PCJEW": 0.0443,
+   "BNK_1DKTCR5W5B": 0.257,
+   "BNK_1HVW7FN4W8": 0.2759,
+   "BNK_39NSYXAQ6V": 0.1594,
+   "BNK_3KC40AK69X": 0.0827
+  },
+  "LOCAL (each bank alone)": {
+   "BNK_0D317PCJEW": 0.0343,
+   "BNK_1DKTCR5W5B": 0.2296,
+   "BNK_1HVW7FN4W8": 0.2567,
+   "BNK_39NSYXAQ6V": 0.1496,
+   "BNK_3KC40AK69X": 0.0571
+  },
+  "FEDERATED (FedShield)": {
+   "BNK_0D317PCJEW": 0.0371,
+   "BNK_1DKTCR5W5B": 0.2476,
+   "BNK_1HVW7FN4W8": 0.2671,
+   "BNK_39NSYXAQ6V": 0.1627,
+   "BNK_3KC40AK69X": 0.0789
+  },
+  "FEDERATED + PSI (FedShield)": {
+   "BNK_0D317PCJEW": 0.042,
+   "BNK_1DKTCR5W5B": 0.2453,
+   "BNK_1HVW7FN4W8": 0.2673,
+   "BNK_39NSYXAQ6V": 0.1603,
+   "BNK_3KC40AK69X": 0.0712
+  }
+ },
+ "gap_closed_pct": {
+  "FEDERATED (FedShield)": {
+   "BNK_0D317PCJEW": 28.0,
+   "BNK_1DKTCR5W5B": 65.7,
+   "BNK_1HVW7FN4W8": 54.2,
+   "BNK_39NSYXAQ6V": 133.7,
+   "BNK_3KC40AK69X": 85.2
+  },
+  "FEDERATED + PSI (FedShield)": {
+   "BNK_0D317PCJEW": 77.0,
+   "BNK_1DKTCR5W5B": 57.3,
+   "BNK_1HVW7FN4W8": 55.2,
+   "BNK_39NSYXAQ6V": 109.2,
+   "BNK_3KC40AK69X": 55.1
+  }
+ }
+}

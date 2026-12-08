@@ -1,0 +1,34 @@
+# Approved at G0 2026-12-03 - FedShield settings for FIH26. Field names verified against D:/FedShield code
+# (fedshield/fl/gbdt.py GBDTParams, fedshield/fl/federation.py FedConfig, fedshield/experiments/common.py class_weights).
+gbdt_params:            # GBDTParams - code defaults, unchanged
+  n_trees: 300
+  max_depth: 6
+  learning_rate: 0.05
+  reg_lambda: 1.0
+  min_child_weight: 5.0
+  min_gain: 0.0
+  subsample: 0.8
+  colsample: 0.8
+  n_bins: 64
+  seed: 42
+fed_config:             # FedConfig - code defaults except min_cell
+  secure_agg: true
+  byzantine: true
+  gate1_tau: 0.0
+  weighting: true
+  dp_epsilon: null      # main result: no DP
+  dp_delta: 1.0e-5
+  dp_weight_clip: 5.0
+  min_cell: 5           # proposed (code default 0): histogram cells with <5 rows are merged before release,
+                        # so no released bin can single out one or two accounts (k-anonymity, k=5).
+                        # The same k=5 floor applies to PSI/registry counts we derive (counts <5 are released as 0/"<5").
+  eval_every: 25
+class_weights:
+  cap: 100              # positives weighted min(neg/pos, 100). Uncapped neg/pos per bank in a 6-month snapshot
+                        # ranges from ~560 (Sahyadri) to ~1,590 (Deccan); every bank exceeds 100, so with the cap
+                        # all banks and all settings (local, federated, pooled) use the identical weight 100 per positive
+                        # and 1 per negative. Without a cap, pooled vs local weights would differ by bank (unfair comparison),
+                        # and Deccan's ~36 positives would each carry ~1,600 weight, which is unstable.
+n_banks: 5
+stretch:
+  dp_runs: [1.0, 5.0]   # optional federated runs with dp_epsilon = 1 and 5; not the main result

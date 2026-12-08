@@ -1,0 +1,9 @@
+D:\datasets\work\vm_v3\score_t4.py:37: Pandas4Warning: Constructing a Categorical with a dtype and values containing non-null entries not in that dtype's categories is deprecated and will raise in a future version.
+  f[c] = pd.Categorical(f[c].astype("string"), categories=sorted(vals.astype(str))).codes.astype("float64")
+D:\datasets\work\vm_v3\score_t4.py:37: Pandas4Warning: Constructing a Categorical with a dtype and values containing non-null entries not in that dtype's categories is deprecated and will raise in a future version.
+  f[c] = pd.Categorical(f[c].astype("string"), categories=sorted(vals.astype(str))).codes.astype("float64")
+F scored 1085464
+FP scored 1085464
+L scored 1085464
+R1 scored 1085464
+SUBMISSIONS OK {"scope": 1151692, "F": {"model_scored": 1084336, "known_flagged": 6938, "no_t4_row_score0": 60418}, "FP": {"model_scored": 1084336, "known_flagged": 6938, "no_t4_row_score0": 60418}, "L": {"model_scored": 1084336, "known_flagged": 6938, "no_t4_row_score0": 60418}, "R1": {"model_scored": 1084336, "known_flagged": 6938, "no_t4_row_score0": 60418}}

@@ -1,0 +1,100 @@
+{
+ "rows": {
+  "features": 5346505,
+  "train": 1620459,
+  "val": 405067,
+  "holdout": 1058097,
+  "test": 2262882
+ },
+ "checks": {
+  "y_binary_no_nulls_eligible": true,
+  "test_y_null": true,
+  "no_label_or_fold_columns": true,
+  "one_row_per_entity": true,
+  "splits_cover_features": true,
+  "every_feature_has_scope": true,
+  "group_single_fold": true,
+  "customer_single_bank": true,
+  "positives_every_bank_holdout": true
+ },
+ "samples": {
+  "final": {
+   "rows": 165507,
+   "pos": 4017,
+   "neg_kept": 161490
+  },
+  "dev": {
+   "rows": 36482,
+   "pos": 4017,
+   "neg_kept": 32465
+  }
+ },
+ "has_sessions_auc": {
+  "overall": 0.5439862907488069,
+  "BNK_0D317PCJEW": {
+   "auc": null,
+   "note": "no session data at this bank"
+  },
+  "BNK_1DKTCR5W5B": {
+   "auc": null,
+   "note": "no session data at this bank"
+  },
+  "BNK_1HVW7FN4W8": {
+   "auc": 0.5404005694406245,
+   "pos_rate_with": 0.0033261076511945315,
+   "pos_rate_without": 0.0021336112882721922,
+   "share_with": 0.20067090537702464
+  },
+  "BNK_39NSYXAQ6V": {
+   "auc": 0.5629710266269761,
+   "pos_rate_with": 0.0034142004973137328,
+   "pos_rate_without": 0.002028390410475666,
+   "share_with": 0.5227226809261479
+  },
+  "BNK_3KC40AK69X": {
+   "auc": 0.5169392005262808,
+   "pos_rate_with": 0.0023503525528829326,
+   "pos_rate_without": 0.0016249134556963814,
+   "share_with": 0.08607672308407514
+  }
+ },
+ "adversarial": {
+  "auc": 0.9433462733127349,
+  "top_drift": {
+   "max_payee_own_payers": 319163.0,
+   "net_mean_payee_n_banks": 188451.2,
+   "tenure_days": 52455.7,
+   "net_max_payee_n_banks": 38743.6,
+   "n_payees": 16799.0,
+   "days_since_last_txn": 16553.2,
+   "acct_age_days": 10230.2,
+   "days_since_last_binding": 9789.6,
+   "recent_vs_base_cnt": 8491.7,
+   "n_devices_180": 7599.8
+  },
+  "auc_without_clock_features": 0.9302588145136983,
+  "top_drift_without_clock": {
+   "max_payee_own_payers": 324689.6,
+   "net_mean_payee_n_banks": 189787.8,
+   "net_max_payee_n_banks": 39230.4,
+   "n_payees": 17915.9,
+   "days_since_last_txn": 17167.4,
+   "n_devices_180": 9131.3,
+   "recent_vs_base_cnt": 9101.3,
+   "night_share": 7392.5,
+   "max_customers_per_device": 6874.6,
+   "n_dr_180": 5760.6
+  },
+  "clock_features": [
+   "acct_age_days",
+   "cust_age_years",
+   "tenure_days",
+   "days_since_last_binding",
+   "days_since_mobile_change"
+  ]
+ },
+ "suspect_labels": {
+  "positive with <3 txns in 90d before T": 323
+ }
+}
+CONTRACT OK

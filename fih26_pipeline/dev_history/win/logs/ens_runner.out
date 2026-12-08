@@ -1,0 +1,8 @@
+== 18:55:03 ensemble stage waiting for features
+== 22:32:29 features process ended without output: re-running (resume from checkpoints), try 1
+== 22:47:05 ensemble stage waiting for features
+== 22:47:06 features process ended without output: re-running (resume from checkpoints), try 1
+== 22:50:30 features done
+== 22:50:30 contract
+== 22:53:57 pooled ensemble (LightGBM + CatBoost + XGBoost, negative bagging)
+== 23:27:17 SUBMISSION READY: FINAL_D1_submission.csv = ENS; D2 files in FINAL_D2/

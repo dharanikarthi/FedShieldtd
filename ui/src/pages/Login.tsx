@@ -21,8 +21,11 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
   const [err, setErr] = useState<string>();
   const [busy, setBusy] = useState(false);
   // which member network the bank logins belong to: the NFPC demo (3 banks) or the FIH26 network (5 banks)
-  const [net, setNet] = useState<"nfpc" | "fih26">(() => (localStorage.getItem("fedshield.network") as any) || "fih26");
-  useEffect(() => { try { localStorage.setItem("fedshield.network", net); } catch { /* private mode */ } }, [net]);
+  const [pick, setNet] = useState<"nfpc" | "fih26">(() => (localStorage.getItem("fedshield.network") as any) || "fih26");
+  // the FIH26 tab exists only when the server has the FIH26 data (a fresh clone has just the NFPC bundle)
+  const hasFih = ps.some((p) => p.dataset === "fih26");
+  const net = ps.length && !hasFih ? "nfpc" : pick;
+  useEffect(() => { try { localStorage.setItem("fedshield.network", pick); } catch { /* private mode */ } }, [pick]);
   useEffect(() => { get<Persona[]>("/personas").then(setPs).catch((e) => setErr(String(e.message))); }, []);
 
   useEffect(() => {
@@ -101,12 +104,12 @@ export default function Login({ theme, toggleTheme }: { theme: string; toggleThe
           </details>
           {err && !ps.length && <div className="card p-3 mt-4 text-sm text-critical">API unreachable: {err}</div>}
 
-          <div className="mt-3 inline-flex rounded-lg border border-line p-0.5 bg-surface text-sm self-start" role="tablist" aria-label="Member network">
+          {hasFih && <div className="mt-3 inline-flex rounded-lg border border-line p-0.5 bg-surface text-sm self-start" role="tablist" aria-label="Member network">
             {([["fih26", "FIH26 network · 5 banks"], ["nfpc", "NFPC demo · 3 banks"]] as const).map(([k, l]) => (
               <button key={k} role="tab" aria-selected={net === k} onClick={() => { setNet(k); setSel(null); }}
                 className={`px-3 py-1 rounded-md transition-colors ${net === k ? "bg-brand text-white" : "text-ink-2 hover:text-ink"}`}>{l}</button>
             ))}
-          </div>
+          </div>}
 
           <div className="mt-3 grid sm:grid-cols-2 gap-x-3 gap-y-2.5">
             {GROUPS.map((g) => {

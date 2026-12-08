@@ -1,0 +1,4 @@
+features local 140 with network 145
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+part done F 1422.2

@@ -1,0 +1,70 @@
+STEP splits
+   snap         bank_id       n    pos
+0    T1  BNK_0D317PCJEW   55296   33.0
+1    T1  BNK_1DKTCR5W5B  107703  292.0
+2    T1  BNK_1HVW7FN4W8  432541  733.0
+3    T1  BNK_39NSYXAQ6V  294925  541.0
+4    T1  BNK_3KC40AK69X  115166   82.0
+5    T2  BNK_0D317PCJEW   55565   39.0
+6    T2  BNK_1DKTCR5W5B  113462  304.0
+7    T2  BNK_1HVW7FN4W8  437278  709.0
+8    T2  BNK_39NSYXAQ6V  300080  550.0
+9    T2  BNK_3KC40AK69X  118046  103.0
+10   T3  BNK_0D317PCJEW   56139   36.0
+11   T3  BNK_1DKTCR5W5B  125725  436.0
+12   T3  BNK_1HVW7FN4W8  447202  798.0
+13   T3  BNK_39NSYXAQ6V  311082  717.0
+14   T3  BNK_3KC40AK69X  124102  127.0
+15   T4  BNK_0D317PCJEW   56816    NaN
+16   T4  BNK_1DKTCR5W5B  139231    NaN
+17   T4  BNK_1HVW7FN4W8  458739    NaN
+18   T4  BNK_39NSYXAQ6V  323197    NaN
+19   T4  BNK_3KC40AK69X  131130    NaN
+labels 1 s
+ring components: 736404 largest: [332, 204, 189, 185, 149] singletons: 527747
+rings spanning 2+ banks: 175547; share of training positives in them: 66.0%
+done 104 s
+STEP folds
+folds ok 4203425
+STEP features
+tx T1 BNK_0D317PCJEW: 7s
+tx T1 BNK_1DKTCR5W5B: 76s
+tx T1 BNK_1HVW7FN4W8: 247s
+tx T1 BNK_39NSYXAQ6V: 541s
+tx T1 BNK_3KC40AK69X: 623s
+tx T2 BNK_0D317PCJEW: 643s
+tx T2 BNK_1DKTCR5W5B: 833s
+tx T2 BNK_1HVW7FN4W8: 1143s
+tx T2 BNK_39NSYXAQ6V: 1626s
+tx T2 BNK_3KC40AK69X: 1749s
+tx T3 BNK_0D317PCJEW: 1777s
+tx T3 BNK_1DKTCR5W5B: 2084s
+tx T3 BNK_1HVW7FN4W8: 2623s
+tx T3 BNK_39NSYXAQ6V: 3478s
+tx T3 BNK_3KC40AK69X: 3691s
+tx T4 BNK_0D317PCJEW: 3723s
+tx T4 BNK_1DKTCR5W5B: 4227s
+tx T4 BNK_1HVW7FN4W8: 4851s
+tx T4 BNK_39NSYXAQ6V: 5921s
+tx T4 BNK_3KC40AK69X: 6250s
+static: 40.3s
+roles: 4.3s
+sessions 555.9 s
+devices: 8.9s
+mobile_changes: 1.3s
+alerts_liens: 5.2s
+flag_history: 1615.0s
+Traceback (most recent call last):
+  File "D:\datasets\analysis\nb0\nb0_features.py", line 168, in <module>
+    step("payee_local", f"""create table f_pay as with net as (select * from read_parquet('{D3}/network/*/*.parquet', hive_partitioning=true)),
+  File "D:\datasets\analysis\nb0\nb0_features.py", line 25, in step
+    t = time.time(); c.execute(sql); log[name] = round(time.time() - t, 1); print(f"{name}: {log[name]}s", flush=True)
+                     ^^^^^^^^^^^^^^
+_duckdb.OutOfMemoryException: Out of Memory Error: failed to allocate data of size 16.0 MiB (5.5 GiB/5.5 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads

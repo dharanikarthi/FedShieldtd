@@ -1,0 +1,52 @@
+{'neg_share': 0.15, 'trees': 120, 'train_rows': 306505, 'train_pos': 3386, 'test_rows': 1064250, 'test_pos': 2114, 'features': 139, 'attacker': 'Meridian'}
+== base
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+   {'auc': 0.922, 'auprc': 0.1181, 'precision': 0.1057, 'recall': 0.4726}
+== byz label_flip gates=False
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+   {'auc': 0.7342, 'auprc': 0.0535, 'precision': 0.1102, 'recall': 0.2162} accepted ['Deccan', 'Swift', 'Sahyadri', 'Meridian', 'Unnati']
+== byz label_flip gates=True
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+   {'auc': 0.9071, 'auprc': 0.102, 'precision': 0.1024, 'recall': 0.4347} accepted ['Swift', 'Sahyadri', 'Unnati']
+== byz gradient_scale gates=False
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+   {'auc': 0.623, 'auprc': 0.0026, 'precision': 0.0035, 'recall': 0.8075} accepted ['Deccan', 'Swift', 'Sahyadri', 'Meridian', 'Unnati']
+== byz gradient_scale gates=True
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+   {'auc': 0.9071, 'auprc': 0.102, 'precision': 0.1024, 'recall': 0.4347} accepted ['Swift', 'Sahyadri', 'Unnati']
+== dp eps=None
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+   {'auc': 0.917, 'auprc': 0.0968, 'precision': 0.1119, 'recall': 0.4115}
+== dp eps=64.0
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+   {'auc': 0.7823, 'auprc': 0.0101, 'precision': 0.0099, 'recall': 0.3798}
+== dp eps=16.0
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+   {'auc': 0.6924, 'auprc': 0.006, 'precision': 0.0116, 'recall': 0.087}
+== dp eps=8.0
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+   {'auc': 0.5923, 'auprc': 0.0026, 'precision': 0.0032, 'recall': 0.1471}
+== dp eps=4.0
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+   {'auc': 0.5212, 'auprc': 0.0022, 'precision': 0.0023, 'recall': 0.0544}
+== dp eps=1.0
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+   {'auc': 0.6648, 'auprc': 0.0033, 'precision': 0.0036, 'recall': 0.4536}
+== gender ablation
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+   with {'auc': 0.922, 'auprc': 0.1181, 'precision': 0.1057, 'recall': 0.4726} 
+   without {'auc': 0.9207, 'auprc': 0.1133, 'precision': 0.1085, 'recall': 0.4546}
+   latency {'single_row_ms': 12.082, 'batch_rows': 100000, 'batch_seconds': 2.834, 'rows_per_second': 35283, 'trees': 120, 'depth': 5, 'note': 'one CPU core, Python GBDT, features precomputed'}
+done 1824 s

@@ -1,0 +1,19 @@
+1s | features 122 numeric 15 categorical | S5: ['s5_scam_credits_180', 's5_scam_amt_180', 's5_scam_credits_all', 's5_complaints_all', 's5_days_since_scam_credit']
+13s | train pool 407169 4017 | val 405067 989
+233s | feature set {'noS5': 0.2324, 'S5': 0.2324} -> noS5
+269s | lgb 0 iters 365 val AP 0.2266
+306s | lgb 1 iters 318 val AP 0.2323
+357s | lgb 2 iters 561 val AP 0.2345
+403s | lgb 3 iters 497 val AP 0.235
+432s | lgb 4 iters 221 val AP 0.2248
+578s | cb 0 iters 286 val AP 0.2162
+739s | cb 1 iters 333 val AP 0.2222
+818s | xgb 0 iters 268 val AP 0.2243
+900s | xgb 1 iters 286 val AP 0.2216
+907s | blend weights {'lgb': np.float64(1.0), 'cb': np.float64(0.0), 'xgb': np.float64(0.0)} val AP 0.2331
+1217s | HOLDOUT T3 {'rows': 1058097, 'pos': 2892, 'component_ap': {'lgb': 0.2123, 'cb': 0.2032, 'xgb': 0.2101}, 'blend_ap': 0.2123, 'blend_auc': 0.8647, 'per_bank_ap': {'BNK_0D317PCJEW': 0.0443, 'BNK_1DKTCR5W5B': 0.257, 'BNK_1HVW7FN4W8': 0.2759, 'BNK_39NSYXAQ6V': 0.1594, 'BNK_3KC40AK69X': 0.0827}}
+1635s | final models refit on T1+T2+T3 9
+1635s | saved 9 model pkl files + meta
+1761s | scored T5 1115293
+1962s | scored T6 1147589
+1981s | ENS DONE {"rows": 1151692, "scope": 1151692, "dups": 0, "known_top": 7181, "model_scored": 1144511, "no_row_score0": 0} | holdout AP 0.2123

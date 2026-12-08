@@ -1,0 +1,40 @@
+features local 140 with network 145
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+local done {'fit_s': 65.6, 'n_features': 140}
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+fed done 448.9
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+fed+psi done 477.1
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+psi pan_hash done
+psi aadhaar_hash done
+psi mobile_hash done
+      bank  pos      L      F     FP    F-L            F-L_ci   FP-L           FP-L_ci    FP-F           FP-F_ci     R1           R1-L_ci gap_closed_F_vs_R1 gap_closed_FP_vs_R1
+  D_Deccan    9 0.0021 0.0031 0.0024 0.0010 [-0.0030, 0.0088] 0.0003 [-0.0032, 0.0044] -0.0006 [-0.0053, 0.0003] 0.0023 [-0.0030, 0.0030]       n/a (no gap)        n/a (no gap)
+   E_Swift   79 0.0529 0.1028 0.1286 0.0500  [0.0046, 0.0984] 0.0757  [0.0281, 0.1222]  0.0257 [-0.0003, 0.0536] 0.0925  [0.0060, 0.0805]               126%                191%
+A_Sahyadri  160 0.1128 0.1530 0.1450 0.0402  [0.0103, 0.0714] 0.0322  [0.0045, 0.0639] -0.0079 [-0.0269, 0.0144] 0.1419  [0.0026, 0.0661]               138%                111%
+B_Meridian  131 0.0306 0.0604 0.0460 0.0298  [0.0047, 0.0630] 0.0155 [-0.0070, 0.0444] -0.0144 [-0.0374, 0.0070] 0.0538 [-0.0021, 0.0602]       n/a (no gap)        n/a (no gap)
+  C_Unnati   15 0.0399 0.1188 0.0978 0.0790  [0.0021, 0.2738] 0.0579  [0.0044, 0.2034] -0.0211 [-0.0949, 0.0150] 0.1468  [0.0059, 0.2816]                74%                 54%
+            net_n_other_banks_pan  net_n_other_banks_aadhaar  net_n_other_banks_mobile  net_max_payee_n_banks  net_mean_payee_n_banks  any_network
+bank                                                                                                                                              
+D_Deccan                    0.037                      0.047                     0.065                  0.704                   0.704        0.725
+E_Swift                     0.052                      0.107                     0.121                  0.793                   0.793        0.826
+A_Sahyadri                  0.029                      0.069                     0.080                  0.592                   0.592        0.629
+B_Meridian                  0.047                      0.087                     0.100                  0.744                   0.744        0.776
+C_Unnati                    0.035                      0.096                     0.109                  0.647                   0.647        0.694
+{"all_identical": true, "pairs": 30, "sec_per_item": 0.053064666975607695, "bytes_per_item": 384.2944264228841}
+fit seconds: {'L': 65.6, 'F': 448.9, 'FP': 477.1, 'L_with_liens': 84.8, 'F_with_liens': 512.2}

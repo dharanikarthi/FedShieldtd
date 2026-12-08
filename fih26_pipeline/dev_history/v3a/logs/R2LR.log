@@ -1,0 +1,14 @@
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+R2 done {'n_features': 145, 'fit_s': 530.0}
+LR done {'n_features': 140, 'fit_s': 13.0}
+metric                                 auprc                 auprc_ci_hi                 auprc_ci_lo                 recall_at_5pct                
+model                                     LR      R1      R2          LR      R1      R2          LR      R1      R2             LR      R1      R2
+split                     bank                                                                                                                     
+holdout                   ALL         0.0529  0.0758  0.0739      0.0645  0.0891  0.0883      0.0440  0.0644  0.0624         0.5375  0.6258  0.6188
+                          A_Sahyadri  0.1019  0.1303  0.1262      0.1311  0.1624  0.1585      0.0809  0.1065  0.1008         0.7183  0.7613  0.7570
+                          B_Meridian  0.0338  0.0484  0.0503      0.0506  0.0668  0.0714      0.0238  0.0362  0.0381         0.4385  0.5290  0.5151
+                          C_Unnati    0.0266  0.0380  0.0345      0.0479  0.0703  0.0608      0.0171  0.0235  0.0219         0.5354  0.5748  0.6063
+                          D_Deccan    0.0029  0.0034  0.0046      0.0135  0.0219  0.0373      0.0007  0.0007  0.0006         0.2632  0.3158  0.2632
+                          E_Swift     0.0508  0.0844  0.0878      0.0846  0.1279  0.1319      0.0309  0.0506  0.0564         0.3655  0.4244  0.4286
+holdout_new_cust_after_T2 ALL         0.1189  0.1640  0.1687      0.1665  0.2197  0.2297      0.0885  0.1234  0.1291         0.5608  0.6455  0.6508

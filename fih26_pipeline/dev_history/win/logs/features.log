@@ -1,0 +1,106 @@
+tx T1 BNK_0D317PCJEW: 8s
+tx T1 BNK_1DKTCR5W5B: 93s
+tx T1 BNK_1HVW7FN4W8: 302s
+tx T1 BNK_39NSYXAQ6V: 747s
+tx T1 BNK_3KC40AK69X: 863s
+tx T2 BNK_0D317PCJEW: 897s
+tx T2 BNK_1DKTCR5W5B: 1172s
+tx T2 BNK_1HVW7FN4W8: 1665s
+tx T2 BNK_39NSYXAQ6V: 2517s
+tx T2 BNK_3KC40AK69X: 2700s
+tx T3 BNK_0D317PCJEW: 2755s
+tx T3 BNK_1DKTCR5W5B: 3409s
+tx T3 BNK_1HVW7FN4W8: 4097s
+tx T3 BNK_39NSYXAQ6V: 5023s
+tx T3 BNK_3KC40AK69X: 5230s
+tx T5 BNK_0D317PCJEW: 5279s
+tx T5 BNK_1DKTCR5W5B: 5904s
+tx T5 BNK_1HVW7FN4W8: 6726s
+tx T5 BNK_39NSYXAQ6V: 7829s
+tx T5 BNK_3KC40AK69X: 8092s
+tx T6 BNK_0D317PCJEW: 8159s
+tx T6 BNK_1DKTCR5W5B: 8941s
+tx T6 BNK_1HVW7FN4W8: 9743s
+tx T6 BNK_39NSYXAQ6V: 10912s
+tx T6 BNK_3KC40AK69X: 11197s
+static: 177.9s
+roles: 18.1s
+  sessions T1 176s
+  sessions T2 336s
+  sessions T3 512s
+  sessions T5 682s
+  sessions T6 847s
+sessions: 848.4s
+devices: 7.6s
+mobile_changes: 1.6s
+  payee_local T1 1474s
+  payee_local T2 3002s
+  payee_local T3 5032s
+Traceback (most recent call last):
+  File "D:\datasets\work\vm_win\build\analysis\nb0\nb0_features.py", line 193, in <module>
+    step("payee_local", f"""create table f_pay as with net as (select * from read_parquet('{D3}/network/*/*.parquet', hive_partitioning=true)),
+  File "D:\datasets\work\vm_win\build\analysis\nb0\nb0_features.py", line 40, in step
+    c.execute(f"copy ({by_snap_sql(body, snap)}) to '{ck}.tmp' (format parquet)"); os.replace(ck + ".tmp", ck)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_duckdb.OutOfMemoryException: Out of Memory Error: could not allocate block of size 256.0 KiB (3.7 GiB/3.7 GiB used)
+
+Possible solutions:
+* Reducing the number of threads (SET threads=X)
+* Disabling insertion-order preservation (SET preserve_insertion_order=false)
+* Increasing the memory limit (SET memory_limit='...GB')
+
+See also https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads
+static: 5.2s
+roles: 0.7s
+  sessions T1 0s
+  sessions T2 0s
+  sessions T3 0s
+  sessions T5 0s
+  sessions T6 0s
+sessions: 0.3s
+devices: 0.0s
+mobile_changes: 0.0s
+  payee_local T1 0s
+  payee_local T2 0s
+  payee_local T3 0s
+lean payee_local T1 0s
+lean payee_local T2 0s
+lean payee_local T3 0s
+lean payee_local T1 0s
+lean payee_local T2 0s
+lean payee_local T3 0s
+lean payee_local T5 198s
+lean payee_local T6 408s
+lean network_payee T1 33s
+lean network_payee T2 22s
+lean network_payee T3 18s
+lean network_payee T5 17s
+lean network_payee T6 17s
+LEAN DONE
+static: 1.5s
+roles: 0.3s
+  sessions T1 0s
+  sessions T2 0s
+  sessions T3 0s
+  sessions T5 0s
+  sessions T6 0s
+sessions: 0.3s
+devices: 0.0s
+mobile_changes: 0.0s
+  payee_local T1 0s
+  payee_local T2 0s
+  payee_local T3 0s
+  payee_local T5 0s
+  payee_local T6 0s
+payee_local: 0.6s
+d4: 3.1s
+network_identity: 7.6s
+  network_payee T1 0s
+  network_payee T2 0s
+  network_payee T3 0s
+  network_payee T5 0s
+  network_payee T6 0s
+network_payee: 0.3s
+assemble: 33.4s
+write: 143.0s
+rows 5346505 cols 138 total 195 s

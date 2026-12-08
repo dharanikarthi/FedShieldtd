@@ -1,0 +1,39 @@
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+metric                                                 auc   auprc  auprc_ci_hi  auprc_ci_lo  recall_at_5pct
+model         split                     bank                                                                
+R1            holdout                   ALL         0.8854  0.0758       0.0891       0.0644          0.6258
+                                        A_Sahyadri  0.9052  0.1303       0.1624       0.1065          0.7613
+                                        B_Meridian  0.8771  0.0484       0.0668       0.0362          0.5290
+                                        C_Unnati    0.8601  0.0380       0.0703       0.0235          0.5748
+                                        D_Deccan    0.6653  0.0034       0.0219       0.0007          0.3158
+                                        E_Swift     0.8287  0.0844       0.1279       0.0506          0.4244
+              holdout_new_cust_after_T2 ALL         0.9086  0.1640       0.2197       0.1234          0.6455
+R1_with_liens holdout                   ALL         0.8855  0.0760       0.0893       0.0647          0.6180
+                                        A_Sahyadri  0.9036  0.1302       0.1652       0.1059          0.7613
+                                        B_Meridian  0.8763  0.0477       0.0649       0.0362          0.5383
+                                        C_Unnati    0.8673  0.0331       0.0558       0.0216          0.5669
+                                        D_Deccan    0.6827  0.0144       0.1194       0.0006          0.2632
+                                        E_Swift     0.8293  0.0883       0.1373       0.0559          0.4160
+              holdout_new_cust_after_T2 ALL         0.9165  0.1668       0.2205       0.1266          0.6614
+{
+ "holdout_hash": "ff205af7f40826ed",
+ "val_hash": "8e93acee6e55a549",
+ "sample": "final",
+ "R1": {
+  "train_rows": 164939,
+  "n_features": 140,
+  "fit_s": 713.6
+ },
+ "R1_with_liens": {
+  "train_rows": 164939,
+  "n_features": 143,
+  "fit_s": 575.8
+ },
+ "holdout_looks": [
+  "R1",
+  "R1_with_liens"
+ ]
+}

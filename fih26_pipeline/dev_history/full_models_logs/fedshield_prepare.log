@@ -1,0 +1,6 @@
+D:\FedShield\fedshield\fih26\prepare.py:39: Pandas4Warning: Constructing a Categorical with a dtype and values containing non-null entries not in that dtype's categories is deprecated and will raise in a future version.
+  f[c] = pd.Categorical(f[c].astype("string"), categories=sorted(vals.astype(str))).codes.astype("float64")
+D:\FedShield\fedshield\fih26\prepare.py:39: Pandas4Warning: Constructing a Categorical with a dtype and values containing non-null entries not in that dtype's categories is deprecated and will raise in a future version.
+  f[c] = pd.Categorical(f[c].astype("string"), categories=sorted(vals.astype(str))).codes.astype("float64")
+rows 2579131 models ['L', 'F', 'FP', 'R1']
+written D:\FedShield\work\fih26 {'BNK_1HVW7FN4W8': {'L': 1144, 'F': 884, 'FP': 1598, 'R1': 711}, 'BNK_39NSYXAQ6V': {'L': 523, 'F': 370, 'FP': 420, 'R1': 483}, 'BNK_3KC40AK69X': {'L': 245, 'F': 26, 'FP': 34, 'R1': 35}, 'BNK_0D317PCJEW': {'L': 469, 'F': 481, 'FP': 483, 'R1': 304}, 'BNK_1DKTCR5W5B': {'L': 125, 'F': 197, 'FP': 248, 'R1': 183}}

@@ -1,0 +1,24 @@
+Python 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)] on win32
+Type "help", "copyright", "credits" or "license" for more information.
+>>> 
+D:\FedShield\.venv\Lib\site-packages\numpy\lib\_nanfunctions_impl.py:1620: RuntimeWarning: All-NaN slice encountered
+  return fnb._ureduce(a,
+R2 done {'n_features': 145, 'fit_s': 1012.7}
+LR done {'n_features': 140, 'fit_s': 93.3}
+Traceback (most recent call last):
+  File "D:\datasets\analysis\nb1\nb1_r2_lr.py", line 61, in <module>
+    r1 = pd.read_json(f"{OUTD}/metrics_nb1.json")
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\FedShield\.venv\Lib\site-packages\pandas\io\json\_json.py", line 993, in read_json
+    json_reader = JsonReader(
+                  ^^^^^^^^^^^
+  File "D:\FedShield\.venv\Lib\site-packages\pandas\io\json\_json.py", line 1189, in __init__
+    data = self._get_data_from_filepath(filepath_or_buffer)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\FedShield\.venv\Lib\site-packages\pandas\io\json\_json.py", line 1205, in _get_data_from_filepath
+    self.handles = get_handle(
+                   ^^^^^^^^^^^
+  File "D:\FedShield\.venv\Lib\site-packages\pandas\io\common.py", line 945, in get_handle
+    handle = open(
+             ^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'D:/datasets/work/v3a/nb1/metrics_nb1.json'

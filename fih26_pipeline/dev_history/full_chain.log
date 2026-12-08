@@ -1,0 +1,170 @@
+STEP features (try 1)
+tx T1 BNK_0D317PCJEW: 6s
+tx T1 BNK_1DKTCR5W5B: 67s
+tx T1 BNK_1HVW7FN4W8: 258s
+tx T1 BNK_39NSYXAQ6V: 638s
+tx T1 BNK_3KC40AK69X: 717s
+tx T2 BNK_0D317PCJEW: 743s
+tx T2 BNK_1DKTCR5W5B: 999s
+tx T2 BNK_1HVW7FN4W8: 1391s
+tx T2 BNK_39NSYXAQ6V: 2068s
+tx T2 BNK_3KC40AK69X: 2217s
+tx T3 BNK_0D317PCJEW: 2254s
+tx T3 BNK_1DKTCR5W5B: 2742s
+tx T3 BNK_1HVW7FN4W8: 3336s
+tx T3 BNK_39NSYXAQ6V: 4307s
+tx T3 BNK_3KC40AK69X: 4532s
+tx T4 BNK_0D317PCJEW: 4577s
+tx T4 BNK_1DKTCR5W5B: 5309s
+tx T4 BNK_1HVW7FN4W8: 6184s
+tx T4 BNK_39NSYXAQ6V: 7442s
+tx T4 BNK_3KC40AK69X: 7702s
+static: 148.8s
+roles: 20.3s
+  sessions T1 216s
+  sessions T2 437s
+  sessions T3 668s
+  sessions T4 905s
+sessions: 907.2s
+devices: 14.3s
+mobile_changes: 2.6s
+alerts_liens: 18.5s
+  flag_history T1 978s
+  flag_history T2 1916s
+  flag_history T3 2809s
+  flag_history T4 3691s
+flag_history: 3692.1s
+  payee_local T1 1440s
+  payee_local T2 2941s
+  payee_local T3 4694s
+  payee_local T4 6191s
+payee_local: 6192.1s
+d4: 8.9s
+network_identity: 16.9s
+  network_payee T1 187s
+  network_payee T2 322s
+  network_payee T3 443s
+  network_payee T4 561s
+network_payee: 562.6s
+assemble: 212.7s
+write: 422.2s
+rows 4203425 cols 150 total 19946 s
+STEP contract
+{
+ "rows": {
+  "features": 4203425,
+  "train": 1624294,
+  "val": 405768,
+  "holdout": 1064250,
+  "test": 1109113
+ },
+ "checks": {
+  "y_binary_no_nulls_eligible": true,
+  "test_y_null": true,
+  "no_label_or_fold_columns": true,
+  "one_row_per_entity": true,
+  "splits_cover_features": true,
+  "every_feature_has_scope": true,
+  "group_single_fold": true,
+  "customer_single_bank": true,
+  "positives_every_bank_fold": true,
+  "positives_every_bank_val": true,
+  "positives_every_bank_holdout": true
+ },
+ "samples": {
+  "final": {
+   "rows": 164796,
+   "pos": 2761,
+   "neg_kept": 162035
+  },
+  "dev": {
+   "rows": 35290,
+   "pos": 2761,
+   "neg_kept": 32529
+  }
+ },
+ "has_sessions_auc": {
+  "overall": 0.6945309529131862,
+  "BNK_0D317PCJEW": {
+   "auc": null,
+   "note": "no session data at this bank"
+  },
+  "BNK_1DKTCR5W5B": {
+   "auc": null,
+   "note": "no session data at this bank"
+  },
+  "BNK_1HVW7FN4W8": {
+   "auc": 0.7992453146652174,
+   "pos_rate_with": 0.006460531669983333,
+   "pos_rate_without": 0.000409894238596105,
+   "share_with": 0.20624635700070934
+  },
+  "BNK_39NSYXAQ6V": {
+   "auc": 0.6414619434619758,
+   "pos_rate_with": 0.0028179904086086094,
+   "pos_rate_without": 0.000741092703960059,
+   "share_with": 0.5260275123738456
+  },
+  "BNK_3KC40AK69X": {
+   "auc": 0.8085786370422914,
+   "pos_rate_with": 0.006143024618991794,
+   "pos_rate_without": 0.00025485282249500913,
+   "share_with": 0.09144040615405725
+  }
+ },
+ "adversarial": {
+  "auc": 0.9933160082743352,
+  "top_drift": {
+   "days_since_kyc_update": 364441.9,
+   "max_payee_own_payers": 204620.5,
+   "tenure_days": 155410.2,
+   "net_mean_payee_n_banks": 118184.0,
+   "n_payees_shared_with_prior_mules": 68100.9,
+   "branch_prior_mule_rate": 52979.5,
+   "days_since_last_txn": 39457.8,
+   "net_max_payee_n_banks": 36724.5,
+   "n_payees": 10141.3,
+   "n_devices_180": 7820.9
+  },
+  "auc_without_clock_features": 0.9491453938901736,
+  "top_drift_without_clock": {
+   "max_payee_own_payers": 270938.2,
+   "net_mean_payee_n_banks": 130845.5,
+   "n_payees_shared_with_prior_mules": 88670.4,
+   "branch_prior_mule_rate": 79935.5,
+   "days_since_last_txn": 50942.1,
+   "net_max_payee_n_banks": 50578.1,
+   "n_payees": 16381.0,
+   "mean_payee_own_payers": 16323.1,
+   "n_devices_180": 11651.5,
+   "upi_enabled": 6372.5
+  },
+  "clock_features": [
+   "acct_age_days",
+   "cust_age_years",
+   "tenure_days",
+   "days_since_kyc_update",
+   "days_since_last_binding",
+   "days_since_mobile_change",
+   "days_since_alert",
+   "days_since_lien"
+  ]
+ },
+ "suspect_labels": {
+  "positive with <3 txns in 90d before T": 415,
+  "positive flagged >150d after T and inactive in last 30d before T": 57
+ }
+}
+CONTRACT OK
+STEP models
+02:57 F finished rc=0 in 35 min
+02:58 F_with_liens finished rc=0 in 36 min
+03:00 FP finished rc=0 in 37 min
+03:22 L finished rc=0 in 23 min
+03:23 L_with_liens finished rc=0 in 23 min
+03:38 NB1 finished rc=1 in 40 min
+04:54 PSI finished rc=0 in 91 min
+04:54 merging
+merge rc=0
+ALL MODELS DONE
+CHAIN DONE

@@ -1,0 +1,61 @@
+== 17:07:43 starting features now (4 GB cap) alongside Option B
+== 17:07:43 splits
+folds ok 5346505
+                       size   sum
+snap bank_id                     
+T1   BNK_0D317PCJEW   55312    45
+     BNK_1DKTCR5W5B  107854   386
+     BNK_1HVW7FN4W8  432970  1005
+     BNK_39NSYXAQ6V  295232   807
+     BNK_3KC40AK69X  115219   192
+T2   BNK_0D317PCJEW   55494    47
+     BNK_1DKTCR5W5B  111631   439
+     BNK_1HVW7FN4W8  436005  1057
+     BNK_39NSYXAQ6V  298712   828
+     BNK_3KC40AK69X  117097   200
+T3   BNK_0D317PCJEW   56034    49
+     BNK_1DKTCR5W5B  123815   516
+     BNK_1HVW7FN4W8  445906  1120
+     BNK_39NSYXAQ6V  309327   953
+     BNK_3KC40AK69X  123015   254
+== 17:09:44 features (try 1)
+== 17:43:35 stage 2 waiting for features
+== 17:46:25 stage 2 waiting for features
+== 18:55:03 stage 2 (FedShield models) replaced by run_ens_stage.sh (pooled ensemble)
+== 18:55:03 ensemble stage waiting for features
+== 22:32:29 features process ended without output: re-running (resume from checkpoints), try 1
+== 22:34:01 features retry stopped (would OOM again on payee T5); running lean payee/network step
+== 22:34:01 lean payee/network start
+== 22:35:10 lean payee/network start
+== 22:47:05 lean done; restarting ensemble stage (features resume from checkpoints)
+== 22:47:05 ensemble stage waiting for features
+== 22:47:06 features process ended without output: re-running (resume from checkpoints), try 1
+== 22:50:30 features done
+== 22:50:30 contract
+ "checks": {
+  "y_binary_no_nulls_eligible": true,
+  "test_y_null": true,
+  "no_label_or_fold_columns": true,
+  "one_row_per_entity": true,
+  "splits_cover_features": true,
+  "every_feature_has_scope": true,
+  "group_single_fold": true,
+  "customer_single_bank": true,
+  "positives_every_bank_holdout": true
+ },
+ "samples": {
+  "final": {
+   "rows": 165507,
+   "pos": 4017,
+== 22:53:57 pooled ensemble (LightGBM + CatBoost + XGBoost, negative bagging)
+== 23:21:22 run_fed_overnight.sh waiter folded into run_overnight_chain.sh (runs after the improvement step)
+233s | feature set {'noS5': 0.2324, 'S5': 0.2324} -> noS5
+907s | blend weights {'lgb': np.float64(1.0), 'cb': np.float64(0.0), 'xgb': np.float64(0.0)} val AP 0.2331
+1217s | HOLDOUT T3 {'rows': 1058097, 'pos': 2892, 'component_ap': {'lgb': 0.2123, 'cb': 0.2032, 'xgb': 0.2101}, 'blend_ap': 0.2123, 'blend_auc': 0.8647, 'per_bank_ap': {'BNK_0D317PCJEW': 0.0443, 'BNK_1DKTCR5W5B': 0.257, 'BNK_1HVW7FN4W8': 0.2759, 'BNK_39NSYXAQ6V': 0.1594, 'BNK_3KC40AK69X': 0.0827}}
+1981s | ENS DONE {"rows": 1151692, "scope": 1151692, "dups": 0, "known_top": 7181, "model_scored": 1144511, "no_row_score0": 0} | holdout AP 0.2123
+Sahyadri   471,949 rows  matched  471,949  unmatched->0:      0  PASS  -> D:/datasets/work/win/full/FINAL_D2/FINAL_D1_submission_D2_Sahyadri.csv
+Meridian   336,406 rows  matched  336,406  unmatched->0:      0  PASS  -> D:/datasets/work/win/full/FINAL_D2/FINAL_D1_submission_D2_Meridian.csv
+Unnati     136,418 rows  matched  136,418  unmatched->0:      0  PASS  -> D:/datasets/work/win/full/FINAL_D2/FINAL_D1_submission_D2_Unnati.csv
+Deccan      57,800 rows  matched   57,800  unmatched->0:      0  PASS  -> D:/datasets/work/win/full/FINAL_D2/FINAL_D1_submission_D2_Deccan.csv
+Swift      149,119 rows  matched  149,119  unmatched->0:      0  PASS  -> D:/datasets/work/win/full/FINAL_D2/FINAL_D1_submission_D2_Swift.csv
+== 23:27:17 SUBMISSION READY: FINAL_D1_submission.csv = ENS; D2 files in FINAL_D2/

@@ -195,7 +195,8 @@ def login(l: Login):
 
 @app.get("/api/personas")
 def personas():
-    return [{"user": u, **v, "scope": SCOPE[v["role"]]} for u, v in USERS.items()]
+    fih = (WORK / "fih26" / "summary.json").exists()   # FIH26 logins only when its serving data is present
+    return [{"user": u, **v, "scope": SCOPE[v["role"]]} for u, v in USERS.items() if fih or v.get("dataset") != "fih26"]
 
 
 @app.get("/api/me")

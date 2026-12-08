@@ -285,6 +285,33 @@ Set `FEDSHIELD_NFPC_DIR` to the raw dataset folder. `docker compose up --build` 
 
 </details>
 
+### Data (not in this repo)
+
+The competition data is licensed and is **not** in git. Download it from Kaggle (you need access to each dataset):
+
+| Dataset | Kaggle | Used for |
+|---|---|---|
+| NFPC Phase-2 | `abhyudayrbih/rbih-nfpc-phase-2` | The NFPC demo (3 banks). The ready-made model bundle in the v1.0.0 release is enough to run the app |
+| FIH26 D1 core banking + labels | `rupeshrbih/fih26-d1-core-banking` | FIH26 network, mule engine |
+| FIH26 D3 digital context | `rupeshrbih/fih26-d3-digital-context` | Payment / session engine |
+| FIH26 D4 lending and deposits | `rupeshrbih/fih26-d4-lending-deposits` | Loan engine |
+| FIH26 D5 lite sample | `rupeshrbih/fih26-d5-lite-sample` | Quick test runs |
+
+**FIH26 tab.** A fresh clone shows only the NFPC demo: the FIH26 login tab appears once `work/fih26/` exists. To build it,
+download D1, D3 and D4, run the pipeline in [`fih26_pipeline/`](fih26_pipeline/README.md) (features → contract → FedShield runs), then
+`python -m fedshield.fih26.prepare --contract <contract folder> --models <results folder> --today T5` and `python -m fedshield.fih26.extras`.
+Point `FEDSHIELD_FIH26_CONTRACT` / `FEDSHIELD_FIH26_MODELS` at your folders (defaults are our local paths).
+
+### What else is in the repo
+
+| Folder | Contents |
+|---|---|
+| [`fih26_pipeline/`](fih26_pipeline/README.md) | Code behind the FIH 2026 leaderboard files and the FedShield comparison; `dev_history/` keeps every development script, run script and run log |
+| [`fih26_notebooks/`](fih26_notebooks) | The four FIH26 walkthrough notebooks (features and contract, pooled reference, local models, federated FedShield), with outputs and HTML copies |
+| [`docs/fih26/`](docs/fih26) | Data analysis, learning guide, plans, figures |
+| [`submission/`](submission) | Hackathon idea submission decks (contact details removed), the one-page PDF, and our NFPC Phase-2 submission file |
+| [`demo_video/`](demo_video) | Backup recording of the app demo |
+
 ## ☁️ Deployment
 
 **Live demo:** https://fedshield-demo.indiasouthcentral.cloudapp.azure.com (pick a role; demo sign-in is one click).
