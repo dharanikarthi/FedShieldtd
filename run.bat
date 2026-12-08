@@ -4,6 +4,7 @@ REM Needs Python 3.10+ and Node 18+ on PATH. The model bundle is downloaded from
 setlocal
 cd /d "%~dp0"
 set "BUNDLE_URL=https://github.com/dharanikarthi/FedShieldtd/releases/download/v1.0.0/fedshield_work.zip"
+set "FIH26_URL=https://github.com/dharanikarthi/FedShieldtd/releases/download/fih26-data-v1/fih26_serving.zip"
 
 if exist ".venv\Scripts\python.exe" goto :venv_ok
 echo [1/4] Creating Python environment...
@@ -23,9 +24,18 @@ curl -L --fail -o "deploy\fedshield_work.zip" "%BUNDLE_URL%" || goto :fail
 :unzip
 echo [2/4] Unpacking the model bundle...
 powershell -NoProfile -Command "Expand-Archive -Force 'deploy\fedshield_work.zip' '.'" || goto :fail
-goto :ui
+goto :fih26
 :bundle_ok
 echo [2/4] Model artefacts ready
+
+:fih26
+if exist "work\fih26\summary.json" goto :ui
+if exist "deploy\fih26_serving.zip" goto :fih26_unzip
+echo [2/4] Downloading the FIH26 network data: 89 MB from GitHub release fih26-data-v1...
+if not exist deploy mkdir deploy
+curl -L --fail -o "deploy\fih26_serving.zip" "%FIH26_URL%" || goto :fail
+:fih26_unzip
+powershell -NoProfile -Command "Expand-Archive -Force 'deploy\fih26_serving.zip' '.'" || goto :fail
 
 :ui
 if exist "ui\dist\index.html" goto :ui_ok

@@ -254,7 +254,7 @@ FedShield accepts outside lists a bank already has or can subscribe to: cyber-cr
 
 ## 🚀 Run it
 
-**Windows, one click:** double-click **`run.bat`**. It creates the Python environment, downloads the 147 MB model bundle from the [v1.0.0 release](https://github.com/dharanikarthi/FedShieldtd/releases/tag/v1.0.0) if it is missing, builds the UI and opens http://127.0.0.1:8000. Requires Python 3.10+ and Node 18+.
+**Windows, one click:** double-click **`run.bat`**. It creates the Python environment, downloads the 147 MB NFPC model bundle ([v1.0.0](https://github.com/dharanikarthi/FedShieldtd/releases/tag/v1.0.0)) and the 89 MB FIH26 network data ([fih26-data-v1](https://github.com/dharanikarthi/FedShieldtd/releases/tag/fih26-data-v1)) if they are missing, builds the UI and opens http://127.0.0.1:8000. Requires Python 3.10+ and Node 18+.
 
 **Any OS:**
 
@@ -262,6 +262,8 @@ FedShield accepts outside lists a bank already has or can subscribe to: cyber-cr
 python -m venv .venv && .venv/bin/pip install -r requirements.txt      # Windows: .venv\Scripts\pip
 curl -LO https://github.com/dharanikarthi/FedShieldtd/releases/download/v1.0.0/fedshield_work.zip
 unzip -o fedshield_work.zip                                              # creates work/ and results/
+curl -LO https://github.com/dharanikarthi/FedShieldtd/releases/download/fih26-data-v1/fih26_serving.zip
+unzip -o fih26_serving.zip                                               # FIH26 network tab: work/fih26, work/fih26_contract
 cd ui && npm ci && npm run build && cd ..
 .venv/bin/uvicorn fedshield.api.server:app --port 8000
 ```
@@ -297,10 +299,11 @@ The competition data is licensed and is **not** in git. Download it from Kaggle 
 | FIH26 D4 lending and deposits | `rupeshrbih/fih26-d4-lending-deposits` | Loan engine |
 | FIH26 D5 lite sample | `rupeshrbih/fih26-d5-lite-sample` | Quick test runs |
 
-**FIH26 tab.** A fresh clone shows only the NFPC demo: the FIH26 login tab appears once `work/fih26/` exists. To build it,
-download D1, D3 and D4, run the pipeline in [`fih26_pipeline/`](fih26_pipeline/README.md) (features → contract → FedShield runs), then
-`python -m fedshield.fih26.prepare --contract <contract folder> --models <results folder> --today T5` and `python -m fedshield.fih26.extras`.
-Point `FEDSHIELD_FIH26_CONTRACT` / `FEDSHIELD_FIH26_MODELS` at your folders (defaults are our local paths).
+**FIH26 tab.** The ready-built FIH26 network (the five banks' scores, alert queues, models and network views from our final run)
+is the [fih26-data-v1 release](https://github.com/dharanikarthi/FedShieldtd/releases/tag/fih26-data-v1); `run.bat` and the steps above fetch it, and the
+login page then opens on the FIH26 tab. To rebuild it from the raw data instead, download D1, D3 and D4, run the pipeline in
+[`fih26_pipeline/`](fih26_pipeline/README.md), then `python -m fedshield.fih26.prepare --contract <contract folder> --models <results folder> --today T5`
+and `python -m fedshield.fih26.extras` (or set `FEDSHIELD_FIH26_CONTRACT` / `FEDSHIELD_FIH26_MODELS`). Without `work/fih26/` the login page shows the NFPC demo only.
 
 ### What else is in the repo
 
